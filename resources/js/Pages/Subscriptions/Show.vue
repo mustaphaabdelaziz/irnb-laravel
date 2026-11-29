@@ -89,10 +89,15 @@ const categoryOptions = computed(() => {
     return none ? [...options, { value: 'none', label: t('uncategorized') }] : options;
 });
 
+// The statuses the subscription covers (its ticked ones, else all but "left"),
+// plus any an assignee actually holds, so the filter shows even when every
+// player on it shares one status.
 const statusOptions = computed(() => {
     const present = new Set(props.playerSubscriptions.map(ps => ps.player?.status_id ?? null));
+    const ticked = new Set((props.subscription.statuses ?? []).map(s => s.id));
+    const covered = (s) => (ticked.size ? ticked.has(s.id) : s.code !== 'left');
     const options = props.playerStatuses
-        .filter(s => present.has(s.id))
+        .filter(s => present.has(s.id) || covered(s))
         .map(s => ({ value: String(s.id), label: s.localized_name || s.name }));
     return present.has(null) ? [...options, { value: 'none', label: t('filter.no_status') }] : options;
 });

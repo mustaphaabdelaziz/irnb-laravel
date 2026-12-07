@@ -2,6 +2,7 @@
 
 namespace App\Services\Backup;
 
+use App\Services\Transfer\SqliteSnapshot;
 use App\Support\ProductBrand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -248,13 +249,7 @@ class BackupService
         //
         // The app was renamed to ASIREM, so a name it shipped under before counts as ours too:
         // otherwise every backup taken before the rename would be refused by the renamed app.
-        $matches = is_array($manifest) && (
-            $this->identityMatches($manifest['app_id'] ?? null, config('nativephp.app_id'))
-            || $this->identityMatches($manifest['app'] ?? null, config('app.name'))
-            || in_array($manifest['app'] ?? null, ProductBrand::LEGACY_APP_NAMES, true)
-        );
-
-        if (! $matches) {
+        if (! $this->isOurs($manifest)) {
             $zip->close();
 
             throw new RuntimeException('That backup belongs to a different application.');
@@ -704,6 +699,27 @@ class BackupService
      * them as agreement would let a manifest with no identity at all (or an app_id we cannot
      * read in this runtime) match anything.
      */
+    /** Whether a backup manifest belongs to this application (see restore() for why it is either-or). */
+    public function isOurs(mixed $manifest): bool
+    {
+        return is_array($manifest) && (
+            $this->identityMatches($manifest['app_id'] ?? null, config('nativephp.app_id'))
+            || $this->identityMatches($manifest['app'] ?? null, config('app.name'))
+            || in_array($manifest['app'] ?? null, ProductBrand::LEGACY_APP_NAMES, true)
+        );
+    }
+
+    public function mediaPath(): string
+    {
+        return $this->mediaPath;
+    }
+
+    /** @return array<string, string> archive name => live folder */
+    public function privateRoots(): array
+    {
+        return $this->privateRoots;
+    }
+
     private function identityMatches(mixed $theirs, mixed $ours): bool
     {
         return is_string($theirs) && $theirs !== ''
@@ -746,7 +762,7 @@ class BackupService
         $tempDb = $this->tempPath('db-'.$this->timestamp().'.sqlite');
 
         try {
-            $this->vacuumInto($tempDb);
+            $this->snapshotDatabase($tempDb);
 
             $zip = new ZipArchive;
 
@@ -837,6 +853,41 @@ class BackupService
     }
 
     /**
+     * Writes a full backup (same zip as create()) at an exact path, outside the
+     * chosen folder, list() and prune(): the undo point before an import.
+     */
+    public function writeTo(string $path): string
+    {
+        $dir = dirname($path);
+
+        if (! is_dir($dir) && ! @mkdir($dir, 0777, true) && ! is_dir($dir)) {
+            throw new RuntimeException("Could not create the backup folder: {$dir}");
+        }
+
+        $this->writeArchive($path);
+
+        return $path;
+    }
+
+    /**
+     * The database half of a backup, always as a SQLite file so any install can
+     * restore it. On the web (MySQL) a fresh SQLite file is migrated and every row
+     * copied into it; the desktop takes a VACUUM INTO.
+     */
+    private function snapshotDatabase(string $target): void
+    {
+        $default = config('database.default');
+
+        if (config("database.connections.{$default}.driver") === 'sqlite') {
+            $this->vacuumInto($target);
+
+            return;
+        }
+
+        app(SqliteSnapshot::class)->write($default, $target);
+    }
+
+    /**
      * Snapshots the live database through SQLite itself. VACUUM INTO is atomic and
      * WAL-safe: it needs no write lock and produces a single consistent file, so
      * there is no torn copy and no -wal/-shm to reconcile.
@@ -899,7 +950,7 @@ class BackupService
     }
 
     /** Rejects a database that SQLite cannot read, or that is not one of ours. */
-    private function assertHealthyDatabase(string $path): void
+    public function assertHealthyDatabase(string $path): void
     {
         if (! is_file($path)) {
             throw new RuntimeException('That backup does not contain a database.');

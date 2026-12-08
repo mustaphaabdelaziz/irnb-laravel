@@ -80,7 +80,9 @@ run('npm ci --prefer-offline --no-audit --no-fund', $work);
 run('npm run build', $work);
 
 step('Removing what a server does not need');
-foreach (['node_modules', 'tests', 'docs/superpowers', 'build-support', 'scripts'] as $dir) {
+// vendor/nativephp/php-bin: ~350 MB of PHP binaries only the desktop builder uses
+// (NativePHP prunes it from desktop builds too).
+foreach (['node_modules', 'tests', 'docs/superpowers', 'build-support', 'scripts', 'vendor/nativephp/php-bin'] as $dir) {
     removeTree($work.DIRECTORY_SEPARATOR.$dir);
 }
 

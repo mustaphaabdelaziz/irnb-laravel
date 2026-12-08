@@ -45,7 +45,7 @@ class BackupService
      */
     public function __construct(
         private BackupSettings $settings,
-        private string $databasePath,
+        private ?string $databasePath,
         private string $mediaPath,
         private array $privateRoots = [],
     ) {
@@ -211,6 +211,11 @@ class BackupService
      */
     public function restore(string $zipPath): ?string
     {
+        if ($this->databasePath === null) {
+            // No SQLite file to swap (the website runs MySQL): a backup goes in by import.
+            throw new RuntimeException('On this website a backup is loaded by import: php artisan asirem:import-backup <zip> --fresh');
+        }
+
         if (! is_file($zipPath)) {
             throw new RuntimeException('That backup file could not be found.');
         }
@@ -876,15 +881,13 @@ class BackupService
      */
     private function snapshotDatabase(string $target): void
     {
-        $default = config('database.default');
-
-        if (config("database.connections.{$default}.driver") === 'sqlite') {
+        if ($this->databasePath !== null) {
             $this->vacuumInto($target);
 
             return;
         }
 
-        app(SqliteSnapshot::class)->write($default, $target);
+        app(SqliteSnapshot::class)->write(config('database.default'), $target);
     }
 
     /**

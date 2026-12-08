@@ -20,10 +20,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // On desktop the DB lives in Electron's userData, not in database/.
+        // On desktop the DB lives in Electron's userData, not in database/. On a
+        // MySQL website there is no SQLite file: backups copy the database out instead.
         $this->app->singleton(BackupService::class, fn ($app) => new BackupService(
             $app->make(BackupSettings::class),
-            config('nativephp-internal.database_path') ?: database_path('database.sqlite'),
+            config('nativephp-internal.database_path')
+                ?: (config('database.connections.'.config('database.default').'.driver') === 'sqlite'
+                    ? database_path('database.sqlite')
+                    : null),
             storage_path('app/public'),
             [
                 // Private (P3): served only through authenticated routes, so they live

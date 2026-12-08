@@ -278,8 +278,8 @@ class PlayerMergerTest extends TestCase
     {
         $keeper = $this->player();
         $duplicate = $this->player();
-        $mine = DB::table('player_academic_years')->insertGetId(['player_id' => $keeper->id, 'academic_year' => '2025-2026', 'education_level' => 'cem1']);
-        $theirs = DB::table('player_academic_years')->insertGetId(['player_id' => $duplicate->id, 'academic_year' => '2025-2026', 'education_level' => 'cem1']);
+        $mine = DB::table('player_academic_years')->insertGetId(['player_id' => $keeper->id, 'academic_year' => 2025, 'education_level' => 'cem1']);
+        $theirs = DB::table('player_academic_years')->insertGetId(['player_id' => $duplicate->id, 'academic_year' => 2025, 'education_level' => 'cem1']);
         DB::table('player_academic_records')->insert([
             ['player_academic_year_id' => $mine, 'period' => 't1', 'gpa' => 12],
             ['player_academic_year_id' => $theirs, 'period' => 't1', 'gpa' => 9],

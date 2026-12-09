@@ -1,4 +1,5 @@
-# ASIREM on shared hosting: the whole app sits in public_html, and every
+# ASIREM on shared hosting: the whole app sits in the site's folder (public_html,
+# or a subdomain folder such as public_html/irnb), and every
 # request is sent to its public/ folder. .env, the code and storage can never
 # be downloaded: a request for them lands in public/, finds nothing, and gets
 # the app's 404.

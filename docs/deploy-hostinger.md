@@ -41,37 +41,47 @@ hPanel → **Websites** → your site → **Manage**, then:
 
 hPanel → **Databases → Management**:
 
-1. Create a database and a user. Hostinger adds a prefix, for example
-   `u123456789_asirem` / `u123456789_admin`.
+1. Create a database and a user for this club. Hostinger adds a prefix, for example
+   `u123456789_irnb` / `u123456789_irnb`.
 2. Choose a strong password and **write down all three** (database, user, password).
 
-## 4. Upload the website files
+## 4. Create the club's subdomain and upload the website files
 
-1. hPanel → **Files → File Manager** → open `domains/<your-domain>/public_html`.
-2. Delete what is inside (Hostinger's default page), unless it is a site you still use.
+Each club gets its own address under the main domain, for example
+`irnb.asiremsport.com`. The main domain stays free for other apps or a home page.
+
+1. hPanel → **Domains → Subdomains**: type `irnb`, leave the folder as proposed,
+   and **Create**. hPanel shows the folder, normally
+   `domains/asiremsport.com/public_html/irnb`. In this guide it is called
+   **the club folder**.
+2. hPanel → **Files → File Manager** → open the club folder. Delete what is inside, if anything.
 3. Upload `asirem-web-<version>.zip` there and **Extract** it.
-   You now have `public_html/app`, `public_html/public`, `public_html/vendor`… and
-   a file `public_html/.htaccess`.
+   You now have `irnb/app`, `irnb/public`, `irnb/vendor`… and a file `irnb/.htaccess`.
 
 That `.htaccess` sends every visitor to the `public` folder, so `.env`, the
-database settings and the code can never be downloaded.
+database settings and the code can never be downloaded, neither from
+`irnb.asiremsport.com` nor from `asiremsport.com/irnb`.
+
+A new subdomain can take from a few minutes to a few hours before it opens.
 
 ## 5. Write the `.env` settings file
 
-In File Manager, in `public_html`, copy `.env.hostinger.example` to `.env`, open it and fill in:
+In File Manager, in the club folder, copy `.env.hostinger.example` to `.env`, open it and fill in:
 
 ```
 APP_NAME=ASIREM
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://your-domain.com
+APP_URL=https://irnb.asiremsport.com
 
 DB_CONNECTION=mysql
 DB_HOST=localhost
 DB_PORT=3306
-DB_DATABASE=u123456789_asirem
-DB_USERNAME=u123456789_admin
+DB_DATABASE=u123456789_irnb
+DB_USERNAME=u123456789_irnb
 DB_PASSWORD=the-password-from-step-3
+
+SESSION_COOKIE=irnb_session
 ```
 
 `APP_DEBUG=false` matters: debug pages show private data to anyone.
@@ -82,7 +92,7 @@ hPanel → **Advanced → SSH Access**: turn SSH on and note the command shown
 (like `ssh -p 65002 u123456789@1.2.3.4`). On Windows, open **PowerShell** and paste it.
 
 ```bash
-cd ~/domains/your-domain.com/public_html
+cd ~/domains/asiremsport.com/public_html/irnb
 php -v                          # must say 8.3 or newer
 php artisan key:generate
 php artisan asirem:server-check # every line must be ✓
@@ -93,7 +103,7 @@ a different PHP than the website.
 
 ## 7. Import the club's data
 
-1. Upload the backup zip from step 1 to `public_html/storage/app/import/`
+1. Upload the backup zip from step 1 to `storage/app/import/` in the club folder
    with File Manager (create the `import` folder if needed).
 2. Over SSH:
 
@@ -119,7 +129,7 @@ php artisan view:cache
 
 ## 8. Check the website
 
-Open `https://your-domain.com` and log in with the **same username and password
+Open `https://irnb.asiremsport.com` and log in with the **same username and password
 as on the desktop**. Compare with the desktop app:
 
 - number of players, and a few players' photos
@@ -128,7 +138,8 @@ as on the desktop**. Compare with the desktop app:
 
 ## 9. Turn on SSL and backups
 
-- hPanel → **Security → SSL**: install the free SSL (the site must open with `https://`).
+- hPanel → **Security → SSL**: check that `irnb.asiremsport.com` has the free SSL,
+  and install it if not (the site must open with `https://`).
 - hPanel → **Files → Backups**: Hostinger keeps automatic copies. The website's own
   **Backups** page also makes zips you can download and open in the desktop app.
 
@@ -150,6 +161,26 @@ by itself.
 ## Update the website to a new version
 
 1. Make a backup first: website → **Backups → Create backup** → download it.
-2. Upload the new `asirem-web-<version>.zip` to `public_html` and extract it over
+2. Upload the new `asirem-web-<version>.zip` to the club folder and extract it over
    the old files (your `.env` and `storage` folder are kept).
-3. Over SSH: `php artisan migrate --force` then the three `cache` commands of step 7.
+3. Over SSH, in the club folder: `php artisan migrate --force` then the three
+   `cache` commands of step 7.
+
+With several clubs, do this in each club folder.
+
+## Add another club
+
+Each club is a separate copy of the app. It has its own subdomain, folder,
+database and `.env`, so one club never sees another's data.
+
+1. Step 2 is already done: PHP settings are shared by every subdomain of `asiremsport.com`.
+2. Step 3: create a **new** database and user, for example `u123456789_club2`.
+   Never reuse another club's database.
+3. Step 4: create the subdomain (for example `club2`) and extract the same package in its folder.
+4. Step 5: in its `.env`, use its own `APP_URL`, its own database lines, and its
+   own `SESSION_COOKIE` (for example `club2_session`).
+5. Steps 6 to 9 in its folder: `key:generate` gives it its own key, then import
+   that club's backup.
+
+Each copy uses about 14,000 files. Hostinger counts files ("inodes") per plan:
+hPanel → **Websites → Dashboard → Resources Usage** shows how many are left.

@@ -160,13 +160,45 @@ by itself.
 
 ## Update the website to a new version
 
-1. Make a backup first: website → **Backups → Create backup** → download it.
-2. Upload the new `asirem-web-<version>.zip` to the club folder and extract it over
-   the old files (your `.env` and `storage` folder are kept).
-3. Over SSH, in the club folder: `php artisan migrate --force` then the three
-   `cache` commands of step 7.
+On the PC: commit the change, then build the package. It is made from the last
+commit, so uncommitted changes are not in it:
 
-With several clubs, do this in each club folder.
+```bash
+php deploy/hostinger/package.php D:/ASIREM-web
+```
+
+On the server:
+
+1. Upload the new `asirem-web-<version>-<commit>.zip` to the club folder with File
+   Manager, but **don't extract it there**: SSH does it in step 3.
+2. Over SSH, back up and close the site for a moment:
+
+```bash
+cd ~/domains/asiremsport.com/public_html/irnb
+mkdir -p ~/backups
+mysqldump -u u741312568_irnb -p u741312568_club_irnb > ~/backups/irnb-$(date +%F-%H%M).sql
+tar czf ~/backups/irnb-files-$(date +%F-%H%M).tgz storage/app .env
+php artisan down
+```
+
+3. Put the new code in place and bring the site back:
+
+```bash
+unzip -o -q asirem-web-*.zip && rm asirem-web-*.zip
+php artisan migrate --force
+php artisan optimize:clear
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan up
+```
+
+`unzip -o` overwrites the code in place. The package holds no `.env` and no data,
+so the settings, photos and documents stay. `~/backups` is outside `public_html`,
+so nobody can download it. Delete old backups there once the site works.
+
+If something goes wrong, `php artisan up` reopens the site, and the `.sql` file
+can be loaded back in hPanel → **Databases → phpMyAdmin → Import**.
+
+With several clubs, do steps 2 and 3 in each club folder (each with its own database).
 
 ## Add another club
 

@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatStrip from '@/Components/Dashboard/StatStrip.vue';
 import Pagination from '@/Components/Pagination.vue';
+import FilterBar from '@/Components/FilterBar.vue';
 import SearchInput from '@/Components/SearchInput.vue';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
 import Badge from '@/Components/Badge.vue';
@@ -143,6 +144,12 @@ watch(filterParams, (params) => {
 
 // Page size is a view preference, not a filter: it does not light up "clear".
 const hasActiveFilters = computed(() => Object.keys(filterParams.value).some((k) => k !== 'per_page'));
+
+// Filters behind the phone "Filters (n)" button (search stays outside).
+const activeFilterCount = computed(() => [
+    categoryFilter.value, branchFilter.value, lastnameFilter.value, statusFilter.value,
+    bloodGroupFilter.value, academicFilter.value, certificateFilter.value, documentsFilter.value,
+].filter((value) => Array.isArray(value) && value.length > 0).length);
 
 function clearFilters() {
     search.value = '';
@@ -427,18 +434,22 @@ function runBulk() {
 
             <!-- Filters + view toggle -->
             <div ref="filterBar" class="flex flex-wrap items-center gap-3">
-                <div class="w-full sm:w-64">
-                    <SearchInput v-model="search" :loading="filtering" :placeholder="t('search_for_member')" data-help="players-search" />
-                </div>
-                <MultiSelectFilter v-model="categoryFilter" data-help="players-category" :options="categoryOptions" :label="t('category')" :placeholder="t('all_categories')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-if="branches.length" v-model="branchFilter" :options="branchOptions" :label="t('branch')" :placeholder="t('all_branches')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="lastnameFilter" :options="familyOptions" :label="t('filter_by_lastname')" :placeholder="t('filter_by_lastname')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="statusFilter" :options="statusOptions" :label="t('status')" :placeholder="statusPlaceholder" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="bloodGroupFilter" :options="bloodGroups.map((g) => ({ value: g, label: g }))" :label="t('blood_group')" :placeholder="t('all_blood_groups')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="academicFilter" :options="academicOptions" :label="t('filter.studies')" :placeholder="t('academic_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="certificateFilter" :options="certificateOptions" :label="t('certificate')" :placeholder="t('certificate_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="documentsFilter" :options="documentOptions" :label="t('documents')" :placeholder="t('doc_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <IconButton v-if="hasActiveFilters" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
+                <FilterBar :active-count="activeFilterCount" @clear="clearFilters">
+                    <template #search>
+                        <div class="w-full sm:w-64">
+                            <SearchInput v-model="search" :loading="filtering" :placeholder="t('search_for_member')" data-help="players-search" />
+                        </div>
+                    </template>
+                    <MultiSelectFilter v-model="categoryFilter" data-help="players-category" :options="categoryOptions" :label="t('category')" :placeholder="t('all_categories')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-if="branches.length" v-model="branchFilter" :options="branchOptions" :label="t('branch')" :placeholder="t('all_branches')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="lastnameFilter" :options="familyOptions" :label="t('filter_by_lastname')" :placeholder="t('filter_by_lastname')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="statusFilter" :options="statusOptions" :label="t('status')" :placeholder="statusPlaceholder" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="bloodGroupFilter" :options="bloodGroups.map((g) => ({ value: g, label: g }))" :label="t('blood_group')" :placeholder="t('all_blood_groups')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="academicFilter" :options="academicOptions" :label="t('filter.studies')" :placeholder="t('academic_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="certificateFilter" :options="certificateOptions" :label="t('certificate')" :placeholder="t('certificate_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="documentsFilter" :options="documentOptions" :label="t('documents')" :placeholder="t('doc_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                </FilterBar>
+                <IconButton v-if="hasActiveFilters && !isPhone" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
                 <!-- Toggles share a row on phones: status left, view right -->
                 <div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:flex-1">
                     <div class="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
@@ -447,7 +458,7 @@ function runBulk() {
                         <button type="button" @click="archivedView = true" :aria-pressed="archivedView" class="rounded-lg px-3 py-1.5 text-xs font-bold transition-colors"
                             :class="archivedView ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 dark:text-slate-400'">{{ t('archived') }}</button>
                     </div>
-                    <div class="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+                    <div v-if="!isPhone" class="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
                         <IconButton icon="menu" :label="t('list_view')" variant="ghost" size="sm" :pressed="view === 'list'" @click="view = 'list'" />
                         <IconButton icon="dashboard" :label="t('grid_view')" variant="ghost" size="sm" :pressed="view === 'grid'" @click="view = 'grid'" />
                     </div>

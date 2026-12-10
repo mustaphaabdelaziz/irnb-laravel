@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 /**
@@ -36,6 +36,12 @@ const props = defineProps({
     disabled: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
+
+// In a phone filter sheet: show the label above the button, and open the
+// options in the flow (pushing the next filters down) instead of floating —
+// the sheet's scroll box would clip a floating panel.
+const sheet = inject('sheetScope', null);
+const inFilterSheet = computed(() => sheet?.kind === 'filter');
 
 const { t } = useI18n();
 const id = useId();
@@ -191,6 +197,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown,
 
 <template>
     <div ref="root" class="relative min-w-0" @focusout="onFocusOut">
+        <span v-if="inFilterSheet && label" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ label }}</span>
         <button
             ref="button"
             type="button"
@@ -218,8 +225,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown,
             ref="panel"
             role="group"
             :aria-label="label || placeholder"
-            class="absolute z-30 mt-1 w-max min-w-full max-w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
-            :class="alignEnd ? 'end-0' : 'start-0'"
+            class="mt-1 rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
+            :class="inFilterSheet ? 'w-full' : ['absolute z-30 w-max min-w-full max-w-[min(22rem,calc(100vw-2rem))]', alignEnd ? 'end-0' : 'start-0']"
             @keydown="onPanelKey"
         >
             <input

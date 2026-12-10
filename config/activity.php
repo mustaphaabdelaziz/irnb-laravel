@@ -141,6 +141,7 @@ $routes = [
     'roles.destroy' => ActivityAction::ROLE_DELETED,
     'profile.update' => ActivityAction::PROFILE_UPDATED,
     'password.update' => ActivityAction::PASSWORD_CHANGED,
+    'users.two-factor-reset' => ActivityAction::TWO_FACTOR_RESET,
 
     // competitions & matches
     'teams.store' => ActivityAction::TEAM_CREATED,

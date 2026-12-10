@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Auth\Concerns\CompletesLogin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
+use App\Services\TwoFactor\PendingLogin;
+use App\Services\TwoFactor\TwoFactorGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +17,8 @@ use Inertia\Response;
 
 class AuthenticatedSessionController extends Controller
 {
+    use CompletesLogin;
+
     /**
      * Display the login view.
      */
@@ -25,19 +30,26 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Handle an incoming authentication request.
+     * Handle an incoming authentication request. A browser that is not trusted
+     * yet must confirm with a two-step code before the sign-in counts.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, TwoFactorGate $gate): RedirectResponse
     {
         $request->authenticate();
 
-        $request->session()->regenerate();
-
         $user = $request->user();
-        $user->forceFill(['logged_in_at' => now()])->saveQuietly();
-        ActivityRecorder::record($user, ActivityAction::USER_LOGGED_IN);
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        if ($gate->needsChallenge($user, $request)) {
+            // This browser only: logout() would also cycle the remember token
+            // and sign the user out of their other "remember me" browsers.
+            Auth::guard('web')->logoutCurrentDevice();
+            $request->session()->regenerate();
+            PendingLogin::start($request, $user, $request->boolean('remember'));
+
+            return redirect()->route('two-factor.challenge');
+        }
+
+        return $this->finishLogin($request, $user);
     }
 
     /**

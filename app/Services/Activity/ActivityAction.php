@@ -288,6 +288,16 @@ class ActivityAction
 
     const PASSWORD_CHANGED = 'password_changed';
 
+    const TWO_FACTOR_DEVICE_TRUSTED = 'two_factor_device_trusted';
+
+    const TWO_FACTOR_RECOVERY_USED = 'two_factor_recovery_used';
+
+    const TWO_FACTOR_METHOD_CHANGED = 'two_factor_method_changed';
+
+    const TWO_FACTOR_RESET = 'two_factor_reset';
+
+    const TWO_FACTOR_DEVICE_REVOKED = 'two_factor_device_revoked';
+
     const SETTINGS_UPDATED = 'settings_updated';
 
     const SETTING_ITEM_CREATED = 'setting_item_created';
@@ -442,6 +452,11 @@ class ActivityAction
         self::ROLE_DELETED,
         self::PROFILE_UPDATED,
         self::PASSWORD_CHANGED,
+        self::TWO_FACTOR_DEVICE_TRUSTED,
+        self::TWO_FACTOR_RECOVERY_USED,
+        self::TWO_FACTOR_METHOD_CHANGED,
+        self::TWO_FACTOR_RESET,
+        self::TWO_FACTOR_DEVICE_REVOKED,
         self::SETTINGS_UPDATED,
         self::SETTING_ITEM_CREATED,
         self::SETTING_ITEM_UPDATED,
@@ -592,6 +607,11 @@ class ActivityAction
             self::ROLE_DELETED,
             self::PROFILE_UPDATED,
             self::PASSWORD_CHANGED,
+            self::TWO_FACTOR_DEVICE_TRUSTED,
+            self::TWO_FACTOR_RECOVERY_USED,
+            self::TWO_FACTOR_METHOD_CHANGED,
+            self::TWO_FACTOR_RESET,
+            self::TWO_FACTOR_DEVICE_REVOKED,
         ],
         'settings' => [
             self::SETTINGS_UPDATED,

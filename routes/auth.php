@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use Illuminate\Support\Facades\Route;
 
 // Accounts are created by an administrator from the users page, and a
@@ -13,6 +14,14 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    // Second step of a sign-in from a browser that is not trusted yet.
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::get('two-factor', [TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+        Route::post('two-factor', [TwoFactorChallengeController::class, 'store'])->name('two-factor.verify');
+        Route::post('two-factor/resend', [TwoFactorChallengeController::class, 'resend'])->name('two-factor.resend');
+        Route::post('two-factor/enroll', [TwoFactorChallengeController::class, 'enroll'])->name('two-factor.enroll');
+    });
 });
 
 Route::middleware('auth')->group(function () {

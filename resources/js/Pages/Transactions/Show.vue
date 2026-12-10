@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Badge from '@/Components/Badge.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import TransactionHistory from '@/Pages/Transactions/Partials/TransactionHistory.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -69,14 +70,16 @@ const paymentDetails = computed(() => [
                     <Link :href="route('transactions.index')" :aria-label="t('back')" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-300"><Icon name="back" class="rtl:rotate-180" /></Link>
                     <h1 class="min-w-0 truncate text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('transaction') }} #{{ transaction.id }}</h1>
                 </div>
-                <div class="flex items-center gap-2">
-                    <IconButton :href="route('transactions.ticket', transaction.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" variant="primary" data-help="tx-print-ticket" />
+                <PageActions primary-first>
                     <IconButton :href="route('transactions.receipt', transaction.id)" external target="_blank" icon="document" :label="t('receipts.print_a4')" data-help="tx-print-a4" />
                     <IconButton v-if="paymentOrder && can('payment_orders', 'view')" :href="route('payment-orders.show', paymentOrder.id)" icon="document" :label="t('po.title') + ' ' + paymentOrder.reference" data-help="tx-payment-order" />
                     <IconButton v-else-if="!paymentOrder && transaction.transaction_type === 'expense' && !transaction.archived && can('payment_orders', 'add')" icon="plus" :label="t('po.create_from_expense')"
                         @click="router.post(route('transactions.payment-order.store', transaction.id))" data-help="tx-payment-order-create" />
                     <IconButton v-if="can('transactions', 'edit')" :href="route('transactions.edit', transaction.id)" icon="pencil" :label="t('edit')" />
-                </div>
+                    <template #primary>
+                        <IconButton :href="route('transactions.ticket', transaction.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" variant="primary" data-help="tx-print-ticket" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 

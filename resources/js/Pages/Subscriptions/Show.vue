@@ -4,6 +4,7 @@ import Badge from '@/Components/Badge.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
 import StatTile from '@/Components/Dashboard/StatTile.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
@@ -224,17 +225,19 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                         <Badge v-for="s in subscription.statuses" :key="s.id" :label="s.localized_name || s.name" color="slate" />
                     </div>
                 </div>
-                <div class="no-print flex flex-wrap gap-2">
+                <PageActions primary-first class="no-print">
                     <!-- Add single player -->
                     <IconButton icon="plus" :label="t('add_player')" variant="success" data-help="sub-add-player" @click="showAddPlayerModal = true" />
-                    <!-- Assign all -->
-                    <IconButton icon="players" :label="t('assign_subscription')" variant="primary" data-help="sub-assign" @click="showAssignModal = true" />
                     <!-- Export (current tab) -->
                     <ExportMenu :href="exportHref" :label="t('export')" />
                     <!-- Print -->
                     <IconButton :href="printListHref" external target="_blank" icon="print" :label="t('print')" />
                     <IconButton :href="route('subscriptions.edit', subscription.id)" icon="pencil" :label="t('edit')" />
-                </div>
+                    <template #primary>
+                        <!-- Assign all -->
+                        <IconButton icon="players" :label="t('assign_subscription')" variant="primary" data-help="sub-assign" @click="showAssignModal = true" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 

@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import Badge from '@/Components/Badge.vue';
 import Modal from '@/Components/Modal.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -59,13 +60,15 @@ const cancel = () => cancelForm.post(route('payment-orders.cancel', props.order.
                     <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('po.title') }} <bdi dir="ltr">{{ order.reference }}</bdi></h1>
                     <Badge :label="statusLabel('payment_order', order.status)" :color="STATUS_COLOR[order.status]" />
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <PageActions>
                     <IconButton v-for="p in prints" :key="p" :href="route('payment-orders.print', { paymentOrder: order.id, form: p })" external target="_blank" icon="print" :label="t('po.print.' + p)" />
                     <IconButton v-if="can.edit" :href="route('payment-orders.edit', order.id)" icon="pencil" :label="t('edit')" />
-                    <IconButton v-if="can.approve" icon="check" :label="t('perm_approve')" variant="primary" @click="approve" />
-                    <IconButton v-if="can.pay" icon="money" :label="t('po.mark_paid')" variant="primary" @click="payOpen = true" />
                     <IconButton v-if="can.cancel" icon="xcircle" :label="t('po.cancel_order')" variant="danger" @click="cancelOpen = true" />
-                </div>
+                    <template #primary>
+                        <IconButton v-if="can.approve" icon="check" :label="t('perm_approve')" variant="primary" @click="approve" />
+                        <IconButton v-if="can.pay" icon="money" :label="t('po.mark_paid')" variant="primary" @click="payOpen = true" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 

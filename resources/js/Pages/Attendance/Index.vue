@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
 import { useCan } from '@/Composables/useCan';
 import { dateKey } from '@/lib/attendanceCalendar';
@@ -92,12 +93,12 @@ function openCreate(kind, date = today) {
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h1 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ t('attendance') }}</h1>
-                <div class="flex gap-2 print:hidden">
+                <PageActions class="print:hidden">
                     <IconButton data-help="att-stats-link" :href="route('attendance.stats')" icon="dashboard" :label="t('att.statistics')" />
                     <IconButton v-if="categoryId" data-help="att-grid-link" :href="route('attendance.grid', clean({ category_id: categoryId, month, branch_id: branchId }))" icon="menu" :label="t('att.grid')" />
                     <IconButton v-if="categoryId && view === 'month'" :href="sheetHref" external target="_blank" :title="t('att.sheet.print_hint')" icon="print" :label="t('att.sheet.print')" />
                     <IconButton v-if="can('attendance', 'edit')" data-help="att-settings" :href="route('attendance.settings')" icon="settings" :label="t('att.settings')" />
-                </div>
+                </PageActions>
             </div>
         </template>
 

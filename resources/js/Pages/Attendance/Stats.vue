@@ -14,6 +14,7 @@ import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
 import StatusBreakdown from '@/Components/Attendance/StatusBreakdown.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import { useAttendanceCodes } from '@/Composables/useAttendanceCodes';
 import { useChartTheme } from '@/Composables/useChartTheme';
 import { barDataset, baseOptions } from '@/lib/chartTheme';
@@ -140,14 +141,14 @@ const card = 'rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:r
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h1 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ t('att.stats_title') }}</h1>
-                <div class="flex items-center gap-2 print:hidden">
+                <PageActions class="print:hidden">
                     <IconButton :href="route('attendance.index')" icon="calendar" :label="t('attendance')" />
                     <IconButton data-help="stats-alerts-link" :href="route('attendance.alerts')" icon="alert" :label="t('att.risk.title')" />
                     <IconButton data-help="stats-ranking-link" :href="route('attendance.ranking')" icon="flag" :label="t('att.ranking.title')" />
                     <IconButton data-help="stats-injuries-link" :href="route('attendance.injuries')" icon="drop" :label="t('att.injury.title')" />
                     <IconButton :href="periodSheetTooLong ? null : periodSheetHref" external target="_blank" icon="print" :label="t('att.sheet.print_period')" :title="periodSheetTooLong ? t('att.sheet.period_too_long') : t('att.sheet.print_period_hint')" :disabled="periodSheetTooLong" />
                     <ExportMenu :href="exportHref" :label="t('export')" :formats="['xlsx', 'csv', 'pdf']" />
-                </div>
+                </PageActions>
             </div>
         </template>
 

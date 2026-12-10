@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import Badge from '@/Components/Badge.vue';
 import Modal from '@/Components/Modal.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -61,12 +62,12 @@ const cancel = () => {
                     <Badge :label="t('mreg.status.' + entry.status)" :color="STATUS_COLOR[entry.status]" />
                     <Badge v-if="entry.is_legacy" :label="t('po.legacy')" color="slate" />
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <PageActions>
                     <IconButton v-if="can.print" :href="route('mail.print', entry.id)" external target="_blank" icon="print" :label="t('mreg.print_letter')" />
                     <IconButton v-if="entry.has_scan" :href="route('mail.scan', entry.id)" external target="_blank" icon="document" :label="t('mreg.scan_open')" />
                     <IconButton v-if="can.edit" :href="route('mail.edit', entry.id)" icon="pencil" :label="t('edit')" />
                     <IconButton v-if="can.cancel" icon="xcircle" :label="t('mreg.cancel_entry')" variant="danger" @click="cancelOpen = true" />
-                </div>
+                </PageActions>
             </div>
         </template>
 

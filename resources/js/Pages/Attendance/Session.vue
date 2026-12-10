@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import Modal from '@/Components/Modal.vue';
 import InputError from '@/Components/InputError.vue';
 import { useCan } from '@/Composables/useCan';
@@ -194,7 +195,7 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
                         <p v-if="session.moved_from" class="text-xs text-slate-400">{{ t('att.moved_from', { date: session.moved_from }) }}</p>
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-2 print:hidden">
+                <PageActions class="print:hidden">
                     <IconButton v-if="!cancelled" :href="sheetHref" external target="_blank" :title="t('att.sheet.print_hint')" icon="print" :label="t('att.sheet.print_session')" />
                     <IconButton v-if="!cancelled && saved" :href="filledSheetHref" external target="_blank" icon="clipboard" :label="t('att.sheet.print_filled')" />
                     <template v-if="editable">
@@ -202,7 +203,7 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
                         <IconButton data-help="att-cancel" icon="xcircle" :label="t('att.cancel')" variant="danger" @click="showCancel = true" />
                     </template>
                     <IconButton v-if="can('attendance', 'edit')" data-help="att-delete" icon="trash" :label="t('att.delete_session')" variant="danger" @click="openDelete" />
-                </div>
+                </PageActions>
             </div>
         </template>
 

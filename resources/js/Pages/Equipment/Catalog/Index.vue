@@ -7,6 +7,7 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Pagination from '@/Components/Pagination.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
@@ -106,12 +107,14 @@ function submitImport() {
         <template #header>
             <div class="flex items-center justify-between">
                 <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('equipments') }}</h1>
-                <div class="flex flex-wrap gap-2">
-                    <IconButton v-if="can('equipment', 'add')" :href="route('equipment.catalogs.create')" icon="plus" :label="t('add_equipment')" variant="primary" data-help="eq-add-catalog" />
+                <PageActions primary-first>
                     <IconButton v-if="can('equipment', 'edit')" icon="upload" :label="t('import')" data-help="eq-import" @click="showImport = true" />
                     <ExportMenu :href="route('equipment.catalogs.export')" :label="t('export')" data-help="eq-export" />
                     <IconButton :href="route('equipment.inventory')" icon="clipboard" :label="t('inventory_report')" data-help="eq-inventory-report" />
-                </div>
+                    <template #primary>
+                        <IconButton v-if="can('equipment', 'add')" :href="route('equipment.catalogs.create')" icon="plus" :label="t('add_equipment')" variant="primary" data-help="eq-add-catalog" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 

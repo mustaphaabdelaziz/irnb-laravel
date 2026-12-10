@@ -24,7 +24,7 @@ watch(() => props.show, (open) => {
         document.body.style.overflow = '';
         dialog.value.close();
     }
-}, { flush: 'post' });
+}, { immediate: true, flush: 'post' });
 
 onUnmounted(() => { document.body.style.overflow = ''; });
 
@@ -38,6 +38,9 @@ function onCancel(event) {
 function onClick(event) {
     if (event.target === dialog.value) emit('close');
 }
+
+// The dialog can close natively while `show` is still true; release the scroll lock.
+function onClose() { document.body.style.overflow = ''; }
 </script>
 
 <template>
@@ -48,6 +51,7 @@ function onClick(event) {
             class="m-0 mt-auto max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-slate-900/60 backdrop:backdrop-blur-sm"
             @cancel="onCancel"
             @click="onClick"
+            @close="onClose"
         >
             <div class="flex max-h-[85vh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
                 <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-1 dark:border-slate-800">

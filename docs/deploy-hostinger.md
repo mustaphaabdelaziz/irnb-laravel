@@ -176,7 +176,8 @@ On the server:
 ```bash
 cd ~/domains/asiremsport.com/public_html/irnb
 mkdir -p ~/backups
-mysqldump -u u741312568_irnb -p u741312568_club_irnb > ~/backups/irnb-$(date +%F-%H%M).sql
+U=$(grep '^DB_USERNAME=' .env | cut -d= -f2-); D=$(grep '^DB_DATABASE=' .env | cut -d= -f2-)
+mysqldump -u "$U" -p --no-tablespaces "$D" > ~/backups/irnb-$(date +%F-%H%M).sql
 tar czf ~/backups/irnb-files-$(date +%F-%H%M).tgz storage/app .env
 php artisan down
 ```
@@ -200,6 +201,79 @@ can be loaded back in hPanel → **Databases → phpMyAdmin → Import**.
 
 With several clubs, do steps 2 and 3 in each club folder (each with its own database).
 
+## Automatic updates from GitHub
+
+Once this is set up, a new version goes online by itself when you push a
+version tag, or when you click a button in GitHub. A push to `main` alone never
+changes the website.
+
+GitHub runs `.github/workflows/deploy-hostinger.yml`:
+
+1. the test suite;
+2. builds the package;
+3. in each club folder (`deploy/hostinger/remote-deploy.sh`):
+   - closes the site and backs up the database and `.env`;
+   - swaps the code (`storage/` and `.env` stay);
+   - migrates, rebuilds the caches, reopens the site and checks that `/login` loads.
+
+**If any step fails, the previous code, database and `.env` are put back by
+themselves** and the run turns red. The clubs after a failed one are not updated.
+
+Backups of each deploy: `~/backups/deploys/<club>/<date>/` (the last 3 are kept).
+
+### One-time setup
+
+1. **A key for GitHub.** On the PC, in PowerShell (press Enter twice when asked
+   for a passphrase):
+
+   ```powershell
+   ssh-keygen -t ed25519 -C asirem-deploy -f $HOME\.ssh\asirem-deploy
+   Get-Content $HOME\.ssh\asirem-deploy.pub
+   ```
+
+2. **Give it to Hostinger.** hPanel → **Advanced → SSH Access → SSH keys → Add SSH key**:
+   paste the line that `Get-Content` printed (it starts with `ssh-ed25519`).
+   Test it from the PC. It must print the PHP version without asking a password.
+   The IP and port are shown on the same hPanel page.
+
+   ```powershell
+   ssh -i $HOME\.ssh\asirem-deploy -p 65002 u741312568@THE-IP "php -v"
+   ```
+
+3. **Give the secrets to GitHub.** github.com → the repository → **Settings →
+   Secrets and variables → Actions**.
+   - Under **Secrets**, add:
+
+     | Name | Value |
+     |------|-------|
+     | `HOSTINGER_SSH_KEY` | the whole content of `$HOME\.ssh\asirem-deploy` (no `.pub`), `-----BEGIN` and `-----END` lines included (`Get-Content $HOME\.ssh\asirem-deploy -Raw`) |
+     | `HOSTINGER_HOST` | the IP from hPanel → SSH Access |
+     | `HOSTINGER_PORT` | `65002` (or the port hPanel shows) |
+     | `HOSTINGER_USER` | `u741312568` |
+
+   - Under **Variables**, add `HOSTINGER_CLUBS` = `irnb`. With more clubs,
+     list them separated by spaces: `irnb club2`.
+
+4. **Optional: approve each deploy.** **Settings → Environments → production →
+   Required reviewers** → add yourself. Each deploy then waits for your click.
+
+### Put a new version online
+
+- **With a tag**, on the PC, after committing and pushing `main`:
+
+  ```bash
+  git tag v3.16.0
+  git push origin v3.16.0
+  ```
+
+  The number after `v` becomes the version shown in the app.
+- **With the button**: github.com → **Actions → Deploy to Hostinger → Run workflow**.
+  It deploys the branch chosen in the form (normally `main`). The form can update
+  only some clubs, and can skip the tests for an urgent fix.
+
+Follow the run in the **Actions** tab. A red run has already put the previous
+version back. Open the failed step and send its last lines to Claude.
+
 ## Add another club
 
 Each club is a separate copy of the app. It has its own subdomain, folder,
@@ -213,6 +287,8 @@ database and `.env`, so one club never sees another's data.
    own `SESSION_COOKIE` (for example `club2_session`).
 5. Steps 6 to 9 in its folder: `key:generate` gives it its own key, then import
    that club's backup.
+6. Add its folder name to the `HOSTINGER_CLUBS` variable in GitHub, so that
+   automatic updates reach it too.
 
 Each copy uses about 14,000 files. Hostinger counts files ("inodes") per plan:
 hPanel → **Websites → Dashboard → Resources Usage** shows how many are left.

@@ -50,8 +50,9 @@ function removeTree(string $dir): void
 chdir($root);
 $commit = trim((string) shell_exec('git rev-parse --short=8 HEAD'));
 $dirty = trim((string) shell_exec('git status --porcelain --untracked-files=no'));
-$version = 'unknown';
-foreach (file($root.DIRECTORY_SEPARATOR.'.env', FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+// The GitHub deploy passes the tag (ASIREM_VERSION); on the PC it comes from .env.
+$version = getenv('ASIREM_VERSION') ?: 'unknown';
+foreach (getenv('ASIREM_VERSION') ? [] : (@file($root.DIRECTORY_SEPARATOR.'.env', FILE_IGNORE_NEW_LINES) ?: []) as $line) {
     if (str_starts_with($line, 'NATIVEPHP_APP_VERSION=')) {
         $version = trim(substr($line, strlen('NATIVEPHP_APP_VERSION=')), " \"'");
     }

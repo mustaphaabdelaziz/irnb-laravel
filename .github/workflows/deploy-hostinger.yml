@@ -1,0 +1,183 @@
+# Puts a new version of ASIREM online on Hostinger.
+#
+# Runs when a version tag is pushed (git tag v3.16.0 && git push origin v3.16.0),
+# or by hand: GitHub → Actions → "Deploy to Hostinger" → Run workflow.
+# Pushes to main alone never deploy.
+#
+# 1. test:   the PHP test suite (can be skipped from the Run workflow form).
+# 2. build:  the same package as deploy/hostinger/package.php, built here
+#            because Hostinger Premium has no Node.
+# 3. deploy: uploads it and runs deploy/hostinger/remote-deploy.sh in each club
+#            folder: backup, swap, migrate, check, or roll back on any error.
+#
+# One-time setup: docs/deploy-hostinger.md, "Automatic updates from GitHub".
+name: Deploy to Hostinger
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      clubs:
+        description: 'Club folders to update, separated by spaces (empty = all in HOSTINGER_CLUBS)'
+        required: false
+        default: ''
+      skip_tests:
+        description: 'Skip the test suite (only for an urgent fix)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: ${{ github.event_name == 'push' || !inputs.skip_tests }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, gd, zip, pdo_sqlite, sqlite3, fileinfo, dom
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Run the tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php -d memory_limit=-1 vendor/phpunit/phpunit/phpunit
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, gd, zip, pdo_sqlite, fileinfo, dom
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then v="$GITHUB_REF_NAME"; else v="$(git describe --tags --always)"; fi
+          v="${v#v}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: $v"
+
+      - name: Build the package
+        env:
+          ASIREM_VERSION: ${{ steps.version.outputs.version }}
+        run: php deploy/hostinger/package.php "$RUNNER_TEMP/package"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asirem-web
+          path: ${{ runner.temp }}/package/*.zip
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    needs: [test, build]
+    # Runs when the tests passed, or were skipped on purpose from the form.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Settings → Environments → production can require an approval before this runs.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: deploy/hostinger/remote-deploy.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: asirem-web
+          path: package
+
+      - name: Connect to Hostinger
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+          HOST: ${{ secrets.HOSTINGER_HOST }}
+          PORT: ${{ secrets.HOSTINGER_PORT }}
+          USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          [ -n "$SSH_KEY" ] && [ -n "$HOST" ] && [ -n "$USER" ] || { echo "Missing secrets: see docs/deploy-hostinger.md"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/hostinger && chmod 600 ~/.ssh/hostinger
+          if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else ssh-keyscan -p "${PORT:-65002}" "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          cat > ~/.ssh/config <<EOF
+          Host hostinger
+            HostName $HOST
+            Port ${PORT:-65002}
+            User $USER
+            IdentityFile ~/.ssh/hostinger
+            IdentitiesOnly yes
+            ServerAliveInterval 30
+          EOF
+          ssh hostinger 'php -v | head -n 1'
+
+      - name: Deploy
+        env:
+          CLUBS_INPUT: ${{ inputs.clubs }}
+          CLUBS_ALL: ${{ vars.HOSTINGER_CLUBS || 'irnb' }}
+          SITES_ROOT: ${{ vars.HOSTINGER_SITES_ROOT || 'domains/asiremsport.com/public_html' }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          clubs="${CLUBS_INPUT:-$CLUBS_ALL}"
+          for club in $clubs; do
+            [[ "$club" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Bad club folder name: $club"; exit 1; }
+          done
+          [[ "$SITES_ROOT" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "Bad HOSTINGER_SITES_ROOT"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9A-Za-z.+_-]+$ ]] || { echo "Bad version: $VERSION"; exit 1; }
+
+          zip=$(ls package/*.zip)
+          run="deploy-$GITHUB_RUN_ID"
+          ssh hostinger "mkdir -p ~/deploy-incoming/$run && chmod 700 ~/deploy-incoming"
+          scp -q "$zip" deploy/hostinger/remote-deploy.sh "hostinger:deploy-incoming/$run/"
+
+          status=0
+          for club in $clubs; do
+            echo "::group::$club"
+            # nohup + log file: the deploy finishes (or rolls back) even if this
+            # connection drops; the log is printed when it ends.
+            ssh hostinger "cd ~/deploy-incoming/$run && nohup bash remote-deploy.sh ~/$SITES_ROOT/$club $(basename "$zip") $VERSION > $club.log 2>&1; rc=\$?; cat $club.log; exit \$rc" || status=$?
+            echo "::endgroup::"
+            if [ "$status" != 0 ]; then echo "::error::$club failed and was rolled back; the clubs after it were not updated."; break; fi
+          done
+          ssh hostinger "rm -rf ~/deploy-incoming/$run"
+          exit $status

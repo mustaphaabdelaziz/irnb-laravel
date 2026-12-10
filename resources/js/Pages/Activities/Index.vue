@@ -5,10 +5,11 @@ import SearchInput from '@/Components/SearchInput.vue';
 import Pagination from '@/Components/Pagination.vue';
 import StatTile from '@/Components/Dashboard/StatTile.vue';
 import Icon from '@/Components/Icon.vue';
+import FilterBar from '@/Components/FilterBar.vue';
 import { useCan } from '@/Composables/useCan';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import { reactive, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -28,6 +29,12 @@ const state = reactive({
     to: props.filters.to ?? '',
     search: props.filters.search ?? '',
 });
+
+const activeFilterCount = computed(() => ['types', 'branch', 'from', 'to']
+    .filter((key) => (Array.isArray(state[key]) ? state[key].length : state[key] !== '')).length);
+function clearFilters() {
+    Object.assign(state, { types: [], branch: '', from: '', to: '' });
+}
 
 let timer = null;
 watch(state, () => {
@@ -66,18 +73,24 @@ const dates = (a) => {
             </div>
 
             <div data-help="act-filters" class="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+                <FilterBar :active-count="activeFilterCount" @clear="clearFilters">
+                <template #search>
                 <SearchInput v-model="state.search" data-help="act-search" :placeholder="t('activities.search_placeholder')" class="min-w-56 flex-1" />
+                </template>
                 <MultiSelectFilter v-model="state.types" data-help="act-filter-type" :options="types.map((ty) => ({ value: String(ty.id), label: ty.name }))" :label="t('activities.type')" :placeholder="t('activities.all_types')" collapse-all />
-                <select v-model="state.branch" data-help="act-filter-branch" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900">
+                <label class="text-sm text-slate-600 max-md:block dark:text-slate-300"><span class="md:sr-only">{{ t('activities.branch') }}</span>
+                <select v-model="state.branch" data-help="act-filter-branch" class="max-md:mt-1 max-md:block max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900">
                     <option value="">{{ t('activities.all_branches') }}</option>
                     <option v-for="b in branches" :key="b.id" :value="String(b.id)">{{ b.localized_name }}</option>
                 </select>
-                <label class="text-sm text-slate-600 dark:text-slate-300">{{ t('activities.from') }}
-                    <input v-model="state.from" type="date" data-help="act-filter-from" class="ms-1 rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
                 </label>
-                <label class="text-sm text-slate-600 dark:text-slate-300">{{ t('activities.to') }}
-                    <input v-model="state.to" type="date" data-help="act-filter-to" class="ms-1 rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
+                <label class="text-sm text-slate-600 max-md:block dark:text-slate-300">{{ t('activities.from') }}
+                    <input v-model="state.from" type="date" data-help="act-filter-from" class="ms-1 max-md:ms-0 max-md:mt-1 max-md:block max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
                 </label>
+                <label class="text-sm text-slate-600 max-md:block dark:text-slate-300">{{ t('activities.to') }}
+                    <input v-model="state.to" type="date" data-help="act-filter-to" class="ms-1 max-md:ms-0 max-md:mt-1 max-md:block max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
+                </label>
+                </FilterBar>
             </div>
 
             <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

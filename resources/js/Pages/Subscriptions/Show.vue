@@ -6,6 +6,7 @@ import ExportMenu from '@/Components/ExportMenu.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PageActions from '@/Components/PageActions.vue';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
+import FilterBar from '@/Components/FilterBar.vue';
 import StatTile from '@/Components/Dashboard/StatTile.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -74,6 +75,12 @@ const categoryFilter = ref([]);
 const statusFilter = ref([]);
 // Several payment statuses at once (unpaid + partial…); exempt counts as paid, like the tab.
 const paymentFilter = ref([]);
+const activeFilterCount = computed(() => [paymentFilter.value, categoryFilter.value, statusFilter.value].filter((value) => value.length > 0).length);
+function clearFilters() {
+    paymentFilter.value = [];
+    categoryFilter.value = [];
+    statusFilter.value = [];
+}
 const paymentOptions = computed(() => ['paid', 'partial', 'unpaid'].map(value => ({ value, label: t(value) })));
 const paymentGroup = (ps) => (ps.payment_status === 'exempt' ? 'paid' : ps.payment_status);
 
@@ -323,15 +330,19 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                         </span>
                     </button>
                     <!-- Search + export current tab -->
-                    <div class="no-print ml-auto flex flex-wrap items-center gap-2 px-4 py-2">
+                    <div class="no-print ms-auto flex flex-wrap items-center gap-2 px-4 py-2">
+                        <FilterBar :active-count="activeFilterCount" search-last @clear="clearFilters">
                         <MultiSelectFilter v-model="paymentFilter" :options="paymentOptions" collapse-all
                             :label="t('subscription_payment_filter')" :placeholder="t('subscription_payment_filter_all')" class="w-44" />
                         <MultiSelectFilter v-if="categoryOptions.length > 1" v-model="categoryFilter" :options="categoryOptions"
                             :label="t('category')" :placeholder="t('all_categories')" class="w-44" />
                         <MultiSelectFilter v-if="statusOptions.length > 1" v-model="statusFilter" :options="statusOptions"
                             :label="t('player_status')" :placeholder="t('all_statuses')" class="w-44" />
+                        <template #search>
                         <input v-model="search" type="search" :placeholder="t('search_name_or_id')" :aria-label="t('search')"
                             class="w-44 sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-900 px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" />
+                        </template>
+                        </FilterBar>
                         <!-- Icon-only: a sliding label wraps this full row, moving the button away from the pointer. -->
                         <ExportMenu :href="exportHref" :label="`${t('export')} ${t(activeTab)}`" icon-only />
                         <IconButton :href="printListHref" external target="_blank" icon="print" :label="`${t('print')} ${t(activeTab)}`" icon-only />

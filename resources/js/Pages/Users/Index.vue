@@ -14,6 +14,7 @@ import { computed, ref } from 'vue';
 import { asList, useListFilters } from '@/Composables/useListFilters';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
 import IconButton from '@/Components/IconButton.vue';
+import FilterBar from '@/Components/FilterBar.vue';
 import WhatsAppLink from '@/Components/WhatsAppLink.vue';
 import { useCan } from '@/Composables/useCan';
 
@@ -56,6 +57,13 @@ const { loading: filtering } = useListFilters('users.index', () => ({
     activity: activityFilter.value,
     role: roleFilter.value,
 }), { only: ['users', 'filters'] });
+
+const activeFilterCount = computed(() => [approvalFilter.value, activityFilter.value, roleFilter.value].filter((value) => value.length > 0).length);
+function clearFilters() {
+    approvalFilter.value = [];
+    activityFilter.value = [];
+    roleFilter.value = [];
+}
 
 function approve(id) {
     router.post(route('users.approve', id), {}, { preserveScroll: true });
@@ -123,12 +131,16 @@ function initial(user) {
         <div class="space-y-4">
             <!-- Filters -->
             <div class="flex flex-wrap items-center gap-3" data-help="users-filters">
+                <FilterBar :active-count="activeFilterCount" @clear="clearFilters">
+                <template #search>
                 <div class="w-full sm:w-64">
                     <SearchInput v-model="search" data-help="users-search" :loading="filtering" :placeholder="t('search')" />
                 </div>
+                </template>
                 <MultiSelectFilter v-model="approvalFilter" collapse-all :options="approvalOptions" :label="t('filter.approval')" :placeholder="`${t('filter.approval')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                 <MultiSelectFilter v-model="activityFilter" data-help="users-filter-activity" collapse-all :options="activityOptions" :label="t('filter.activity')" :placeholder="`${t('filter.activity')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                 <MultiSelectFilter v-model="roleFilter" :options="roleOptions" :label="t('role')" :placeholder="`${t('role')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                </FilterBar>
             </div>
 
             <!-- Table -->

@@ -79,8 +79,9 @@ version with `v-if`, never both: DOM volume is the app's known performance cost.
 - The sheet `provide`s `filterSheet`; `MultiSelectFilter` injects it and opens its option
   list inline (static, pushes content down) instead of `absolute`, so the sheet's scroll
   box cannot clip it.
-- Applied to: Players/Index, Transactions/Index, Subscriptions/Show,
-  Equipment/Catalog/Index, Users/Index, Activities/Index.
+- Applied to: Players/Index, Transactions/Index, Subscriptions/Show, Users/Index,
+  Activities/Index. (Equipment/Catalog/Index dropped while planning: one filter plus
+  search already fit a phone.)
 
 ### 1.5 Card rows on phone
 
@@ -90,8 +91,8 @@ same actions, no new requests.
 | Page | Card shows | Tap |
 |---|---|---|
 | Players/Index | photo or initial, `fullname`, membership ID, category, status badge, debt (rose/emerald), select checkbox (bulk actions keep working), archive/restore/delete icons | opens player |
-| Transactions/Index | date, amount (emerald in / rose out), type/category, account, reference | opens transaction |
-| Subscriptions/Show (assignees) | player name, status, paid / remaining, pay action | opens player |
+| Transactions/Index | already has phone cards (found while planning) — re-checked only | — |
+| Subscriptions/Show (assignees) | player name, ID, category, owed / paid / remaining, status (the table has no pay action, so neither does the card) | opens player |
 | Attendance sessions list (`Partials/AgendaView.vue`) | date + time, category/group, attendance rate | opens session |
 
 On phones the players List/Grid toggle is hidden: cards replace both views.

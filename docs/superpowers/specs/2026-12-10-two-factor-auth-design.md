@@ -56,7 +56,7 @@ gets the line set to `false` plus the SMTP lines.
 |---|---|---|
 | `two_factor_method` | string(10) null | `email` or `app`. Null = not chosen yet (treated as `email` when the user has a real email). |
 | `two_factor_secret` | text null | TOTP secret, `encrypted` cast. Set only once the app is confirmed. |
-| `two_factor_recovery_codes` | text null | `encrypted:array` cast of bcrypt/`Hash::make` hashes of 8 codes. |
+| `two_factor_recovery_codes` | text null | `encrypted:array` cast of sha256 hashes of 8 codes (40 random bits each). |
 | `two_factor_confirmed_at` | timestamp null | When the app was confirmed with a valid code. |
 
 All four go in `$hidden`.
@@ -79,8 +79,8 @@ Expired rows are deleted lazily when the user logs in (no cron needed).
 ### Email codes
 
 Kept in the cache, not the DB: key `2fa:email:{user_id}` →
-`['hash' => Hash::make($code), 'attempts' => 0]`, TTL 10 minutes. A new send
-replaces the old code. 6 digits from `random_int`.
+`Hash::make($code)`, TTL 10 minutes. A new send replaces the old code. 6 digits
+from `random_int`. Wrong tries are counted per user by the verify limiter below.
 
 ## Components
 
@@ -90,7 +90,7 @@ Each class has one job and is tested on its own.
 |---|---|
 | `App\Services\TwoFactor\TwoFactorGate` | Decides after the password: `needsChallenge(User, Request): bool`. False when the switch is off, on desktop, during impersonation, or when the device cookie matches a live row for this user. |
 | `App\Services\TwoFactor\TrustedDeviceService` | `trust(User, Request): Cookie`, `matches(User, Request): ?TrustedDevice`, `revokeAll(User, ?exceptId)`, `revoke(TrustedDevice)`. Cookie name `{SESSION_COOKIE}_device` (one per club), 30 days, `httponly`, `secure` per session config, `samesite=lax`, 40-char random token. |
-| `App\Services\TwoFactor\EmailCodeService` | `send(User)`, `verify(User, string): bool`. Enforces 60 s resend cooldown and 5 sends/hour (RateLimiter key `2fa-send:{user_id}`), 5 wrong tries per code. |
+| `App\Services\TwoFactor\EmailCodeService` | `send(User)`, `verify(User, string): bool`. Enforces 60 s resend cooldown and 5 sends/hour (RateLimiter key `2fa-send:{user_id}`). |
 | `App\Services\TwoFactor\AuthenticatorService` | Wraps google2fa: `newSecret()`, `qrSvg(User, secret)`, `verify(secret, code)` with a window of 1 step (±30 s). Rejects reuse of the last accepted timestep (stored in cache `2fa:totp-last:{user_id}`). |
 | `App\Services\TwoFactor\RecoveryCodeService` | `generate(User): array` (returns 8 plain codes `XXXXX-XXXXX` once, stores hashes), `consume(User, string): bool` (removes the used one). |
 | `App\Http\Controllers\Auth\TwoFactorChallengeController` | `/two-factor` page: show, verify code, resend email, use recovery code, enroll app (users with no email). |
@@ -127,7 +127,7 @@ Each class has one job and is tested on its own.
    `TWO_FACTOR_DEVICE_TRUSTED`, send `NewLoginNotification`, redirect intended.
    A used recovery code also records `TWO_FACTOR_RECOVERY_USED`.
 5. Wrong code: validation error. 5 wrong codes for this pending login
-   (RateLimiter key `2fa-verify:{user_id}|{ip}`) → clear `2fa.*`, back to
+   (RateLimiter key `2fa-verify:{user_id}`, per user so changing IP does not help) → clear `2fa.*`, back to
    `/login` with "Too many attempts, sign in again".
 
 Routes (in `routes/auth.php`, `guest` + `throttle:20,1`):
@@ -142,7 +142,7 @@ when the switch is on.
 - **Method:** radio Email / Authenticator app. Email disabled (with a hint)
   when the user has no real email.
 - **Set up app:** QR (inline SVG) + manual key + code field. Secret is kept in
-  the session until confirmed; only then written to the user. Re-setting up
+  the session (`two_factor_setup_secret`) until confirmed; only then written to the user. Re-setting up
   replaces the old secret.
 - **Recovery codes:** "Show new codes" asks for the current password, then
   shows 8 codes once with Copy and Print. Generated automatically the first time

@@ -96,6 +96,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -108,6 +110,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
             'phones' => 'array',
             'birthdate' => 'date',
             'is_user' => 'boolean',
@@ -181,6 +186,41 @@ class User extends Authenticatable
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function trustedDevices(): HasMany
+    {
+        return $this->hasMany(TrustedDevice::class);
+    }
+
+    /** A filled email that is not the `@local.invalid` placeholder given to accounts without one. */
+    public function hasRealEmail(): bool
+    {
+        $email = mb_strtolower(trim((string) $this->email));
+
+        return $email !== '' && ! str_ends_with($email, '@local.invalid');
+    }
+
+    public function hasConfirmedApp(): bool
+    {
+        return filled($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
+    }
+
+    /**
+     * How this user proves a new device: 'app' (authenticator), 'email' (code by
+     * mail) or 'enroll' (no email and no app yet: must link an app first).
+     */
+    public function twoFactorChannel(): string
+    {
+        if ($this->two_factor_method === 'app' && $this->hasConfirmedApp()) {
+            return 'app';
+        }
+
+        if ($this->hasRealEmail()) {
+            return 'email';
+        }
+
+        return $this->hasConfirmedApp() ? 'app' : 'enroll';
     }
 
     public function recordedTransactions(): HasMany

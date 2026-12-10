@@ -475,7 +475,7 @@ function runBulk() {
                     size="sm"
                 />
                 <!-- Bulk action bar (list view) -->
-                <div v-if="view === 'list' && selected.length" class="flex flex-wrap items-center gap-3 rounded-xl bg-primary-50 dark:bg-primary-900/20 px-4 py-2.5 ring-1 ring-primary-200 dark:ring-primary-800">
+                <div v-if="(view === 'list' || isPhone) && selected.length" class="flex flex-wrap items-center gap-3 rounded-xl bg-primary-50 dark:bg-primary-900/20 px-4 py-2.5 ring-1 ring-primary-200 dark:ring-primary-800">
                     <span class="text-sm font-medium text-primary-800 dark:text-primary-200">{{ t('selected_count', { count: selected.length }) }}</span>
                     <div class="ms-auto flex flex-wrap items-center gap-2">
                         <IconButton v-if="!archivedView" icon="pencil" :label="t('bulk_edit')" variant="primary" @click="showBulkEdit = true" />
@@ -485,8 +485,53 @@ function runBulk() {
                     </div>
                 </div>
 
+                <!-- Phones: one card per player (replaces both list and grid) -->
+                <div v-if="isPhone" class="space-y-3 transition-opacity" :class="{ 'opacity-60': filtering }" :aria-busy="filtering">
+                    <ul class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:divide-slate-800 dark:bg-slate-900 dark:ring-slate-800">
+                        <li v-for="player in players.data" :key="player.id" class="flex gap-3 px-4 py-3"
+                            :class="selected.includes(player.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''">
+                            <input type="checkbox" :checked="selected.includes(player.id)" :aria-label="t('select_row')" @change="toggleOne(player.id)"
+                                class="mt-3 h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                            <Link :href="route('players.show', player.id)" class="flex min-w-0 flex-1 items-start gap-3">
+                                <img v-if="player.picture_url" :src="player.picture_url" :alt="player.firstname" loading="lazy" class="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" />
+                                <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-base font-bold text-primary-600 ring-1 ring-primary-100 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/20">
+                                    {{ (player.lastname || player.firstname || '?').charAt(0).toUpperCase() }}
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{{ player.fullname || `${player.lastname} ${player.firstname}` }}</span>
+                                    <span class="block truncate font-mono text-xs text-slate-500 dark:text-slate-400">{{ player.membership_id }}</span>
+                                    <span class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                        <span>{{ player.category?.localized_name || player.category?.name || '-' }}</span>
+                                        <Badge v-if="player.status" :label="player.status.localized_name || player.status.name" color="primary" />
+                                        <Badge v-if="Number(player.missing_documents_count) > 0" :label="t('doc_missing_count', { count: Number(player.missing_documents_count) })" color="rose" />
+                                    </span>
+                                </span>
+                            </Link>
+                            <div class="flex shrink-0 flex-col items-end justify-between gap-1">
+                                <span class="text-sm font-semibold tabular-nums" :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'">{{ formatMoney(player.total_debt || 0) }}</span>
+                                <div class="flex items-center gap-1">
+                                    <IconButton v-if="!player.archived" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="archiveId = player.id" />
+                                    <IconButton v-if="player.archived" icon="restore" :label="t('restore')" variant="success" plain size="sm" @click="restoreId = player.id" />
+                                    <IconButton v-if="player.archived" icon="trash" :label="t('delete_permanently')" variant="danger" plain size="sm" @click="forceId = player.id" />
+                                </div>
+                            </div>
+                        </li>
+                        <li v-if="!players.data.length" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</li>
+                    </ul>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <label class="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                            <select v-model="perPage" class="rounded-lg border-slate-300 py-1 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900">
+                                <option value="">25</option>
+                                <option v-for="n in [50, 100, 200]" :key="n" :value="String(n)">{{ n }}</option>
+                            </select>
+                            {{ t('per_page') }}
+                        </label>
+                        <Pagination :links="players" />
+                    </div>
+                </div>
+
                 <!-- Grid view -->
-                <div v-if="view === 'grid'" class="space-y-4 transition-opacity" :class="{ 'opacity-60': filtering }" :aria-busy="filtering">
+                <div v-else-if="view === 'grid'" class="space-y-4 transition-opacity" :class="{ 'opacity-60': filtering }" :aria-busy="filtering">
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         <Link v-for="player in players.data" :key="player.id" :href="route('players.show', player.id)"
                             class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md dark:bg-slate-900 dark:ring-slate-800">
@@ -527,7 +572,7 @@ function runBulk() {
                 </div>
 
                 <!-- Table -->
-                <div v-if="view === 'list'" :class="{ 'opacity-60': filtering }" :aria-busy="filtering" class="overflow-hidden transition-opacity rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+                <div v-else :class="{ 'opacity-60': filtering }" :aria-busy="filtering" class="overflow-hidden transition-opacity rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                             <thead class="bg-slate-50 dark:bg-slate-950">

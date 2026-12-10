@@ -29,6 +29,8 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import Icon from '@/Components/Icon.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import MobileTabBar from '@/Components/MobileTabBar.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t, locale: i18nLocale } = useI18n();
 const page = usePage();
@@ -37,6 +39,7 @@ const { sections, url } = useNavigation();
 const { isOpen, toggleSection, compact, toggleNarrow } = useSidebarState();
 
 const mobileMenuOpen = ref(false);
+const isPhone = useIsPhone();
 const paletteOpen = ref(false);
 const helpOpen = ref(false);
 const shortcutHint = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘K' : 'Ctrl K';
@@ -288,7 +291,7 @@ function switchLocale(code) {
         </aside>
 
         <!-- ===== MAIN ===== -->
-        <div class="transition-[margin] duration-200 ease-out motion-reduce:transition-none print:ms-0" :class="compact ? 'lg:ms-16' : 'lg:ms-64'">
+        <div class="transition-[margin] duration-200 ease-out motion-reduce:transition-none max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:ms-0 print:pb-0" :class="compact ? 'lg:ms-16' : 'lg:ms-64'">
             <!-- "Log in as": always visible, with the way back to the admin's own account. -->
             <div v-if="impersonator" data-help="impersonate-banner" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-500 px-4 py-2 text-sm font-medium text-amber-950 print:hidden" role="status">
                 <span>{{ t('impersonate.banner', { user: user?.name, admin: impersonator.name }) }}</span>
@@ -349,5 +352,7 @@ function switchLocale(code) {
             <!-- The page (its AuthenticatedLayout renders the <main> column). -->
             <slot />
         </div>
+
+        <MobileTabBar v-if="isPhone" :menu-open="mobileMenuOpen" @menu="mobileMenuOpen = !mobileMenuOpen" />
     </div>
 </template>

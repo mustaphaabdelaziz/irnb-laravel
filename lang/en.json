@@ -1,4 +1,15 @@
 {
     ":count equipments imported successfully.": "Equipment imported (count: :count).",
-    ":count items imported successfully.": "Items imported (count: :count)."
+    ":count items imported successfully.": "Items imported (count: :count).",
+    "two_factor.mail.code_subject": ":app sign-in code",
+    "two_factor.mail.hello": "Hello :name,",
+    "two_factor.mail.code_intro": "Use this code to finish signing in:",
+    "two_factor.mail.code_expires": "The code works for :minutes minutes, one time only.",
+    "two_factor.mail.code_ignore": "If you did not try to sign in, ignore this email and change your password.",
+    "two_factor.mail.login_subject": "New sign-in to your :app account",
+    "two_factor.mail.login_intro": "Your account was just opened on a new device.",
+    "two_factor.mail.login_device": "Device",
+    "two_factor.mail.login_ip": "IP address",
+    "two_factor.mail.login_time": "Time",
+    "two_factor.mail.login_not_you": "If this was not you, change your password now and tell the club administrator."
 }

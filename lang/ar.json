@@ -118,5 +118,16 @@
     "Ad Hoc": "ظرفي",
     "Equipment purchase: :count unit(s)": "شراء معدات (العدد: :count)",
     "Equipment purchase: :identifier": "شراء معدات: :identifier",
-    "Two players have the same shirt number.": "لاعبان بنفس رقم القميص."
+    "Two players have the same shirt number.": "لاعبان بنفس رقم القميص.",
+    "two_factor.mail.code_subject": "رمز الدخول إلى :app",
+    "two_factor.mail.hello": "مرحباً :name،",
+    "two_factor.mail.code_intro": "استعمل هذا الرمز لإكمال الدخول:",
+    "two_factor.mail.code_expires": "الرمز صالح :minutes دقائق، ولمرة واحدة فقط.",
+    "two_factor.mail.code_ignore": "إذا لم تحاول الدخول، تجاهل هذه الرسالة وغيّر كلمة المرور.",
+    "two_factor.mail.login_subject": "دخول جديد إلى حسابك في :app",
+    "two_factor.mail.login_intro": "فُتح حسابك الآن من جهاز جديد.",
+    "two_factor.mail.login_device": "الجهاز",
+    "two_factor.mail.login_ip": "عنوان IP",
+    "two_factor.mail.login_time": "الوقت",
+    "two_factor.mail.login_not_you": "إذا لم تكن أنت، غيّر كلمة المرور الآن وأخبر مسؤول النادي."
 }

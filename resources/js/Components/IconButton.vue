@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, inject, onBeforeUnmount, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import Icon from '@/Components/Icon.vue';
 
@@ -25,6 +25,17 @@ const props = defineProps({
     iconClass: { type: String, default: '' }, // extra classes for the icon only (e.g. rtl:rotate-180 for directional arrows)
     iconOnly: { type: Boolean, default: false }, // never slide the name open; the title tooltip still names it
 });
+
+// Inside an action sheet (PageActions on a phone) the button is a full-width
+// row: icon + full name, 44 px tall, no ring. A click also closes the sheet —
+// on the next tick, so links still follow their href first.
+const sheet = inject('sheetScope', null);
+const asRow = computed(() => sheet?.kind === 'action');
+function onRowClick() {
+    if (asRow.value) setTimeout(() => sheet.done(), 0);
+}
+const BASE = 'group/ib inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:cursor-not-allowed disabled:grayscale disabled:opacity-50 dark:focus-visible:ring-offset-slate-900';
+const ROW = 'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-start text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:pointer-events-none disabled:opacity-50';
 
 const tag = computed(() => {
     if (props.href) return props.external ? 'a' : Link;
@@ -66,7 +77,7 @@ const locked = ref(false);
 let probe = null;
 
 function onEnter() {
-    if (props.iconOnly || locked.value) return;
+    if (asRow.value || props.iconOnly || locked.value) return;
     const node = root.value?.$el ?? root.value;
     if (!node?.getBoundingClientRect) return;
     const top = node.getBoundingClientRect().top;
@@ -99,13 +110,14 @@ const pressedClass ='bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 dar
         :aria-label="label"
         :title="label"
         :aria-pressed="pressed === null ? undefined : pressed"
-        class="group/ib inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:cursor-not-allowed disabled:grayscale disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
-        :class="[SIZES[size] ?? SIZES.md, pressed ? pressedClass : colorClass]"
+        :class="asRow ? [ROW, PLAIN[variant] ?? PLAIN.neutral] : [BASE, SIZES[size] ?? SIZES.md, pressed ? pressedClass : colorClass]"
+        @click="onRowClick"
         @mouseenter="onEnter"
     >
         <Icon :name="icon" class="text-[1.1em]" :class="iconClass" />
+        <span v-if="asRow" class="min-w-0 truncate">{{ label }}</span>
         <span
-            v-if="!iconOnly && !locked"
+            v-else-if="!iconOnly && !locked"
             class="grid grid-cols-[0fr] opacity-0 transition-all duration-200 ease-out group-hover/ib:grid-cols-[1fr] group-hover/ib:opacity-100 group-focus-visible/ib:grid-cols-[1fr] group-focus-visible/ib:opacity-100 motion-reduce:transition-none"
             aria-hidden="true"
         >

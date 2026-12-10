@@ -19,6 +19,8 @@ import Dropdown from '@/Components/Dropdown.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import AcademicResultsPrint from '@/Pages/Players/Partials/AcademicResultsPrint.vue';
 import CompletionBar from '@/Components/Stats/CompletionBar.vue';
 import { completionBarProps } from '@/lib/completion';
@@ -26,6 +28,7 @@ import { sportLabeller } from '@/lib/sportLabels';
 import { PLAYER_FILTERS_KEY, savedPlayerFilters } from '@/lib/playerListFilters';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { formatMoney } = useFormatMoney();
 const { can } = useCan();
 
@@ -319,23 +322,37 @@ function runBulk() {
         <template #header>
             <div class="flex items-center justify-between gap-2 sm:gap-3">
                 <h1 class="min-w-0 truncate text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">{{ t('players') }}</h1>
-                <div class="flex shrink-0 items-center gap-1 sm:gap-2">
-                    <!-- Secondary actions inline on wide screens -->
-                    <div class="hidden items-center gap-2 xl:flex">
-                        <component
-                            :is="action.href ? 'a' : 'button'"
+                <PageActions class="shrink-0">
+                    <!-- Desktop: secondary actions inline on xl, folded into a menu below xl.
+                         Phone (inside the ⋯ sheet): one row each. -->
+                    <template v-if="isPhone">
+                        <IconButton
                             v-for="action in secondaryActions"
                             :key="action.key"
-                            :href="action.href"
-                            :type="action.href ? undefined : 'button'"
-                            :data-help="action.key === 'join-dates' ? 'join-dates-link' : null"
+                            :href="action.href || null"
+                            external
+                            :icon="action.icon"
+                            :label="action.label"
                             @click="action.onClick?.()"
-                            class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
-                        >
-                            <Icon :name="action.icon" class="text-base" />
-                            {{ action.label }}
-                        </component>
-                    </div>
+                        />
+                    </template>
+                    <template v-else>
+                        <div class="hidden items-center gap-2 xl:flex">
+                            <component
+                                :is="action.href ? 'a' : 'button'"
+                                v-for="action in secondaryActions"
+                                :key="action.key"
+                                :href="action.href"
+                                :type="action.href ? undefined : 'button'"
+                                :data-help="action.key === 'join-dates' ? 'join-dates-link' : null"
+                                @click="action.onClick?.()"
+                                class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
+                            >
+                                <Icon :name="action.icon" class="text-base" />
+                                {{ action.label }}
+                            </component>
+                        </div>
+                    </template>
 
                     <!-- Template and export: format menus, always in the toolbar -->
                     <ExportMenu :href="route('players.import.template')" :label="t('template')" icon="document" />
@@ -347,41 +364,43 @@ function runBulk() {
                         :label="t('print_board_table')" :formats="['pdf', 'xlsx', 'csv']" icon="print" />
                     <AcademicResultsPrint :categories="categories" :category-id="singleCategory" :current-school-year="currentSchoolYear" />
 
-                    <!-- ...folded into an overflow menu below xl -->
-                    <Dropdown align="right" width="48" class="xl:hidden">
-                        <template #trigger>
-                            <button
-                                type="button"
-                                :aria-label="t('more_actions')"
-                                :title="t('more_actions')"
-                                aria-haspopup="menu"
-                                class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-lg text-slate-600 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
-                            >
-                                <Icon name="more" />
-                            </button>
-                        </template>
-                        <template #content>
-                            <div role="menu">
-                                <component
-                                    :is="action.href ? 'a' : 'button'"
-                                    v-for="action in secondaryActions"
-                                    :key="action.key"
-                                    :href="action.href"
-                                    :type="action.href ? undefined : 'button'"
-                                    role="menuitem"
-                                    @click="action.onClick?.()"
-                                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                    <template v-if="!isPhone">
+                        <Dropdown align="right" width="48" class="xl:hidden">
+                            <template #trigger>
+                                <button
+                                    type="button"
+                                    :aria-label="t('more_actions')"
+                                    :title="t('more_actions')"
+                                    aria-haspopup="menu"
+                                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-lg text-slate-600 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
                                 >
-                                    <Icon :name="action.icon" class="text-base text-slate-400 dark:text-slate-400" />
-                                    {{ action.label }}
-                                </component>
-                            </div>
-                        </template>
-                    </Dropdown>
+                                    <Icon name="more" />
+                                </button>
+                            </template>
+                            <template #content>
+                                <div role="menu">
+                                    <component
+                                        :is="action.href ? 'a' : 'button'"
+                                        v-for="action in secondaryActions"
+                                        :key="action.key"
+                                        :href="action.href"
+                                        :type="action.href ? undefined : 'button'"
+                                        role="menuitem"
+                                        @click="action.onClick?.()"
+                                        class="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                                    >
+                                        <Icon :name="action.icon" class="text-base text-slate-400 dark:text-slate-400" />
+                                        {{ action.label }}
+                                    </component>
+                                </div>
+                            </template>
+                        </Dropdown>
+                    </template>
 
-                    <!-- Primary action: always visible, icon-only on phones -->
-                    <IconButton :href="route('players.create')" icon="plus" :label="t('new_player')" variant="primary" data-help="add-player" />
-                </div>
+                    <template #primary>
+                        <IconButton :href="route('players.create')" icon="plus" :label="t('new_player')" variant="primary" data-help="add-player" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 

@@ -42,34 +42,36 @@ const href = computed(() => route('players.academic-results', {
 <template>
     <IconButton icon="print" :label="t('print_academic_results')" @click="open" />
 
-    <Modal :show="show" @close="show = false" max-width="md">
-        <div class="p-6">
-            <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('print_academic_results') }}</h3>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('print_academic_results_hint') }}</p>
+    <Teleport to="body">
+        <Modal :show="show" @close="show = false" max-width="md">
+            <div class="p-6">
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('print_academic_results') }}</h3>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('print_academic_results_hint') }}</p>
 
-            <div class="mt-4 space-y-4">
-                <div>
-                    <InputLabel :value="t('category')" />
-                    <select v-model="categoryId" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                        <option value="">{{ t('all_categories') }}</option>
-                        <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.localized_name || cat.name }}</option>
-                    </select>
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <InputLabel :value="t('category')" />
+                        <select v-model="categoryId" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                            <option value="">{{ t('all_categories') }}</option>
+                            <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.localized_name || cat.name }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <InputLabel :value="t('academic_year')" />
+                        <select v-model.number="schoolYear" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                            <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}/{{ y + 1 }}</option>
+                        </select>
+                    </div>
                 </div>
-                <div>
-                    <InputLabel :value="t('academic_year')" />
-                    <select v-model.number="schoolYear" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                        <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}/{{ y + 1 }}</option>
-                    </select>
+
+                <div class="mt-6 flex justify-end gap-3">
+                    <SecondaryButton type="button" @click="show = false">{{ t('cancel') }}</SecondaryButton>
+                    <a :href="href" target="_blank" @click="show = false"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">
+                        <Icon name="print" /> {{ t('print') }}
+                    </a>
                 </div>
             </div>
-
-            <div class="mt-6 flex justify-end gap-3">
-                <SecondaryButton type="button" @click="show = false">{{ t('cancel') }}</SecondaryButton>
-                <a :href="href" target="_blank" @click="show = false"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">
-                    <Icon name="print" /> {{ t('print') }}
-                </a>
-            </div>
-        </div>
-    </Modal>
+        </Modal>
+    </Teleport>
 </template>

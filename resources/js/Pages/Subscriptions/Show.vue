@@ -16,11 +16,13 @@ import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { paymentStatusColor } from '@/lib/statusLabels';
 import TarificationResult from './Partials/TarificationResult.vue';
 import { useCan } from '@/Composables/useCan';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { forecast, subscriptionInput } from '@/lib/tarification';
 
 const { t } = useI18n();
 const { statusLabel } = useStatusLabel();
 const { formatMoney } = useFormatMoney();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     subscription: Object,
@@ -352,6 +354,29 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                 <div v-if="!filteredList.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
                     {{ t('no_players_in_list') }}
                 </div>
+                <ul v-else-if="isPhone" class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <li v-for="ps in filteredList" :key="ps.id" class="px-4 py-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <Link :href="route('players.show', ps.player_id)" class="block truncate text-sm font-semibold text-primary-700 dark:text-primary-300">{{ ps.player?.fullname }}</Link>
+                                <p class="truncate text-xs text-slate-500 dark:text-slate-400">
+                                    <span class="font-mono">{{ ps.player?.membership_id }}</span> · {{ ps.player?.category?.localized_name || ps.player?.category?.name || '-' }}
+                                </p>
+                            </div>
+                            <Badge :label="statusLabel('payment', ps.payment_status)" :color="paymentStatusColor(ps.payment_status)" />
+                        </div>
+                        <Badge v-if="ps.status_not_covered" :label="t('subscription_status_not_covered')" color="amber" class="mt-1" :title="t('subscription_status_not_covered_hint')" />
+                        <dl class="mt-2 grid grid-cols-3 gap-2 text-xs">
+                            <div><dt class="text-slate-500 dark:text-slate-400">{{ t('amount') }}</dt><dd class="font-medium tabular-nums text-slate-800 dark:text-slate-200">{{ formatMoney(ps.amount_owed) }}</dd></div>
+                            <div><dt class="text-slate-500 dark:text-slate-400">{{ t('amount_paid') }}</dt><dd class="font-medium tabular-nums text-emerald-700 dark:text-emerald-300">{{ formatMoney(ps.amount_paid) }}</dd></div>
+                            <div><dt class="text-slate-500 dark:text-slate-400">{{ t('remaining') }}</dt><dd class="font-semibold tabular-nums" :class="ps.remaining_amount > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'">{{ formatMoney(ps.remaining_amount) }}</dd></div>
+                        </dl>
+                    </li>
+                    <li class="flex flex-wrap justify-between gap-2 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                        <span>{{ t('total') }} ({{ t('players_count_paren', { count: filteredList.length }) }})</span>
+                        <span class="tabular-nums text-rose-700 dark:text-rose-300">{{ formatMoney(filteredList.reduce((s, ps) => s + parseFloat(ps.remaining_amount || 0), 0)) }}</span>
+                    </li>
+                </ul>
                 <div v-else class="overflow-x-auto rounded-b-2xl">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">

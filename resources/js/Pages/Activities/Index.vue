@@ -79,16 +79,16 @@ const dates = (a) => {
                 </template>
                 <MultiSelectFilter v-model="state.types" data-help="act-filter-type" :options="types.map((ty) => ({ value: String(ty.id), label: ty.name }))" :label="t('activities.type')" :placeholder="t('activities.all_types')" collapse-all />
                 <label class="text-sm text-slate-600 max-md:block dark:text-slate-300"><span class="md:sr-only">{{ t('activities.branch') }}</span>
-                <select v-model="state.branch" data-help="act-filter-branch" class="max-md:mt-1 max-md:block max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900">
+                <select v-model="state.branch" data-help="act-filter-branch" class="max-md:mt-1 max-md:block max-md:min-h-11 max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900">
                     <option value="">{{ t('activities.all_branches') }}</option>
                     <option v-for="b in branches" :key="b.id" :value="String(b.id)">{{ b.localized_name }}</option>
                 </select>
                 </label>
                 <label class="text-sm text-slate-600 max-md:block dark:text-slate-300">{{ t('activities.from') }}
-                    <input v-model="state.from" type="date" data-help="act-filter-from" class="ms-1 max-md:ms-0 max-md:mt-1 max-md:block max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
+                    <input v-model="state.from" type="date" data-help="act-filter-from" class="ms-1 max-md:ms-0 max-md:mt-1 max-md:block max-md:min-h-11 max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
                 </label>
                 <label class="text-sm text-slate-600 max-md:block dark:text-slate-300">{{ t('activities.to') }}
-                    <input v-model="state.to" type="date" data-help="act-filter-to" class="ms-1 max-md:ms-0 max-md:mt-1 max-md:block max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
+                    <input v-model="state.to" type="date" data-help="act-filter-to" class="ms-1 max-md:ms-0 max-md:mt-1 max-md:block max-md:min-h-11 max-md:w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900" />
                 </label>
                 </FilterBar>
             </div>

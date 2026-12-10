@@ -434,7 +434,7 @@ function runBulk() {
 
             <!-- Filters + view toggle -->
             <div ref="filterBar" class="flex flex-wrap items-center gap-3">
-                <FilterBar :active-count="activeFilterCount" @clear="clearFilters">
+                <FilterBar :active-count="activeFilterCount" :can-clear="hasActiveFilters" @clear="clearFilters">
                     <template #search>
                         <div class="w-full sm:w-64">
                             <SearchInput v-model="search" :loading="filtering" :placeholder="t('search_for_member')" data-help="players-search" />

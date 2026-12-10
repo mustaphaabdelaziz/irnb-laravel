@@ -12,6 +12,7 @@ import { useIsPhone } from '@/Composables/useIsPhone';
 defineProps({
     activeCount: { type: Number, default: 0 },
     searchLast: { type: Boolean, default: false }, // desktop order: filters before search
+    canClear: { type: null, default: null }, // Clear enabled; null = follow activeCount
 });
 const emit = defineEmits(['clear']);
 
@@ -48,7 +49,7 @@ const open = ref(false);
             </SheetScope>
             <template #footer>
                 <div class="flex gap-3">
-                    <button type="button" :disabled="!activeCount"
+                    <button type="button" :disabled="!(canClear ?? activeCount > 0)"
                         class="min-h-11 flex-1 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200"
                         @click="emit('clear')">{{ t('clear_filters') }}</button>
                     <button type="button"

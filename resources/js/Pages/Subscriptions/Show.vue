@@ -332,7 +332,7 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                         </span>
                     </button>
                     <!-- Search + export current tab -->
-                    <div class="no-print ms-auto flex flex-wrap items-center gap-2 px-4 py-2">
+                    <div class="no-print ml-auto flex flex-wrap items-center gap-2 px-4 py-2">
                         <FilterBar :active-count="activeFilterCount" search-last @clear="clearFilters">
                         <MultiSelectFilter v-model="paymentFilter" :options="paymentOptions" collapse-all
                             :label="t('subscription_payment_filter')" :placeholder="t('subscription_payment_filter_all')" class="w-44" />
@@ -363,7 +363,7 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                                     <span class="font-mono">{{ ps.player?.membership_id }}</span> · {{ ps.player?.category?.localized_name || ps.player?.category?.name || '-' }}
                                 </p>
                             </div>
-                            <Badge :label="statusLabel('payment', ps.payment_status)" :color="paymentStatusColor(ps.payment_status)" />
+                            <Badge :label="statusLabel('payment', ps.payment_status)" :color="paymentStatusColor(ps.payment_status)" class="shrink-0 whitespace-nowrap" />
                         </div>
                         <Badge v-if="ps.status_not_covered" :label="t('subscription_status_not_covered')" color="amber" class="mt-1" :title="t('subscription_status_not_covered_hint')" />
                         <dl class="mt-2 grid grid-cols-3 gap-2 text-xs">

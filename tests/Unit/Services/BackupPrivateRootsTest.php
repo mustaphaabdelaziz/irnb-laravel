@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Native\Desktop\Facades\Settings;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Support\FakeNativeSettings;
@@ -312,6 +313,7 @@ class BackupPrivateRootsTest extends TestCase
     }
 
     #[Test]
+    #[RequiresOperatingSystemFamily('Windows')]
     public function a_failed_private_swap_puts_back_every_folder_already_swapped(): void
     {
         $backup = $this->service()->create();
@@ -347,6 +349,7 @@ class BackupPrivateRootsTest extends TestCase
     }
 
     #[Test]
+    #[RequiresOperatingSystemFamily('Windows')]
     public function a_superseded_private_folder_that_cannot_be_deleted_is_returned_not_thrown(): void
     {
         $locked = $this->minutesPath.DIRECTORY_SEPARATOR.'locked.pdf';

@@ -9,6 +9,7 @@ use Native\Desktop\Contracts\QueueWorker as QueueWorkerContract;
 use Native\Desktop\DataObjects\QueueConfig;
 use Native\Desktop\Facades\QueueWorker;
 use Native\Desktop\Facades\Settings;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Support\FakeNativeSettings;
@@ -375,6 +376,7 @@ class BackupRestoreTest extends TestCase
     }
 
     #[Test]
+    #[RequiresOperatingSystemFamily('Windows')]
     public function it_checkpoints_a_killed_workers_orphaned_wal_instead_of_deleting_it(): void
     {
         // THE data-loss test, and the one the other two could never take.
@@ -840,6 +842,7 @@ class BackupRestoreTest extends TestCase
     }
 
     #[Test]
+    #[RequiresOperatingSystemFamily('Windows')]
     public function a_failed_media_swap_never_leaves_a_merged_or_half_deleted_media_tree(): void
     {
         // Regression test for the copy-then-delete fallback. On Windows a single open
@@ -980,6 +983,7 @@ class BackupRestoreTest extends TestCase
     }
 
     #[Test]
+    #[RequiresOperatingSystemFamily('Windows')]
     public function a_superseded_media_folder_that_cannot_be_deleted_is_returned_not_thrown(): void
     {
         // deleteDirectory() used to return void and swallow every failure, so the

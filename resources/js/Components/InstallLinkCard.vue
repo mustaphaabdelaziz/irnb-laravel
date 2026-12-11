@@ -27,7 +27,7 @@ async function copy() {
                 <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('install.share_title') }}</h2>
                 <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ t('install.share_hint') }}</p>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
-                    <code class="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300" dir="ltr">{{ url }}</code>
+                    <code class="min-w-0 basis-full break-all sm:flex-1 sm:basis-auto rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300" dir="ltr">{{ url }}</code>
                     <button type="button" class="min-h-10 rounded-lg px-3 text-sm font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 dark:text-primary-300 dark:ring-primary-500/30 dark:hover:bg-primary-500/10" @click="copy">
                         {{ copied ? t('install.copied') : t('install.copy_link') }}
                     </button>

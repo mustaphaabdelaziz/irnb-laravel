@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Models\WebsiteConfig;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -119,5 +120,24 @@ class PwaTest extends TestCase
     {
         config(['nativephp-internal.running' => true]);
         $this->get('/install')->assertNotFound();
+    }
+
+    #[Test]
+    public function settings_carry_the_install_link_and_qr_on_the_web_only(): void
+    {
+        $admin = User::factory()->admin()->create(['email_verified_at' => now()]);
+
+        $this->actingAs($admin)->get(route('settings.show'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('installUrl', fn ($url) => str_ends_with($url, '/install'))
+                ->where('installQrSvg', fn ($svg) => str_starts_with($svg, '<svg')));
+
+        config(['nativephp-internal.running' => true]);
+        $this->actingAs($admin)->get(route('settings.show'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('installUrl', null)
+                ->where('installQrSvg', null));
     }
 }

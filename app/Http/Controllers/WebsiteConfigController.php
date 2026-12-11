@@ -20,13 +20,15 @@ class WebsiteConfigController extends Controller
 {
     public function show(): Response
     {
+        $installUrl = config('nativephp-internal.running') ? null : route('install');
+
         return Inertia::render('Settings/General', [
             'config' => WebsiteConfig::singleton(),
             'themePresets' => Theme::presetsForFrontend(),
             'defaultTheme' => config('themes.default', 'emerald'),
             // The install link card is web only (the install page 404s on the desktop app).
-            'installUrl' => config('nativephp-internal.running') ? null : route('install'),
-            'installQrSvg' => config('nativephp-internal.running') ? null : InstallLink::qrSvg(route('install')),
+            'installUrl' => $installUrl,
+            'installQrSvg' => $installUrl ? InstallLink::qrSvg($installUrl) : null,
         ]);
     }
 

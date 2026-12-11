@@ -7,6 +7,10 @@ use App\Support\ClubIdentity;
 use App\Support\PwaIcons;
 use App\Support\Theme;
 use Illuminate\Http\JsonResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+use Mpdf\QrCode\Output\Svg;
+use Mpdf\QrCode\QrCode;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** The installable web app: manifest, icons and the install page. Web only. */
@@ -47,5 +51,19 @@ class PwaController extends Controller
                 ['src' => route('pwa.icon', '512-maskable', false), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
         ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    public function install(): Response
+    {
+        abort_if((bool) config('nativephp-internal.running'), 404);
+
+        $url = route('install');
+        $svg = (new Svg())->output(new QrCode($url, 'M'), 220);
+
+        return Inertia::render('Public/Install', [
+            'installUrl' => $url,
+            // Inline SVG made here from our own URL: no remote QR service.
+            'qrSvg' => trim((string) preg_replace('/^<\?xml[^>]*>\s*/', '', $svg)),
+        ]);
     }
 }

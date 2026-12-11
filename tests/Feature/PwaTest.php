@@ -102,4 +102,22 @@ class PwaTest extends TestCase
         $this->get('/login')->assertOk()->assertDontSee('rel="manifest"', false);
         $this->get('/manifest.webmanifest')->assertNotFound();
     }
+
+    #[Test]
+    public function the_install_page_opens_without_signing_in_and_carries_a_qr_code(): void
+    {
+        $this->get('/install')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/Install')
+                ->where('installUrl', route('install'))
+                ->where('qrSvg', fn ($svg) => str_starts_with($svg, '<svg') && str_contains($svg, '<rect')));
+    }
+
+    #[Test]
+    public function the_desktop_app_has_no_install_page(): void
+    {
+        config(['nativephp-internal.running' => true]);
+        $this->get('/install')->assertNotFound();
+    }
 }

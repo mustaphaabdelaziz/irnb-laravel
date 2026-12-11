@@ -17,6 +17,7 @@ import AppShell from './Layouts/AppShell.vue';
 import { usesAppShell } from './lib/layouts';
 import { rememberedListsOptions, savedEquipmentFilters, savedPlayerFilters } from './lib/playerListFilters';
 import { pageTitle } from './lib/productBrand';
+import '@/Composables/useInstallPrompt';
 
 // The tab title's suffix is the club's saved short name, then the product's,
 // kept current from each page's shared props. It used to be VITE_APP_NAME,
@@ -85,6 +86,16 @@ createInertiaApp({
                 setLocale(i18n, newLocale);
             }
         });
+
+        // Installable web app: the service worker caches build files only.
+        // Never in the desktop app (it is not a browser and works offline already).
+        if (!props.initialPage.props.isDesktop && 'serviceWorker' in navigator && window.isSecureContext) {
+            // setup() runs after the first page component resolves, which can be
+            // after the window 'load' event already fired — register right away then.
+            const registerWorker = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
+            if (document.readyState === 'complete') registerWorker();
+            else window.addEventListener('load', registerWorker, { once: true });
+        }
 
         return app.mount(el);
     },

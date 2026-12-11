@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>لا يوجد اتصال · Hors ligne · Offline</title>
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+        main { max-width: 22rem; padding: 2rem; text-align: center; }
+        p { margin: .4rem 0; color: #475569; }
+        p[dir=ltr] { font-size: .95rem; }
+        button { margin-top: 1.25rem; min-height: 44px; padding: 0 1.5rem; border: 0; border-radius: .75rem; background: #0f3d7a; color: #fff; font-size: 1rem; font-weight: 600; }
+        @media (prefers-color-scheme: dark) { body { background: #020617; color: #f1f5f9; } p { color: #94a3b8; } }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>لا يوجد اتصال بالإنترنت</h1>
+        <p>تحقق من الاتصال ثم أعد المحاولة.</p>
+        <p dir="ltr">Pas de connexion — vérifiez le réseau puis réessayez.</p>
+        <p dir="ltr">No connection — check your network and try again.</p>
+        <button type="button" onclick="location.reload()">إعادة المحاولة · Réessayer · Retry</button>
+    </main>
+</body>
+</html>

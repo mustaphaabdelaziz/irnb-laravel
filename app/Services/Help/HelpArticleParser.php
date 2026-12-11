@@ -43,6 +43,7 @@ final class HelpArticleParser
             keywords: $this->list($meta['keywords'] ?? []),
             related: $this->list($meta['related'] ?? []),
             blocks: $this->blocks($m[2], $where),
+            webOnly: ($meta['web_only'] ?? '') === 'true',
         );
     }
 

@@ -93,6 +93,24 @@ class HelpLibraryTest extends TestCase
     }
 
     #[Test]
+    public function web_only_articles_are_hidden_on_the_desktop_app(): void
+    {
+        $lib = app(HelpLibrary::class);
+        $user = $this->userWith([]);
+        $key = 'getting-started/install-app';
+
+        foreach (['ar', 'fr', 'en'] as $locale) {
+            $this->assertContains($key, array_map(fn ($a) => $a->key(), $lib->forRoute('dashboard', $user, $locale)));
+        }
+
+        config(['nativephp-internal.running' => true]);
+        foreach (['ar', 'fr', 'en'] as $locale) {
+            $this->assertNotContains($key, array_map(fn ($a) => $a->key(), $lib->forRoute('dashboard', $user, $locale)));
+            $this->assertNull($lib->find($key, $user, $locale));
+        }
+    }
+
+    #[Test]
     public function a_locale_without_articles_falls_back_to_arabic(): void
     {
         $lib = $this->library();

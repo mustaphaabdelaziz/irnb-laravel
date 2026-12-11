@@ -89,6 +89,7 @@ use App\Http\Controllers\PlayerTransactionController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsCenterController;
@@ -113,6 +114,12 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 Route::get('/', [PublicController::class, 'home'])->name('home');
+
+// Installable web app (phones and computers). Off in the desktop app.
+Route::get('/pwa/icon-{variant}.png', [PwaController::class, 'icon'])
+    ->where('variant', '192|512|512-maskable')->name('pwa.icon')->withoutMiddleware('web');
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest')->withoutMiddleware('web');
+Route::get('/install', [PwaController::class, 'install'])->name('install');
 
 // Serve public-disk files (logos, uploads) inside the desktop app, where the
 // public/storage symlink that a normal web server would use does not exist.

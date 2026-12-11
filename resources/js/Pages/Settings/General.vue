@@ -4,6 +4,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import InstallLinkCard from '@/Components/InstallLinkCard.vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -15,6 +16,8 @@ const props = defineProps({
     config: Object,
     themePresets: { type: Array, default: () => [] },
     defaultTheme: { type: String, default: 'emerald' },
+    installUrl: { type: String, default: null },
+    installQrSvg: { type: String, default: null },
 });
 
 const activeTab = ref('basic');
@@ -371,6 +374,9 @@ function saveSettings() {
 
             <!-- Content -->
             <div class="min-w-0 flex-1">
+                <!-- Install link: web only, shown on the first tab -->
+                <InstallLinkCard v-if="activeTab === 'basic' && installUrl && !$page.props.isDesktop" :url="installUrl" :qr-svg="installQrSvg ?? ''" class="mb-6" />
+
                 <!-- Basic Info -->
                 <form v-if="activeTab === 'basic'" @submit.prevent="saveBasic" class="space-y-6">
                     <div class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">

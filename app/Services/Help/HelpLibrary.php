@@ -163,6 +163,11 @@ final class HelpLibrary
 
     private function canSee(User $user, HelpArticle $article): bool
     {
+        // Web-only articles describe features the NativePHP desktop app lacks.
+        if ($article->webOnly && config('nativephp-internal.running')) {
+            return false;
+        }
+
         $module = $article->module ?? ($this->topics()[$article->topic]['module'] ?? null);
 
         if ($module === 'superadmin') {

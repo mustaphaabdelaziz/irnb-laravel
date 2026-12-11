@@ -6,6 +6,7 @@ use App\Http\Requests\WebsiteConfig\UpdateWebsiteConfigRequest;
 use App\Models\FiscalYear;
 use App\Models\WebsiteConfig;
 use App\Services\Finance\SeasonRebucketer;
+use App\Support\InstallLink;
 use App\Support\Season;
 use App\Support\Theme;
 use Illuminate\Http\RedirectResponse;
@@ -19,10 +20,15 @@ class WebsiteConfigController extends Controller
 {
     public function show(): Response
     {
+        $installUrl = config('nativephp-internal.running') ? null : route('install');
+
         return Inertia::render('Settings/General', [
             'config' => WebsiteConfig::singleton(),
             'themePresets' => Theme::presetsForFrontend(),
             'defaultTheme' => config('themes.default', 'emerald'),
+            // The install link card is web only (the install page 404s on the desktop app).
+            'installUrl' => $installUrl,
+            'installQrSvg' => $installUrl ? InstallLink::qrSvg($installUrl) : null,
         ]);
     }
 

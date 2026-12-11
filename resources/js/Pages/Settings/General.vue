@@ -73,9 +73,9 @@ const socialForm = useForm({
 const bankingForm = useForm({
     bank_name: props.config?.banking_info?.bank_name || '',
     account_holder: props.config?.banking_info?.account_holder || '',
-    account_number: props.config?.banking_info?.account_number || '',
     iban: props.config?.banking_info?.iban || '',
-    rib: props.config?.banking_info?.rib || '',
+    // Older saves kept the RIB twice (account_number + rib); rib is the one the prints read.
+    rib: props.config?.banking_info?.rib || props.config?.banking_info?.account_number || '',
     ccp_account: props.config?.banking_info?.ccp?.account_number || '',
     ccp_holder: props.config?.banking_info?.ccp?.holder || '',
     ccp_key: props.config?.banking_info?.ccp?.key || '',
@@ -285,7 +285,6 @@ function saveBanking() {
         banking_info: {
             bank_name: data.bank_name,
             account_holder: data.account_holder,
-            account_number: data.account_number,
             iban: data.iban,
             rib: data.rib,
             ccp: {
@@ -461,18 +460,48 @@ function saveSettings() {
                         <h2 class="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('banking_info') }}</h2>
                         <div class="space-y-4">
                             <div class="grid gap-4 sm:grid-cols-2">
-                                <div><InputLabel :value="t('bank')" /><TextInput v-model="bankingForm.bank_name" class="mt-1 w-full" /></div>
-                                <div><InputLabel :value="t('name')" /><TextInput v-model="bankingForm.account_holder" class="mt-1 w-full" /></div>
-                                <div><InputLabel :value="t('account_number')" /><TextInput v-model="bankingForm.account_number" class="mt-1 w-full" /></div>
-                                <div><InputLabel value="IBAN" /><TextInput v-model="bankingForm.iban" class="mt-1 w-full" /></div>
-                                <div><InputLabel value="RIB" /><TextInput v-model="bankingForm.rib" class="mt-1 w-full" /></div>
+                                <div>
+                                    <InputLabel for="bank_name" :value="t('bank')" />
+                                    <TextInput id="bank_name" v-model="bankingForm.bank_name" class="mt-1 w-full" aria-describedby="bank_name_hint" />
+                                    <span id="bank_name_hint" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('banking_bank_hint') }}</span>
+                                </div>
+                                <div>
+                                    <InputLabel for="account_holder" :value="t('holder')" />
+                                    <TextInput id="account_holder" v-model="bankingForm.account_holder" class="mt-1 w-full" aria-describedby="account_holder_hint" />
+                                    <span id="account_holder_hint" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('banking_holder_hint') }}</span>
+                                </div>
+                                <div>
+                                    <InputLabel for="bank_rib" :value="t('account_number')" />
+                                    <TextInput id="bank_rib" v-model="bankingForm.rib" dir="ltr" class="mt-1 w-full" aria-describedby="bank_rib_hint" />
+                                    <span id="bank_rib_hint" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('banking_rib_hint') }}</span>
+                                </div>
+                                <div>
+                                    <InputLabel for="bank_iban" value="IBAN" />
+                                    <TextInput id="bank_iban" v-model="bankingForm.iban" dir="ltr" class="mt-1 w-full" aria-describedby="bank_iban_hint" />
+                                    <span id="bank_iban_hint" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('banking_iban_hint') }}</span>
+                                </div>
                             </div>
                             <hr class="border-slate-200 dark:border-slate-800" />
-                            <h3 class="text-sm font-medium text-slate-700 dark:text-slate-200">CCP</h3>
+                            <div>
+                                <h3 class="text-sm font-medium text-slate-700 dark:text-slate-200">CCP</h3>
+                                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('banking_ccp_intro_hint') }}</p>
+                            </div>
                             <div class="grid gap-4 sm:grid-cols-3">
-                                <div><InputLabel :value="t('number')" /><TextInput v-model="bankingForm.ccp_account" class="mt-1 w-full" /></div>
-                                <div><InputLabel :value="t('holder')" /><TextInput v-model="bankingForm.ccp_holder" class="mt-1 w-full" /></div>
-                                <div><InputLabel :value="t('key')" /><TextInput v-model="bankingForm.ccp_key" class="mt-1 w-full" /></div>
+                                <div>
+                                    <InputLabel for="ccp_account" :value="t('number')" />
+                                    <TextInput id="ccp_account" v-model="bankingForm.ccp_account" dir="ltr" class="mt-1 w-full" aria-describedby="ccp_account_hint" />
+                                    <span id="ccp_account_hint" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('banking_ccp_number_hint') }}</span>
+                                </div>
+                                <div>
+                                    <InputLabel for="ccp_holder" :value="t('holder')" />
+                                    <TextInput id="ccp_holder" v-model="bankingForm.ccp_holder" class="mt-1 w-full" aria-describedby="ccp_holder_hint" />
+                                    <span id="ccp_holder_hint" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('banking_ccp_holder_hint') }}</span>
+                                </div>
+                                <div>
+                                    <InputLabel for="ccp_key" :value="t('key')" />
+                                    <TextInput id="ccp_key" v-model="bankingForm.ccp_key" dir="ltr" class="mt-1 w-full" aria-describedby="ccp_key_hint" />
+                                    <span id="ccp_key_hint" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('banking_ccp_key_hint') }}</span>
+                                </div>
                             </div>
                         </div>
                     </div>

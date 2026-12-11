@@ -12,7 +12,7 @@ The app runs in the browser, and you can install it as an icon that opens it in 
 From your account menu choose “Install the app”, or open the link the club manager sent you. You can also scan the code shown on the page with your phone.
 :::
 
-:::step Click “Install the app”
+:::step Click “Install app”
 In Chrome, Edge and Brave the button appears right away. On iPhone: in Safari tap the Share button, then “Add to Home Screen”.
 :::
 
@@ -21,5 +21,5 @@ You will find the club icon on the home screen or in the Start menu. Log in just
 :::
 
 :::tip
-The club manager finds the link in Settings ← General, with a copy button, to send it to the team.
+The club manager finds the link in Settings → General, with a copy button, to send it to the team.
 :::

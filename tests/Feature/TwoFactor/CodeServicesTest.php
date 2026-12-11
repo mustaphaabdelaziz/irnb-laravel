@@ -97,6 +97,19 @@ class CodeServicesTest extends TestCase
     }
 
     #[Test]
+    public function the_next_step_code_is_accepted_once(): void
+    {
+        $user = User::factory()->create();
+        $service = app(AuthenticatorService::class);
+        $g = new Google2FA;
+        $secret = $service->newSecret();
+        $next = $g->oathTotp($secret, $g->getTimestamp() + 1);
+
+        $this->assertTrue($service->verify($user, $secret, $next));
+        $this->assertFalse($service->verify($user, $secret, $next), 'replay of the +1 step refused');
+    }
+
+    #[Test]
     public function the_qr_is_an_inline_svg(): void
     {
         $user = User::factory()->create(['username' => 'karim']);

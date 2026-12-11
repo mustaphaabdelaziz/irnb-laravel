@@ -13,6 +13,7 @@ use App\Services\TwoFactor\EmailCodeService;
 use App\Services\TwoFactor\PendingLogin;
 use App\Services\TwoFactor\RecoveryCodeService;
 use App\Services\TwoFactor\TrustedDeviceService;
+use App\Services\TwoFactor\TwoFactorGate;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -158,6 +159,7 @@ class TwoFactorChallengeController extends Controller
         PendingLogin::clear($request);
         RateLimiter::clear($this->limiterKey($user));
 
+        $this->limitRememberDuration();
         Auth::guard('web')->login($user, $remember);
 
         $this->devices->pruneExpired($user);
@@ -184,6 +186,14 @@ class TwoFactorChallengeController extends Controller
         }
 
         return $response;
+    }
+
+    /** With two-step sign-in on, "remember me" lasts as long as a trusted device. */
+    private function limitRememberDuration(): void
+    {
+        if (TwoFactorGate::enabled()) {
+            Auth::guard('web')->setRememberDuration((int) config('auth.two_factor.trust_days', 30) * 24 * 60);
+        }
     }
 
     /** The user waiting for a code; anything else goes back to the login page. */
@@ -234,6 +244,8 @@ class TwoFactorChallengeController extends Controller
     {
         try {
             $ok = Cache::lock('2fa-verify-lock:'.$user->id, 10)->block(5, function () use ($request, $user, $verify): bool {
+                // The verify closures use this same $user: read the latest codes/secret under the lock.
+                $user->refresh();
                 $attempts = RateLimiter::hit($this->limiterKey($user), PendingLogin::MAX_AGE_SECONDS);
 
                 if ($attempts > self::MAX_WRONG) {

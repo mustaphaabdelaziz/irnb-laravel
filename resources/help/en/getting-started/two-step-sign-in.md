@@ -34,5 +34,5 @@ No email? Click “Send a new code” after a minute, or “Use a recovery code�
 :::
 
 :::warning
-Lost your phone and have no recovery codes? Ask the club administrator to “Reset two-step sign-in”.
+Phone lost or stolen? Ask the club administrator to “Reset two-step sign-in” and to reset your password too.
 :::

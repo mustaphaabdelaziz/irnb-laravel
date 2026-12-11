@@ -35,6 +35,11 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request, TwoFactorGate $gate): RedirectResponse
     {
+        if (TwoFactorGate::enabled()) {
+            // "Remember me" lasts as long as a trusted device (30 days), not Laravel's default.
+            Auth::guard('web')->setRememberDuration((int) config('auth.two_factor.trust_days', 30) * 24 * 60);
+        }
+
         $request->authenticate();
 
         $user = $request->user();

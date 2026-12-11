@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('label', 120);
             $table->string('ip', 45)->nullable();
             $table->timestamp('last_used_at')->nullable();
-            $table->timestamp('expires_at')->index();
+            $table->dateTime('expires_at')->index();
             $table->timestamps();
         });
     }

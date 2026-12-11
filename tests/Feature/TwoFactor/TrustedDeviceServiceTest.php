@@ -123,4 +123,17 @@ class TrustedDeviceServiceTest extends TestCase
         $service->revokeOthers($user, null);
         $this->assertSame(0, $user->trustedDevices()->count());
     }
+
+    #[Test]
+    public function touching_a_device_keeps_its_expiry(): void
+    {
+        $user = User::factory()->create();
+        $expires = now()->addDays(20)->startOfSecond();
+        $device = $user->trustedDevices()->create(['token_hash' => hash('sha256', 'z'), 'label' => 'x', 'expires_at' => $expires]);
+
+        $this->travel(1)->hours();
+        app(TrustedDeviceService::class)->touch($device->fresh());
+
+        $this->assertSame($expires->timestamp, $device->fresh()->expires_at->timestamp);
+    }
 }

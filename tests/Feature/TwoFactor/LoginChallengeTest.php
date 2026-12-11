@@ -346,4 +346,50 @@ class LoginChallengeTest extends TestCase
 
         $this->assertSame($sent, Notification::sent($user, TwoFactorCodeNotification::class)->count());
     }
+
+    private function assertRecallerDays(\Illuminate\Testing\TestResponse $response, bool $thirty): void
+    {
+        $cookie = $response->getCookie(\Auth::guard('web')->getRecallerName());
+        $this->assertNotNull($cookie);
+        $days = ($cookie->getExpiresTime() - time()) / 86400;
+        if ($thirty) {
+            $this->assertGreaterThan(29, $days);
+            $this->assertLessThan(31, $days);
+        } else {
+            $this->assertGreaterThan(31, $days);
+        }
+    }
+
+    #[Test]
+    public function remember_me_lasts_thirty_days_after_the_challenge(): void
+    {
+        $user = User::factory()->create();
+        $this->login($user, ['remember' => 'on']);
+        $this->get(route('two-factor.challenge'));
+
+        $this->assertRecallerDays($this->post(route('two-factor.verify'), ['code' => $this->emailedCode($user)]), true);
+    }
+
+    #[Test]
+    public function remember_me_lasts_thirty_days_on_a_trusted_device(): void
+    {
+        $user = User::factory()->create();
+        $this->login($user);
+        $this->get(route('two-factor.challenge'));
+        $token = $this->post(route('two-factor.verify'), ['code' => $this->emailedCode($user)])
+            ->getCookie(app(TrustedDeviceService::class)->cookieName())->getValue();
+        $this->post('/logout');
+
+        $this->withCookie(app(TrustedDeviceService::class)->cookieName(), $token);
+        $this->assertRecallerDays($this->login($user, ['remember' => 'on']), true);
+    }
+
+    #[Test]
+    public function remember_me_is_unchanged_while_the_switch_is_off(): void
+    {
+        config(['auth.two_factor.enabled' => false]);
+        $user = User::factory()->create();
+
+        $this->assertRecallerDays($this->login($user, ['remember' => 'on']), false);
+    }
 }

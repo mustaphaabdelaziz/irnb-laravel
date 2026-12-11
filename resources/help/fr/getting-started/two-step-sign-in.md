@@ -34,5 +34,5 @@ L'e-mail n'arrive pas ? Cliquez sur « Envoyer un nouveau code » après une min
 :::
 
 :::warning
-Téléphone perdu et plus de codes de secours ? Demandez au responsable du club de « Réinitialiser la connexion en deux étapes ».
+Téléphone perdu ou volé ? Demandez au responsable du club de « Réinitialiser la connexion en deux étapes » et de changer aussi votre mot de passe.
 :::

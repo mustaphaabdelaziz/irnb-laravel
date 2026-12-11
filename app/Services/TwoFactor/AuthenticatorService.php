@@ -44,13 +44,14 @@ final class AuthenticatorService
         }
 
         $key = '2fa:totp-last:'.$user->id;
-        $timestamp = $this->google2fa->verifyKeyNewer($secret, $code, Cache::get($key), 1);
+        // A non-null old timestamp makes google2fa return the matched step (int), never plain true.
+        $timestamp = $this->google2fa->verifyKeyNewer($secret, $code, (int) Cache::get($key, 0), 1);
 
         if ($timestamp === false) {
             return false;
         }
 
-        Cache::put($key, $timestamp === true ? $this->google2fa->getTimestamp() : $timestamp, now()->addMinutes(5));
+        Cache::put($key, (int) $timestamp, now()->addMinutes(5));
 
         return true;
     }

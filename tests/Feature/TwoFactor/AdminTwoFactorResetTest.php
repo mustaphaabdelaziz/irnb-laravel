@@ -51,6 +51,18 @@ class AdminTwoFactorResetTest extends TestCase
     }
 
     #[Test]
+    public function the_reset_signs_the_lost_phone_out_of_remember_me(): void
+    {
+        $admin = User::factory()->create(['privileges' => ['superadmin']]);
+        $target = $this->userWithTwoFactor();
+        $target->forceFill(['remember_token' => 'abc123'])->save();
+
+        $this->actingAs($admin)->post(route('users.two-factor-reset', $target));
+
+        $this->assertNull($target->fresh()->remember_token);
+    }
+
+    #[Test]
     public function a_user_without_the_edit_right_is_refused(): void
     {
         $plain = User::factory()->create();

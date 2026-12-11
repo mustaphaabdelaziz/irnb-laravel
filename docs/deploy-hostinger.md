@@ -324,9 +324,18 @@ works, or nobody (you included) can sign in from a new device.
    Check the inbox and the spam folder. No mail = fix step 2 before going on.
 4. **Give every user a real email** on the Users page. A user without one
    must link an authenticator app at their next sign-in.
-5. **Turn it on:** set `TWO_FACTOR_ENABLED=true` in `.env`, then
-   `php artisan config:cache`.
+5. **Turn it on.** First check that your own account has a real email (or a
+   linked app). Then set `TWO_FACTOR_ENABLED=true` in `.env` and run
+   `php artisan config:cache`. Keep your current session open and test a
+   sign-in in a private/incognito window before you close it.
+
+People already signed in stay signed in until they sign out or their
+"remember me" ends.
+
+Never change `APP_KEY` on a live site: linked authenticator apps would become
+unreadable. If it must change, keep the old key in `APP_PREVIOUS_KEYS`.
 
 Locked out (lost phone, no recovery codes)? On the Users page, «إعادة تعيين
-الدخول بخطوتين» clears that user's two-step sign-in. If the email itself
+الدخول بخطوتين» clears that user's two-step sign-in. After a stolen phone, use it and reset
+the user's password too. If the email itself
 breaks for everyone, set `TWO_FACTOR_ENABLED=false` and `config:cache`.

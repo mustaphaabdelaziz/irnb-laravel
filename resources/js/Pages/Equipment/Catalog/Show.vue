@@ -11,6 +11,7 @@ import RentalTypeBadge from '@/Components/RentalTypeBadge.vue';
 import ReturnRentalModal from '@/Components/ReturnRentalModal.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
@@ -365,13 +366,15 @@ function submitImport() {
                     </Link>
                     <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ catalog.name }}</h1>
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <PageActions primary-first>
                     <!-- One way in for every catalog: on a serial catalog it numbers each unit. -->
-                    <IconButton v-if="can('equipment', 'edit')" icon="plus" :label="t('equipment.receive_stock')" variant="primary" data-help="eq-receive" @click="openReceive" />
                     <IconButton v-if="can('equipment', 'edit')" icon="upload" :label="t('import')" data-help="eq-units-import" @click="showImport = true" />
                     <ExportMenu :href="route('equipment.items.export', catalog.id)" :label="t('export')" data-help="eq-units-export" />
                     <IconButton v-if="can('equipment', 'edit')" :href="route('equipment.catalogs.edit', catalog.id)" icon="pencil" :label="t('edit')" />
-                </div>
+                    <template #primary>
+                        <IconButton v-if="can('equipment', 'edit')" icon="plus" :label="t('equipment.receive_stock')" variant="primary" data-help="eq-receive" @click="openReceive" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 

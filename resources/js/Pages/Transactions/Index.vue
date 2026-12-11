@@ -10,6 +10,8 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import FilterBar from '@/Components/FilterBar.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import CategoryManager from '@/Components/CategoryManager.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
@@ -89,6 +91,9 @@ const { params: filterParams, loading: filtering } = useListFilters('transaction
 }), { only: ['transactions', 'filters', 'strip', 'incomeByCategory', 'expenseByCategory', 'byAccount'] });
 
 const hasActiveFilters = computed(() => Object.keys(filterParams.value).some((k) => k !== 'per_page'));
+const isPhone = useIsPhone();
+// `filterParams` already drops empty values; search stays outside the phone sheet.
+const activeFilterCount = computed(() => Object.keys(filterParams.value).filter((key) => !['per_page', 'search'].includes(key)).length);
 
 function clearFilters() {
     search.value = '';
@@ -172,7 +177,7 @@ const exportUrl = computed(() => {
 const menuItem = 'flex w-full items-center gap-2.5 px-4 py-2 text-start text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:bg-slate-700';
 const menuHeading = 'px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400';
 const menuIcon = 'text-base text-slate-400 dark:text-slate-400';
-const fieldClass = 'h-9 w-full rounded-lg border-slate-300 bg-white py-1 text-sm text-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200';
+const fieldClass = 'h-9 max-md:min-h-11 w-full rounded-lg border-slate-300 bg-white py-1 text-sm text-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200';
 
 const showCategories = ref(false);
 
@@ -284,9 +289,12 @@ function bulkDestroy() {
 
             <!-- Filters -->
             <div ref="filterBar" data-help="tx-filters" class="flex flex-wrap items-center gap-3">
+                <FilterBar :active-count="activeFilterCount" @clear="clearFilters">
+                <template #search>
                 <div data-help="tx-search" class="w-full sm:w-64">
                     <SearchInput v-model="search" :loading="filtering" :placeholder="t('search')" />
                 </div>
+                </template>
                 <MultiSelectFilter v-model="typeFilter" data-help="tx-filter-type" collapse-all :options="typeOptions" :label="t('type')" :placeholder="`${t('type')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-40 sm:flex-none" />
                 <MultiSelectFilter v-model="categoryFilter" :options="categoryOptions" :label="t('category')" :placeholder="t('all_categories')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
                 <MultiSelectFilter v-model="accountFilter" data-help="tx-filter-caisse" :options="accountOptions" :label="t('cash_register')" :placeholder="t('all_cash_registers')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
@@ -305,7 +313,8 @@ function bulkDestroy() {
                     <span class="shrink-0">{{ t('tx.date_to') }}</span>
                     <input v-model="dateTo" type="date" :min="dateFrom || undefined" :class="fieldClass" />
                 </label>
-                <IconButton v-if="hasActiveFilters" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
+                </FilterBar>
+                <IconButton v-if="hasActiveFilters && !isPhone" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
             </div>
 
             <!-- A filter with no menu here (payment status, from a link) shows as a chip: nothing filters out of sight. -->

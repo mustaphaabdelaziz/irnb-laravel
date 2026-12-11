@@ -97,22 +97,24 @@ async function print() {
     <IconButton v-if="!asks" v-bind="$attrs" :href="href" external target="_blank" :icon="icon" :label="label" :variant="variant" :size="size" :plain="plain" />
     <template v-else>
         <IconButton v-bind="$attrs" :icon="icon" :label="label" :variant="variant" :size="size" :plain="plain" :disabled="loading" @click="ask" />
-        <Modal v-if="mounted" :show="open" :closeable="!busy" max-width="sm" @close="open = false">
-            <div class="space-y-4 p-6">
-                <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ label }}</h3>
-                <p v-if="entry" class="text-sm text-slate-700 dark:text-slate-200">
-                    {{ t('mreg.already_registered') }} <bdi class="font-semibold text-primary-700 dark:text-primary-300">{{ entry.reference }}</bdi>
-                </p>
-                <label v-else-if="!lookupFailed" class="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
-                    <Checkbox v-model:checked="register" :disabled="busy" class="mt-0.5" />
-                    <span>{{ t('mreg.register_tick') }}<span class="block text-xs text-slate-500 dark:text-slate-400">{{ t('mreg.register_hint') }}</span></span>
-                </label>
-                <p v-if="lookupFailed || failed" class="text-xs text-rose-600 dark:text-rose-300">{{ t('mreg.register_failed') }}</p>
-                <div class="flex justify-end gap-2">
-                    <SecondaryButton type="button" :disabled="busy" @click="open = false">{{ t('cancel') }}</SecondaryButton>
-                    <PrimaryButton type="button" :disabled="busy" @click="print">{{ t('print') }}</PrimaryButton>
+        <Teleport to="body">
+            <Modal v-if="mounted" :show="open" :closeable="!busy" max-width="sm" @close="open = false">
+                <div class="space-y-4 p-6">
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ label }}</h3>
+                    <p v-if="entry" class="text-sm text-slate-700 dark:text-slate-200">
+                        {{ t('mreg.already_registered') }} <bdi class="font-semibold text-primary-700 dark:text-primary-300">{{ entry.reference }}</bdi>
+                    </p>
+                    <label v-else-if="!lookupFailed" class="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
+                        <Checkbox v-model:checked="register" :disabled="busy" class="mt-0.5" />
+                        <span>{{ t('mreg.register_tick') }}<span class="block text-xs text-slate-500 dark:text-slate-400">{{ t('mreg.register_hint') }}</span></span>
+                    </label>
+                    <p v-if="lookupFailed || failed" class="text-xs text-rose-600 dark:text-rose-300">{{ t('mreg.register_failed') }}</p>
+                    <div class="flex justify-end gap-2">
+                        <SecondaryButton type="button" :disabled="busy" @click="open = false">{{ t('cancel') }}</SecondaryButton>
+                        <PrimaryButton type="button" :disabled="busy" @click="print">{{ t('print') }}</PrimaryButton>
+                    </div>
                 </div>
-            </div>
-        </Modal>
+            </Modal>
+        </Teleport>
     </template>
 </template>

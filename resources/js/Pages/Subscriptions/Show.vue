@@ -4,7 +4,9 @@ import Badge from '@/Components/Badge.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
+import FilterBar from '@/Components/FilterBar.vue';
 import StatTile from '@/Components/Dashboard/StatTile.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -14,11 +16,13 @@ import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { paymentStatusColor } from '@/lib/statusLabels';
 import TarificationResult from './Partials/TarificationResult.vue';
 import { useCan } from '@/Composables/useCan';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { forecast, subscriptionInput } from '@/lib/tarification';
 
 const { t } = useI18n();
 const { statusLabel } = useStatusLabel();
 const { formatMoney } = useFormatMoney();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     subscription: Object,
@@ -73,6 +77,12 @@ const categoryFilter = ref([]);
 const statusFilter = ref([]);
 // Several payment statuses at once (unpaid + partial…); exempt counts as paid, like the tab.
 const paymentFilter = ref([]);
+const activeFilterCount = computed(() => [paymentFilter.value, categoryFilter.value, statusFilter.value].filter((value) => value.length > 0).length);
+function clearFilters() {
+    paymentFilter.value = [];
+    categoryFilter.value = [];
+    statusFilter.value = [];
+}
 const paymentOptions = computed(() => ['paid', 'partial', 'unpaid'].map(value => ({ value, label: t(value) })));
 const paymentGroup = (ps) => (ps.payment_status === 'exempt' ? 'paid' : ps.payment_status);
 
@@ -224,17 +234,19 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                         <Badge v-for="s in subscription.statuses" :key="s.id" :label="s.localized_name || s.name" color="slate" />
                     </div>
                 </div>
-                <div class="no-print flex flex-wrap gap-2">
+                <PageActions primary-first class="no-print">
                     <!-- Add single player -->
                     <IconButton icon="plus" :label="t('add_player')" variant="success" data-help="sub-add-player" @click="showAddPlayerModal = true" />
-                    <!-- Assign all -->
-                    <IconButton icon="players" :label="t('assign_subscription')" variant="primary" data-help="sub-assign" @click="showAssignModal = true" />
                     <!-- Export (current tab) -->
                     <ExportMenu :href="exportHref" :label="t('export')" />
                     <!-- Print -->
                     <IconButton :href="printListHref" external target="_blank" icon="print" :label="t('print')" />
                     <IconButton :href="route('subscriptions.edit', subscription.id)" icon="pencil" :label="t('edit')" />
-                </div>
+                    <template #primary>
+                        <!-- Assign all -->
+                        <IconButton icon="players" :label="t('assign_subscription')" variant="primary" data-help="sub-assign" @click="showAssignModal = true" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 
@@ -321,14 +333,18 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                     </button>
                     <!-- Search + export current tab -->
                     <div class="no-print ml-auto flex flex-wrap items-center gap-2 px-4 py-2">
+                        <FilterBar :active-count="activeFilterCount" search-last @clear="clearFilters">
                         <MultiSelectFilter v-model="paymentFilter" :options="paymentOptions" collapse-all
                             :label="t('subscription_payment_filter')" :placeholder="t('subscription_payment_filter_all')" class="w-44" />
                         <MultiSelectFilter v-if="categoryOptions.length > 1" v-model="categoryFilter" :options="categoryOptions"
                             :label="t('category')" :placeholder="t('all_categories')" class="w-44" />
                         <MultiSelectFilter v-if="statusOptions.length > 1" v-model="statusFilter" :options="statusOptions"
                             :label="t('player_status')" :placeholder="t('all_statuses')" class="w-44" />
+                        <template #search>
                         <input v-model="search" type="search" :placeholder="t('search_name_or_id')" :aria-label="t('search')"
                             class="w-44 sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-900 px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" />
+                        </template>
+                        </FilterBar>
                         <!-- Icon-only: a sliding label wraps this full row, moving the button away from the pointer. -->
                         <ExportMenu :href="exportHref" :label="`${t('export')} ${t(activeTab)}`" icon-only />
                         <IconButton :href="printListHref" external target="_blank" icon="print" :label="`${t('print')} ${t(activeTab)}`" icon-only />
@@ -338,6 +354,29 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                 <div v-if="!filteredList.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
                     {{ t('no_players_in_list') }}
                 </div>
+                <ul v-else-if="isPhone" class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <li v-for="ps in filteredList" :key="ps.id" class="px-4 py-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <Link :href="route('players.show', ps.player_id)" class="block truncate text-sm font-semibold text-primary-700 dark:text-primary-300">{{ ps.player?.fullname }}</Link>
+                                <p class="truncate text-xs text-slate-500 dark:text-slate-400">
+                                    <span class="font-mono">{{ ps.player?.membership_id }}</span> · {{ ps.player?.category?.localized_name || ps.player?.category?.name || '-' }}
+                                </p>
+                            </div>
+                            <Badge :label="statusLabel('payment', ps.payment_status)" :color="paymentStatusColor(ps.payment_status)" class="shrink-0 whitespace-nowrap" />
+                        </div>
+                        <Badge v-if="ps.status_not_covered" :label="t('subscription_status_not_covered')" color="amber" class="mt-1" :title="t('subscription_status_not_covered_hint')" />
+                        <dl class="mt-2 grid grid-cols-3 gap-2 text-xs">
+                            <div><dt class="text-slate-500 dark:text-slate-400">{{ t('amount') }}</dt><dd class="font-medium tabular-nums text-slate-800 dark:text-slate-200">{{ formatMoney(ps.amount_owed) }}</dd></div>
+                            <div><dt class="text-slate-500 dark:text-slate-400">{{ t('amount_paid') }}</dt><dd class="font-medium tabular-nums text-emerald-700 dark:text-emerald-300">{{ formatMoney(ps.amount_paid) }}</dd></div>
+                            <div><dt class="text-slate-500 dark:text-slate-400">{{ t('remaining') }}</dt><dd class="font-semibold tabular-nums" :class="ps.remaining_amount > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'">{{ formatMoney(ps.remaining_amount) }}</dd></div>
+                        </dl>
+                    </li>
+                    <li class="flex flex-wrap justify-between gap-2 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                        <span>{{ t('total') }} ({{ t('players_count_paren', { count: filteredList.length }) }})</span>
+                        <span class="tabular-nums text-rose-700 dark:text-rose-300">{{ formatMoney(filteredList.reduce((s, ps) => s + parseFloat(ps.remaining_amount || 0), 0)) }}</span>
+                    </li>
+                </ul>
                 <div v-else class="overflow-x-auto rounded-b-2xl">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">

@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatStrip from '@/Components/Dashboard/StatStrip.vue';
 import Pagination from '@/Components/Pagination.vue';
+import FilterBar from '@/Components/FilterBar.vue';
 import SearchInput from '@/Components/SearchInput.vue';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
 import Badge from '@/Components/Badge.vue';
@@ -19,6 +20,8 @@ import Dropdown from '@/Components/Dropdown.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import AcademicResultsPrint from '@/Pages/Players/Partials/AcademicResultsPrint.vue';
 import CompletionBar from '@/Components/Stats/CompletionBar.vue';
 import { completionBarProps } from '@/lib/completion';
@@ -26,6 +29,7 @@ import { sportLabeller } from '@/lib/sportLabels';
 import { PLAYER_FILTERS_KEY, savedPlayerFilters } from '@/lib/playerListFilters';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { formatMoney } = useFormatMoney();
 const { can } = useCan();
 
@@ -140,6 +144,12 @@ watch(filterParams, (params) => {
 
 // Page size is a view preference, not a filter: it does not light up "clear".
 const hasActiveFilters = computed(() => Object.keys(filterParams.value).some((k) => k !== 'per_page'));
+
+// Filters behind the phone "Filters (n)" button (search stays outside).
+const activeFilterCount = computed(() => [
+    categoryFilter.value, branchFilter.value, lastnameFilter.value, statusFilter.value,
+    bloodGroupFilter.value, academicFilter.value, certificateFilter.value, documentsFilter.value,
+].filter((value) => Array.isArray(value) && value.length > 0).length);
 
 function clearFilters() {
     search.value = '';
@@ -319,23 +329,37 @@ function runBulk() {
         <template #header>
             <div class="flex items-center justify-between gap-2 sm:gap-3">
                 <h1 class="min-w-0 truncate text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">{{ t('players') }}</h1>
-                <div class="flex shrink-0 items-center gap-1 sm:gap-2">
-                    <!-- Secondary actions inline on wide screens -->
-                    <div class="hidden items-center gap-2 xl:flex">
-                        <component
-                            :is="action.href ? 'a' : 'button'"
+                <PageActions class="shrink-0">
+                    <!-- Desktop: secondary actions inline on xl, folded into a menu below xl.
+                         Phone (inside the ⋯ sheet): one row each. -->
+                    <template v-if="isPhone">
+                        <IconButton
                             v-for="action in secondaryActions"
                             :key="action.key"
-                            :href="action.href"
-                            :type="action.href ? undefined : 'button'"
-                            :data-help="action.key === 'join-dates' ? 'join-dates-link' : null"
+                            :href="action.href || null"
+                            external
+                            :icon="action.icon"
+                            :label="action.label"
                             @click="action.onClick?.()"
-                            class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
-                        >
-                            <Icon :name="action.icon" class="text-base" />
-                            {{ action.label }}
-                        </component>
-                    </div>
+                        />
+                    </template>
+                    <template v-else>
+                        <div class="hidden items-center gap-2 xl:flex">
+                            <component
+                                :is="action.href ? 'a' : 'button'"
+                                v-for="action in secondaryActions"
+                                :key="action.key"
+                                :href="action.href"
+                                :type="action.href ? undefined : 'button'"
+                                :data-help="action.key === 'join-dates' ? 'join-dates-link' : null"
+                                @click="action.onClick?.()"
+                                class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
+                            >
+                                <Icon :name="action.icon" class="text-base" />
+                                {{ action.label }}
+                            </component>
+                        </div>
+                    </template>
 
                     <!-- Template and export: format menus, always in the toolbar -->
                     <ExportMenu :href="route('players.import.template')" :label="t('template')" icon="document" />
@@ -347,41 +371,43 @@ function runBulk() {
                         :label="t('print_board_table')" :formats="['pdf', 'xlsx', 'csv']" icon="print" />
                     <AcademicResultsPrint :categories="categories" :category-id="singleCategory" :current-school-year="currentSchoolYear" />
 
-                    <!-- ...folded into an overflow menu below xl -->
-                    <Dropdown align="right" width="48" class="xl:hidden">
-                        <template #trigger>
-                            <button
-                                type="button"
-                                :aria-label="t('more_actions')"
-                                :title="t('more_actions')"
-                                aria-haspopup="menu"
-                                class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-lg text-slate-600 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
-                            >
-                                <Icon name="more" />
-                            </button>
-                        </template>
-                        <template #content>
-                            <div role="menu">
-                                <component
-                                    :is="action.href ? 'a' : 'button'"
-                                    v-for="action in secondaryActions"
-                                    :key="action.key"
-                                    :href="action.href"
-                                    :type="action.href ? undefined : 'button'"
-                                    role="menuitem"
-                                    @click="action.onClick?.()"
-                                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                    <template v-if="!isPhone">
+                        <Dropdown align="right" width="48" class="xl:hidden">
+                            <template #trigger>
+                                <button
+                                    type="button"
+                                    :aria-label="t('more_actions')"
+                                    :title="t('more_actions')"
+                                    aria-haspopup="menu"
+                                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-lg text-slate-600 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
                                 >
-                                    <Icon :name="action.icon" class="text-base text-slate-400 dark:text-slate-400" />
-                                    {{ action.label }}
-                                </component>
-                            </div>
-                        </template>
-                    </Dropdown>
+                                    <Icon name="more" />
+                                </button>
+                            </template>
+                            <template #content>
+                                <div role="menu">
+                                    <component
+                                        :is="action.href ? 'a' : 'button'"
+                                        v-for="action in secondaryActions"
+                                        :key="action.key"
+                                        :href="action.href"
+                                        :type="action.href ? undefined : 'button'"
+                                        role="menuitem"
+                                        @click="action.onClick?.()"
+                                        class="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                                    >
+                                        <Icon :name="action.icon" class="text-base text-slate-400 dark:text-slate-400" />
+                                        {{ action.label }}
+                                    </component>
+                                </div>
+                            </template>
+                        </Dropdown>
+                    </template>
 
-                    <!-- Primary action: always visible, icon-only on phones -->
-                    <IconButton :href="route('players.create')" icon="plus" :label="t('new_player')" variant="primary" data-help="add-player" />
-                </div>
+                    <template #primary>
+                        <IconButton :href="route('players.create')" icon="plus" :label="t('new_player')" variant="primary" data-help="add-player" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 
@@ -408,18 +434,22 @@ function runBulk() {
 
             <!-- Filters + view toggle -->
             <div ref="filterBar" class="flex flex-wrap items-center gap-3">
-                <div class="w-full sm:w-64">
-                    <SearchInput v-model="search" :loading="filtering" :placeholder="t('search_for_member')" data-help="players-search" />
-                </div>
-                <MultiSelectFilter v-model="categoryFilter" data-help="players-category" :options="categoryOptions" :label="t('category')" :placeholder="t('all_categories')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-if="branches.length" v-model="branchFilter" :options="branchOptions" :label="t('branch')" :placeholder="t('all_branches')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="lastnameFilter" :options="familyOptions" :label="t('filter_by_lastname')" :placeholder="t('filter_by_lastname')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="statusFilter" :options="statusOptions" :label="t('status')" :placeholder="statusPlaceholder" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="bloodGroupFilter" :options="bloodGroups.map((g) => ({ value: g, label: g }))" :label="t('blood_group')" :placeholder="t('all_blood_groups')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="academicFilter" :options="academicOptions" :label="t('filter.studies')" :placeholder="t('academic_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="certificateFilter" :options="certificateOptions" :label="t('certificate')" :placeholder="t('certificate_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="documentsFilter" :options="documentOptions" :label="t('documents')" :placeholder="t('doc_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <IconButton v-if="hasActiveFilters" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
+                <FilterBar :active-count="activeFilterCount" :can-clear="hasActiveFilters" @clear="clearFilters">
+                    <template #search>
+                        <div class="w-full sm:w-64">
+                            <SearchInput v-model="search" :loading="filtering" :placeholder="t('search_for_member')" data-help="players-search" />
+                        </div>
+                    </template>
+                    <MultiSelectFilter v-model="categoryFilter" data-help="players-category" :options="categoryOptions" :label="t('category')" :placeholder="t('all_categories')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-if="branches.length" v-model="branchFilter" :options="branchOptions" :label="t('branch')" :placeholder="t('all_branches')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="lastnameFilter" :options="familyOptions" :label="t('filter_by_lastname')" :placeholder="t('filter_by_lastname')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="statusFilter" :options="statusOptions" :label="t('status')" :placeholder="statusPlaceholder" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="bloodGroupFilter" :options="bloodGroups.map((g) => ({ value: g, label: g }))" :label="t('blood_group')" :placeholder="t('all_blood_groups')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="academicFilter" :options="academicOptions" :label="t('filter.studies')" :placeholder="t('academic_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="certificateFilter" :options="certificateOptions" :label="t('certificate')" :placeholder="t('certificate_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="documentsFilter" :options="documentOptions" :label="t('documents')" :placeholder="t('doc_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                </FilterBar>
+                <IconButton v-if="hasActiveFilters && !isPhone" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
                 <!-- Toggles share a row on phones: status left, view right -->
                 <div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:flex-1">
                     <div class="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
@@ -428,7 +458,7 @@ function runBulk() {
                         <button type="button" @click="archivedView = true" :aria-pressed="archivedView" class="rounded-lg px-3 py-1.5 text-xs font-bold transition-colors"
                             :class="archivedView ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 dark:text-slate-400'">{{ t('archived') }}</button>
                     </div>
-                    <div class="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+                    <div v-if="!isPhone" class="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
                         <IconButton icon="menu" :label="t('list_view')" variant="ghost" size="sm" :pressed="view === 'list'" @click="view = 'list'" />
                         <IconButton icon="dashboard" :label="t('grid_view')" variant="ghost" size="sm" :pressed="view === 'grid'" @click="view = 'grid'" />
                     </div>
@@ -445,7 +475,7 @@ function runBulk() {
                     size="sm"
                 />
                 <!-- Bulk action bar (list view) -->
-                <div v-if="view === 'list' && selected.length" class="flex flex-wrap items-center gap-3 rounded-xl bg-primary-50 dark:bg-primary-900/20 px-4 py-2.5 ring-1 ring-primary-200 dark:ring-primary-800">
+                <div v-if="(view === 'list' || isPhone) && selected.length" class="flex flex-wrap items-center gap-3 rounded-xl bg-primary-50 dark:bg-primary-900/20 px-4 py-2.5 ring-1 ring-primary-200 dark:ring-primary-800">
                     <span class="text-sm font-medium text-primary-800 dark:text-primary-200">{{ t('selected_count', { count: selected.length }) }}</span>
                     <div class="ms-auto flex flex-wrap items-center gap-2">
                         <IconButton v-if="!archivedView" icon="pencil" :label="t('bulk_edit')" variant="primary" @click="showBulkEdit = true" />
@@ -455,8 +485,53 @@ function runBulk() {
                     </div>
                 </div>
 
+                <!-- Phones: one card per player (replaces both list and grid) -->
+                <div v-if="isPhone" class="space-y-3 transition-opacity" :class="{ 'opacity-60': filtering }" :aria-busy="filtering">
+                    <ul class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:divide-slate-800 dark:bg-slate-900 dark:ring-slate-800">
+                        <li v-for="player in players.data" :key="player.id" class="flex gap-3 px-4 py-3"
+                            :class="selected.includes(player.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''">
+                            <input type="checkbox" :checked="selected.includes(player.id)" :aria-label="t('select_row')" @change="toggleOne(player.id)"
+                                class="mt-3 h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                            <Link :href="route('players.show', player.id)" class="flex min-w-0 flex-1 items-start gap-3">
+                                <img v-if="player.picture_url" :src="player.picture_url" :alt="player.firstname" loading="lazy" class="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" />
+                                <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-base font-bold text-primary-600 ring-1 ring-primary-100 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/20">
+                                    {{ (player.lastname || player.firstname || '?').charAt(0).toUpperCase() }}
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{{ player.fullname || `${player.lastname} ${player.firstname}` }}</span>
+                                    <span class="block truncate font-mono text-xs text-slate-500 dark:text-slate-400">{{ player.membership_id }}</span>
+                                    <span class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                        <span>{{ player.category?.localized_name || player.category?.name || '-' }}</span>
+                                        <Badge v-if="player.status" :label="player.status.localized_name || player.status.name" color="primary" />
+                                        <Badge v-if="Number(player.missing_documents_count) > 0" :label="t('doc_missing_count', { count: Number(player.missing_documents_count) })" color="rose" />
+                                    </span>
+                                </span>
+                            </Link>
+                            <div class="flex shrink-0 flex-col items-end justify-between gap-1">
+                                <span class="text-sm font-semibold tabular-nums" :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'">{{ formatMoney(player.total_debt || 0) }}</span>
+                                <div class="flex items-center gap-1">
+                                    <IconButton v-if="!player.archived" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="archiveId = player.id" />
+                                    <IconButton v-if="player.archived" icon="restore" :label="t('restore')" variant="success" plain size="sm" @click="restoreId = player.id" />
+                                    <IconButton v-if="player.archived" icon="trash" :label="t('delete_permanently')" variant="danger" plain size="sm" @click="forceId = player.id" />
+                                </div>
+                            </div>
+                        </li>
+                        <li v-if="!players.data.length" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</li>
+                    </ul>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <label class="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                            <select v-model="perPage" class="rounded-lg border-slate-300 py-1 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900">
+                                <option value="">25</option>
+                                <option v-for="n in [50, 100, 200]" :key="n" :value="String(n)">{{ n }}</option>
+                            </select>
+                            {{ t('per_page') }}
+                        </label>
+                        <Pagination :links="players" />
+                    </div>
+                </div>
+
                 <!-- Grid view -->
-                <div v-if="view === 'grid'" class="space-y-4 transition-opacity" :class="{ 'opacity-60': filtering }" :aria-busy="filtering">
+                <div v-else-if="view === 'grid'" class="space-y-4 transition-opacity" :class="{ 'opacity-60': filtering }" :aria-busy="filtering">
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         <Link v-for="player in players.data" :key="player.id" :href="route('players.show', player.id)"
                             class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md dark:bg-slate-900 dark:ring-slate-800">
@@ -497,7 +572,7 @@ function runBulk() {
                 </div>
 
                 <!-- Table -->
-                <div v-if="view === 'list'" :class="{ 'opacity-60': filtering }" :aria-busy="filtering" class="overflow-hidden transition-opacity rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+                <div v-else :class="{ 'opacity-60': filtering }" :aria-busy="filtering" class="overflow-hidden transition-opacity rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                             <thead class="bg-slate-50 dark:bg-slate-950">

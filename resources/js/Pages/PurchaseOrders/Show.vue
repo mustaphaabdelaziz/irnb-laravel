@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PageActions from '@/Components/PageActions.vue';
 import Badge from '@/Components/Badge.vue';
 import Modal from '@/Components/Modal.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -73,14 +74,16 @@ const createPaymentOrder = () => {
                     <Badge :label="statusLabel('purchase_order', order.status)" :color="STATUS_COLOR[order.status]" />
                     <Badge v-if="order.is_legacy" :label="t('po.legacy')" color="slate" />
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <PageActions>
                     <MailPrintButton v-if="can.print" :href="route('purchase-orders.print', order.id)" :source="mailSource" ticked icon="print" :label="t('pur.print')" />
                     <IconButton v-if="can.edit" :href="route('purchase-orders.edit', order.id)" icon="pencil" :label="t('edit')" />
-                    <IconButton v-if="can.send" icon="send" :label="t('pur.send')" variant="primary" @click="send" />
-                    <IconButton v-if="can.receive" icon="check" :label="t('pur.receive')" variant="primary" @click="receiveOpen = true" />
-                    <IconButton v-if="can.create_payment_order" :disabled="creatingPaymentOrder" icon="money" :label="t('pur.create_payment_order')" variant="primary" @click="createPaymentOrder" />
                     <IconButton v-if="can.cancel" icon="xcircle" :label="t('pur.cancel_order')" variant="danger" @click="cancelOpen = true" />
-                </div>
+                    <template #primary>
+                        <IconButton v-if="can.send" icon="send" :label="t('pur.send')" variant="primary" @click="send" />
+                        <IconButton v-if="can.receive" icon="check" :label="t('pur.receive')" variant="primary" @click="receiveOpen = true" />
+                        <IconButton v-if="can.create_payment_order" :disabled="creatingPaymentOrder" icon="money" :label="t('pur.create_payment_order')" variant="primary" @click="createPaymentOrder" />
+                    </template>
+                </PageActions>
             </div>
         </template>
 

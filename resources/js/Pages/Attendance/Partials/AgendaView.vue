@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import IconButton from '@/Components/IconButton.vue';
 import { useAttendanceCodes } from '@/Composables/useAttendanceCodes';
 import { useClubIdentity } from '@/Composables/useClubIdentity';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { KIND_DOT, dayLabel as formatDayLabel, parseDay } from '@/lib/attendanceCalendar';
 import MonthNav from './MonthNav.vue';
 
@@ -18,6 +19,7 @@ const emit = defineEmits(['navigate']);
 const { t, locale } = useI18n();
 const { summaryText } = useAttendanceCodes();
 const { appName } = useClubIdentity();
+const isPhone = useIsPhone();
 
 const monthLabel = computed(() => parseDay(`${props.month}-01`).toLocaleDateString(locale.value, { month: 'long', year: 'numeric' }));
 const dayLabel = (key) => formatDayLabel(key, locale.value);
@@ -51,6 +53,25 @@ const print = () => window.print();
             </div>
 
             <p v-if="!sessions.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('att.no_sessions') }}</p>
+            <ul v-else-if="isPhone" class="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 dark:divide-slate-800 dark:bg-slate-900 dark:ring-slate-800">
+                <li v-for="s in sessions" :key="s.id" :class="{ 'text-slate-400 line-through': s.state === 'cancelled' }">
+                    <Link :href="route('attendance.sessions.show', s.id)" class="flex min-h-14 items-start justify-between gap-3 px-4 py-3">
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold capitalize text-primary-700 dark:text-primary-300">{{ dayLabel(s.date) }}</span>
+                            <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">
+                                <span dir="ltr">{{ s.start_time }}–{{ s.end_time }}</span>
+                                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" :class="KIND_DOT[s.kind]"></span>{{ t(`att.kind.${s.kind}`) }}</span>
+                            </span>
+                            <span class="mt-0.5 block truncate text-xs text-slate-600 dark:text-slate-300">{{ [s.categories.map((c) => c.name).join(' · '), s.group].filter(Boolean).join(' · ') }}</span>
+                            <span v-if="s.title" class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ s.title }}</span>
+                        </span>
+                        <span class="shrink-0 text-end text-xs">
+                            <span class="block font-medium" :class="stateClass[s.state]">{{ t(`att.state.${s.state}`) }}</span>
+                            <span class="block text-slate-500 dark:text-slate-400" :title="summaryText(s.summary)">{{ s.marked ? t('att.marked', { n: s.marked }) : '—' }}</span>
+                        </span>
+                    </Link>
+                </li>
+            </ul>
             <div v-else class="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="w-full min-w-[44rem] text-sm">
                     <thead>

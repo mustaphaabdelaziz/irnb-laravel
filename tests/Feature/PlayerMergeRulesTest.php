@@ -137,9 +137,10 @@ class PlayerMergeRulesTest extends TestCase
             'periods_count' => 2, 'period_minutes' => 45, 'period_label' => 'half', 'scoring' => 'goals', 'sanction_types' => '[]',
         ]);
         $team = DB::table('teams')->insertGetId([
-            'branch_id' => $branch, 'category_id' => $this->category($branch), 'name' => 'Team Test',
+            'branch_id' => $branch, 'name' => 'Team Test',
             'default_game_format_id' => $format, 'created_at' => now(), 'updated_at' => now(),
         ]);
+        DB::table('category_team')->insert(['team_id' => $team, 'category_id' => $this->category($branch)]);
 
         return [$team, $format];
     }

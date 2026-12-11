@@ -2083,7 +2083,7 @@ export default [
         before: async (page) => {
             await page.locator('[data-help="team-new"]').click();
             await choose(page.locator('select[data-help="team-branch"]'), 'كرة القدم');
-            await choose(page.locator('select[data-help="team-category"]'), 'أقل من 12 سنة');
+            await page.locator('[data-help="team-category"] label', { hasText: textOf('أقل من 12 سنة') }).locator('input').check();
             await page.fill('input[data-help="team-name"]', 'الفريق أ');
             await choose(page.locator('select[data-help="team-format"]'), 'كرة القدم 5');
             await blur(page);

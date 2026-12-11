@@ -154,13 +154,15 @@ class HelpDemoCompetitionsSeeder extends Seeder
 
         $category = fn (string $name) => Category::where('branch_id', $football->id)->where('name', $name)->firstOrFail();
         $u17 = Team::create([
-            'branch_id' => $football->id, 'category_id' => $category(self::CATEGORY_U17)->id,
+            'branch_id' => $football->id,
             'name' => self::TEAM_NAME, 'default_game_format_id' => $five->id,
         ]);
         $u14 = Team::create([
-            'branch_id' => $football->id, 'category_id' => $category(self::CATEGORY_U14)->id,
+            'branch_id' => $football->id,
             'name' => self::TEAM_NAME, 'default_game_format_id' => $eight->id,
         ]);
+        $u17->categories()->attach($category(self::CATEGORY_U17)->id);
+        $u14->categories()->attach($category(self::CATEGORY_U14)->id);
 
         $this->shirts = ['عبد الرحمن' => 1, 'رياض' => 4, 'أنس' => 7, 'أمين' => 10, 'ياسين' => 8, 'زكرياء' => 11, 'أحمد' => 14];
         $roster = app(TeamRoster::class);

@@ -163,7 +163,7 @@ class OperationsReportsTest extends TestCase
     public function discipline_counts_cards_under_each_matchs_rules(): void
     {
         $team = $this->team();
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $game = $this->game($team, ['status' => GameStatus::Played, 'our_score' => 1, 'their_score' => 1, 'rules' => $this->rules()]);
         GamePlayer::create(['game_id' => $game->id, 'player_id' => $p->id, 'called_up' => true, 'played' => true]);
         foreach (['yellow', 'yellow', 'red', 'two_minutes'] as $minute => $card) {
@@ -182,7 +182,7 @@ class OperationsReportsTest extends TestCase
     public function suspensions_show_what_suspension_status_says(): void
     {
         $team = $this->team();
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $competition = $this->competition($team, 2026);
         $ban = Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'matches', 'matches_count' => 2, 'reason' => 'Letter']);
 
@@ -198,7 +198,7 @@ class OperationsReportsTest extends TestCase
     public function a_ban_that_has_not_started_reads_not_started_in_the_suspensions_report(): void
     {
         $team = $this->team();
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $competition = $this->competition($team, 2026);
         Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'matches', 'matches_count' => 1, 'starts_on' => now()->addDays(5)->toDateString()]);
 
@@ -211,7 +211,7 @@ class OperationsReportsTest extends TestCase
     public function appearances_join_call_ups_with_match_stats(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         foreach (['2026-09-01', '2026-09-08'] as $date) {
             $game = $this->game($team, ['date' => $date, 'status' => GameStatus::Played, 'our_score' => 0, 'their_score' => 0, 'rules' => $this->rules()]);
             GamePlayer::create(['game_id' => $game->id, 'player_id' => $a->id, 'called_up' => true, 'played' => true, 'role' => 'starter', 'minutes_played' => 90]);

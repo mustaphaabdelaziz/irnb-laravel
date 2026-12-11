@@ -20,7 +20,7 @@ final class MatchSheets
     /** @return array<string, mixed> */
     public function lineup(Game $game): array
     {
-        $game->loadMissing(['team.category', 'competition', 'opponent', 'venue', 'players.player']);
+        $game->loadMissing(['team.categories', 'competition', 'opponent', 'venue', 'players.player']);
         $formation = $game->formation_id ? Formation::find($game->formation_id) : null;
         $called = $game->players->where('called_up', true);
         $starters = $called->where('role', 'starter')->sortBy('slot');
@@ -52,7 +52,7 @@ final class MatchSheets
     /** @return array<string, mixed> */
     public function report(Game $game): array
     {
-        $game->loadMissing(['team.category', 'competition', 'opponent', 'venue', 'players.player']);
+        $game->loadMissing(['team.categories', 'competition', 'opponent', 'venue', 'players.player']);
         $events = $game->events()->with(['player', 'relatedPlayer'])->orderByRaw('minute is null')->orderBy('minute')->orderBy('id')->get();
         $name = fn (?object $player) => $player?->fullname;
         $called = $game->players->where('called_up', true);

@@ -59,7 +59,7 @@ class GamesTest extends TestCase
     {
         $team = $this->team();
         $session = TrainingSession::create([
-            'branch_id' => $team->branch_id, 'category_id' => $team->category_id, 'date' => '2027-02-06', 'start_time' => '10:00', 'end_time' => '11:30',
+            'branch_id' => $team->branch_id, 'category_id' => $this->categoryOf($team)->id, 'date' => '2027-02-06', 'start_time' => '10:00', 'end_time' => '11:30',
             'kind' => SessionKind::Extra, 'state' => SessionState::Planned,
         ]);
 
@@ -75,7 +75,7 @@ class GamesTest extends TestCase
     {
         $team = $this->team();
         $swimming = $this->sportBranch('Swimming');
-        $slot = ['category_id' => $team->category_id, 'date' => '2027-02-06', 'start_time' => '10:00', 'end_time' => '11:30', 'kind' => SessionKind::Extra, 'state' => SessionState::Planned];
+        $slot = ['category_id' => $this->categoryOf($team)->id, 'date' => '2027-02-06', 'start_time' => '10:00', 'end_time' => '11:30', 'kind' => SessionKind::Extra, 'state' => SessionState::Planned];
         $football = TrainingSession::create(['branch_id' => $team->branch_id] + $slot);
         $swim = TrainingSession::create(['branch_id' => $swimming->id] + $slot);
 
@@ -149,7 +149,7 @@ class GamesTest extends TestCase
         $team = $this->team();
         $this->game($team, ['date' => now()->addDays(3)->toDateString()]);
         $this->game($team, ['date' => now()->subDays(3)->toDateString(), 'status' => GameStatus::Played, 'our_score' => 1, 'their_score' => 0]);
-        $slot = ['category_id' => $team->category_id, 'date' => now()->addDay()->toDateString(), 'start_time' => '18:00', 'end_time' => '19:30', 'kind' => SessionKind::Extra, 'state' => SessionState::Planned];
+        $slot = ['category_id' => $this->categoryOf($team)->id, 'date' => now()->addDay()->toDateString(), 'start_time' => '18:00', 'end_time' => '19:30', 'kind' => SessionKind::Extra, 'state' => SessionState::Planned];
         TrainingSession::create(['branch_id' => $team->branch_id] + $slot);
         TrainingSession::create(['branch_id' => $this->sportBranch('Swimming')->id] + $slot); // another sport: not the team's training
         $admin = $this->admin();

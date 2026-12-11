@@ -45,7 +45,7 @@ class Category extends Model
 
     /** Everywhere a category can be stored. A row here means deleting it would lose something. */
     private const USED_IN = [
-        'branch_player', 'teams', 'training_sessions', 'training_session_category', 'training_schedules',
+        'branch_player', 'category_team', 'training_sessions', 'training_session_category', 'training_schedules',
         'finance_accounts', 'category_subscription', 'activity_category', 'attendances', 'players', 'users',
         'preseason_targets', 'deleted_session_slots', 'session_generation_marks', 'training_groups',
     ];

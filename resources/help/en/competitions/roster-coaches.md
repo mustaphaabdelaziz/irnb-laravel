@@ -28,8 +28,8 @@ Go back to “Teams”, and click the “الفريق أ” card that says “أ
 ::figure comp-create-team-list ring=team-card-1
 :::
 
-:::step Untick “Only the team's category”, then pick a player
-All the “أقل من 17 سنة” players are already on the roster, so the list is empty while “Only the team's category” is ticked. Untick “Only the team's category”. Click “Search a player…” under “Add a player”. Players from other categories appear. Choose: بوعلام هشام بن جمال بن مصطفى. He is added at the bottom of the table, and his category shows before saving. This is how a player from another category plays with this team. The “Only players of this sport” box stays ticked.
+:::step Untick “Only the team's categories”, then pick a player
+All the “أقل من 17 سنة” players are already on the roster, so the list is empty while “Only the team's categories” is ticked. Untick “Only the team's categories”. Click “Search a player…” under “Add a player”. Players from other categories appear. Choose: بوعلام هشام بن جمال بن مصطفى. He is added at the bottom of the table, and his category shows before saving. This is how a player from another category plays with this team. The “Only players of this sport” box stays ticked.
 ::figure comp-roster-coaches-add ring=team-only-category,team-pick,team-only-sport
 :::
 

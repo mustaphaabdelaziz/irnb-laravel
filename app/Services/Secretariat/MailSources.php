@@ -73,7 +73,7 @@ final class MailSources
 
         return match ($type) {
             MailEntry::SOURCE_ABSENCE_LETTER => $this->absenceLetter($request, Player::findOrFail($id)),
-            MailEntry::SOURCE_GAME => $this->game(Game::with(['team.category', 'opponent'])->findOrFail($id)),
+            MailEntry::SOURCE_GAME => $this->game(Game::with(['team.categories', 'opponent'])->findOrFail($id)),
             MailEntry::SOURCE_PURCHASE_ORDER => $this->purchaseOrder(PurchaseOrder::with('supplier:id,name,address')->findOrFail($id)),
         };
     }

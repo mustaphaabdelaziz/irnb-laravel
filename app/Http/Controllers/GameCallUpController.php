@@ -148,7 +148,7 @@ class GameCallUpController extends Controller
     /** The convocation sheet to post or share: match, meeting point and the called-up players. */
     public function convocation(Game $game, PdfService $pdf, MailRegister $mail): Response
     {
-        $game->load(['team.category', 'competition', 'opponent', 'venue']);
+        $game->load(['team.categories', 'competition', 'opponent', 'venue']);
         $locale = app()->getLocale();
 
         $members = TeamMembers::of($game->team);

@@ -28,8 +28,8 @@ Revenez à « Équipes », puis cliquez sur la carte « الفريق أ » où e
 ::figure comp-create-team-list ring=team-card-1
 :::
 
-:::step Décochez « Seulement la catégorie de l'équipe », puis choisissez un joueur
-Tous les joueurs « أقل من 17 سنة » sont déjà dans l'effectif : la liste reste vide tant que « Seulement la catégorie de l'équipe » est coché. Décochez « Seulement la catégorie de l'équipe ». Cliquez sur « Chercher un joueur… » sous « Ajouter un joueur ». Des joueurs d'autres catégories apparaissent. Choisissez : بوعلام هشام بن جمال بن مصطفى. Il est ajouté en bas du tableau, et sa catégorie s'affiche avant l'enregistrement. C'est ainsi qu'un joueur d'une autre catégorie joue avec cette équipe. La case « Seulement les joueurs de ce sport » reste cochée.
+:::step Décochez « Seulement les catégories de l'équipe », puis choisissez un joueur
+Tous les joueurs « أقل من 17 سنة » sont déjà dans l'effectif : la liste reste vide tant que « Seulement les catégories de l'équipe » est coché. Décochez « Seulement les catégories de l'équipe ». Cliquez sur « Chercher un joueur… » sous « Ajouter un joueur ». Des joueurs d'autres catégories apparaissent. Choisissez : بوعلام هشام بن جمال بن مصطفى. Il est ajouté en bas du tableau, et sa catégorie s'affiche avant l'enregistrement. C'est ainsi qu'un joueur d'une autre catégorie joue avec cette équipe. La case « Seulement les joueurs de ce sport » reste cochée.
 ::figure comp-roster-coaches-add ring=team-only-category,team-pick,team-only-sport
 :::
 

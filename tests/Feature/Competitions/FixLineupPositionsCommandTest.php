@@ -31,11 +31,11 @@ class FixLineupPositionsCommandTest extends TestCase
         $rows = [];
         foreach (range(0, 4) as $slot) {
             $rows[] = GamePlayer::create([
-                'game_id' => $game->id, 'player_id' => $this->player($team->category)->id,
+                'game_id' => $game->id, 'player_id' => $this->player($this->categoryOf($team))->id,
                 'called_up' => true, 'role' => 'starter', 'slot' => $slot,
             ]);
         }
-        $bench = GamePlayer::create(['game_id' => $game->id, 'player_id' => $this->player($team->category)->id, 'called_up' => true, 'role' => 'bench']);
+        $bench = GamePlayer::create(['game_id' => $game->id, 'player_id' => $this->player($this->categoryOf($team))->id, 'called_up' => true, 'role' => 'bench']);
 
         return [$game, $rows, $bench];
     }

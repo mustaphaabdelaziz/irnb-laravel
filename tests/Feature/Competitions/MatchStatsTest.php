@@ -35,7 +35,7 @@ class MatchStatsTest extends TestCase
     public function totals_count_appearances_starts_minutes_goals_assists_cards_ratings_and_motm(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $g1 = $this->playedGame($team, ['date' => '2026-10-01']);
         $g2 = $this->playedGame($team, ['date' => '2026-10-08']);
         $scheduled = $this->game($team, ['date' => '2026-10-20']);
@@ -71,7 +71,7 @@ class MatchStatsTest extends TestCase
     public function volleyball_sets_have_their_own_board_and_never_enter_minutes(): void
     {
         $team = $this->team();
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $g = $this->playedGame($team);
         $g->update(['rules' => ['sport' => 'volleyball'] + $g->rules]);
         GamePlayer::create(['game_id' => $g->id, 'player_id' => $p->id, 'called_up' => true, 'role' => 'starter', 'played' => true, 'sets_played' => 3]);
@@ -87,7 +87,7 @@ class MatchStatsTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $a = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
         $g = $this->playedGame($team, ['competition_id' => $competition->id]);
         GamePlayer::create(['game_id' => $g->id, 'player_id' => $a->id, 'called_up' => true, 'role' => 'starter', 'played' => true, 'minutes_played' => 90]);
         GameEvent::create(['game_id' => $g->id, 'type' => 'goal', 'subtype' => 'normal', 'player_id' => $a->id]);

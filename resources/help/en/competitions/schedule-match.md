@@ -38,7 +38,7 @@ In “Meeting time”, type 17:00. In “Meeting place”, type: “مقر ال�
 :::
 
 :::step Leave the cancel-training box as it is
-The “Cancel the team's training that day” box is ticked from the start. When you save, the app cancels the team's session planned that day. It shows in “Attendance” with the text “Cancelled: Match against نجم الساحل”. This only affects sessions of the team's category and sport. In our example we leave it ticked, because Wednesday is a training day. Untick it if you want to keep the session.
+The “Cancel the team's training that day” box is ticked from the start. When you save, the app cancels the team's session planned that day. It shows in “Attendance” with the text “Cancelled: Match against نجم الساحل”. This only affects sessions of the team's categories and sport. In our example we leave it ticked, because Wednesday is a training day. Untick it if you want to keep the session.
 ::figure comp-schedule-match-meeting ring=game-cancel-training
 :::
 

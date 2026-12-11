@@ -38,7 +38,10 @@ class RepeatedCategoryNamesTest extends TestCase
             'periods_count' => 1, 'period_minutes' => 1, 'period_label' => 'half', 'scoring' => 'goals', 'sanction_types' => [],
         ]);
 
-        return Team::create(['branch_id' => $category->branch_id, 'category_id' => $category->id, 'name' => 'First', 'default_game_format_id' => $format->id]);
+        $team = Team::create(['branch_id' => $category->branch_id, 'name' => 'First', 'default_game_format_id' => $format->id]);
+        $team->categories()->attach($category->id);
+
+        return $team;
     }
 
     #[Test]

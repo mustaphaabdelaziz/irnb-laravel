@@ -20,7 +20,7 @@ class ManualSuspensionsTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
         $this->inSquad($competition, $p);
         $admin = $this->admin();
@@ -45,8 +45,8 @@ class ManualSuspensionsTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
-        $outsider = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
+        $outsider = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
         $this->inSquad($competition, $p);
         $admin = $this->admin();
@@ -70,7 +70,7 @@ class ManualSuspensionsTest extends TestCase
         $team = $this->team();
         $competition = $this->competition($team, 2026);
         $other = $this->competition($this->team(), 2026, ['name' => 'Other league']);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
         $admin = $this->admin();
         $mine = Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'matches', 'matches_count' => 1, 'starts_on' => '2026-10-01']);
@@ -91,7 +91,7 @@ class ManualSuspensionsTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
 
         $this->actingAs($this->coach())->post(route('competitions.suspensions.store', $competition), ['player_id' => $p->id, 'scope' => 'competition', 'kind' => 'matches', 'matches_count' => 1])
@@ -113,7 +113,7 @@ class ManualSuspensionsTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        [$inSquad, $hidden, $rosterOnly] = [$this->player($team->category), $this->player($team->category), $this->player($team->category)];
+        [$inSquad, $hidden, $rosterOnly] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$inSquad, $hidden, $rosterOnly]);
         $this->inSquad($competition, $inSquad);
         $this->inSquad($competition, $hidden, true);

@@ -20,7 +20,7 @@ class PlayerMatchesSectionTest extends TestCase
     public function it_returns_season_totals_games_and_active_suspensions(): void
     {
         $team = $this->team();
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $g = $this->game($team, ['status' => GameStatus::Played, 'our_score' => 2, 'their_score' => 1]);
         GamePlayer::create(['game_id' => $g->id, 'player_id' => $p->id, 'called_up' => true, 'role' => 'starter', 'played' => true, 'minutes_played' => 75]);
         $ban = Suspension::create(['player_id' => $p->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'dates', 'starts_on' => now()->subDay()->toDateString(), 'ends_on' => now()->addDay()->toDateString(), 'reason' => 'Club']);

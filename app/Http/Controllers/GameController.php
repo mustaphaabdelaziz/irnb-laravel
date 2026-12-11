@@ -75,7 +75,7 @@ class GameController extends Controller
             'view' => $view,
             'month' => $month,
             'filters' => Arr::only($filters, ['team_id', 'competition_id', 'status']),
-            'teams' => Team::query()->where('archived', false)->orderBy('name')->get()
+            'teams' => Team::query()->with('categories')->where('archived', false)->orderBy('name')->get()
                 ->map(fn (Team $t) => ['value' => $t->id, 'label' => $t->labelWith($labels)]),
             'competitions' => Competition::query()->where('archived', false)->orderByDesc('season_start_year')->orderBy('name')
                 ->get(['id', 'team_id', 'name', 'season_start_year']),
@@ -115,7 +115,7 @@ class GameController extends Controller
 
     public function show(Request $request, Game $game, CallUpCandidates $candidates, PlayerFlags $flags, MatchPage $page): Response
     {
-        $game->load(['team.category', 'competition', 'opponent', 'venue', 'format', 'players']);
+        $game->load(['team.categories', 'competition', 'opponent', 'venue', 'format', 'players']);
         $injured = $flags->injured(); // shared by the call-up list and the line-up
 
         return Inertia::render('Games/Show', [
@@ -123,7 +123,7 @@ class GameController extends Controller
                 ...$game->only(['id', 'date', 'kickoff_time', 'meeting_time', 'meeting_place', 'round_label', 'our_score', 'their_score', 'notes', 'opponent_id', 'venue_id', 'season_start_year']),
                 'side' => $game->side->value,
                 'status' => $game->status->value,
-                'team' => ['id' => $game->team->id, 'name' => $game->team->name, 'category' => $game->team->category?->localized_name],
+                'team' => ['id' => $game->team->id, 'name' => $game->team->name, 'category' => $game->team->categoryNames()],
                 'competition' => $game->competition ? ['id' => $game->competition->id, 'name' => $game->competition->name] : null,
                 'opponent' => ['id' => $game->opponent->id, 'name' => $game->opponent->name, 'logo_url' => $game->opponent->logo_url],
                 'venue' => $game->venue ? ['name' => $game->venue->name, 'address' => $game->venue->address] : null,
@@ -248,17 +248,19 @@ class GameController extends Controller
         ];
     }
 
-    /** The filtered team's training sessions (its branch and category) in $month, so the calendar shows matches next to training. */
+    /** The filtered team's training sessions (its branch, every team category) in $month, so the calendar shows matches next to training. */
     private function sessions(?int $teamId, string $month, SessionGenerator $generator): array
     {
-        $team = $teamId ? Team::find($teamId) : null;
+        $team = $teamId ? Team::with('categories')->find($teamId) : null;
         if ($team === null) {
             return [];
         }
         [$year, $monthNumber] = array_map('intval', explode('-', $month));
-        $generator->forMonth($team->category_id, $year, $monthNumber);
+        foreach ($team->categoryIds() as $categoryId) {
+            $generator->forMonth($categoryId, $year, $monthNumber);
+        }
 
-        return TrainingSession::query()->where('category_id', $team->category_id)->where('date', 'like', $month.'-%')
+        return TrainingSession::query()->whereIn('category_id', $team->categoryIds())->where('date', 'like', $month.'-%')
             ->when($team->branch_id !== null, fn ($q) => $q->where('branch_id', $team->branch_id))
             ->orderBy('date')->orderBy('start_time')->get(['id', 'date', 'start_time', 'end_time', 'state'])
             ->map(fn (TrainingSession $s) => [

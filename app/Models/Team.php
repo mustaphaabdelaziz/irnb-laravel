@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A club team: a sport (branch), an age category and a name ("Cadets A").
+ * A club team: a sport (branch), one or more age categories (Minimes play with
+ * Cadets) and a name ("Équipe A"). The categories are equal: none is the main one.
  * Permanent; its roster and coaches are kept per season. A player of another
  * category may be on the roster (playing up).
  */
@@ -18,7 +19,10 @@ class Team extends Model
 {
     use SerializesClubDates;
 
-    protected $fillable = ['branch_id', 'category_id', 'name', 'default_game_format_id', 'archived'];
+    /** Joins the categories in labels: «Cadets + Minimes». */
+    public const CATEGORY_GLUE = ' + ';
+
+    protected $fillable = ['branch_id', 'name', 'default_game_format_id', 'archived'];
 
     protected function casts(): array
     {
@@ -30,9 +34,22 @@ class Team extends Model
         return $this->belongsTo(Branch::class);
     }
 
-    public function category(): BelongsTo
+    /** In name order, as they are shown. */
+    public function categories(): BelongsToMany
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsToMany(Category::class)->orderBy('categories.name')->orderBy('categories.id');
+    }
+
+    /** @return list<int> */
+    public function categoryIds(): array
+    {
+        return array_map('intval', $this->categories->modelKeys());
+    }
+
+    /** «Cadets + Minimes»: the categories' localized names. */
+    public function categoryNames(): string
+    {
+        return $this->categories->map(fn (Category $c) => $c->localized_name)->implode(self::CATEGORY_GLUE);
     }
 
     public function defaultFormat(): BelongsTo
@@ -73,11 +90,11 @@ class Team extends Model
         return $this->hasMany(Game::class);
     }
 
-    /** "Team · Category", with the sport added when another sport repeats the category's name. */
+    /** "Team · Cadets + Minimes", the sport added to a category whose name another sport repeats. Eager-load categories for lists. */
     public function labelWith(CategoryLabels $labels): string
     {
-        $category = $labels->of($this->category_id);
+        $categories = $this->categories->map(fn (Category $c) => $labels->of($c->id))->filter()->implode(self::CATEGORY_GLUE);
 
-        return $category === null ? $this->name : $this->name.' · '.$category;
+        return $categories === '' ? $this->name : $this->name.' · '.$categories;
     }
 }

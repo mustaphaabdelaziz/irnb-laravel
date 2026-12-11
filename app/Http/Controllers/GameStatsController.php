@@ -32,7 +32,7 @@ class GameStatsController extends Controller
             'leaders' => MatchStats::leaderboards($rows),
             'season' => $f['season'],
             'seasons' => Season::options(),
-            'teams' => Team::query()->orderBy('name')->get()
+            'teams' => Team::query()->with('categories')->orderBy('name')->get()
                 ->map(fn (Team $t) => ['value' => $t->id, 'label' => $t->labelWith($labels)]),
             'competitions' => Competition::query()->where('season_start_year', $f['season'])->orderBy('name')->get(['id', 'name', 'team_id']),
             'filters' => ['team_id' => $f['team_id'], 'competition_id' => $f['competition_id']],

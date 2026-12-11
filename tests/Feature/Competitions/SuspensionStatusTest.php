@@ -24,7 +24,7 @@ class SuspensionStatusTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $trigger = $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-01', 'status' => GameStatus::Played]);
         $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-08', 'status' => GameStatus::Played]);
         $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-12', 'status' => GameStatus::Postponed]);
@@ -46,7 +46,7 @@ class SuspensionStatusTest extends TestCase
         $team = $this->team();
         $league = $this->competition($team, 2026);
         $cup = $this->competition($team, 2026, ['name' => 'Cup', 'type' => 'cup']);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
         Suspension::create(['player_id' => $p->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'matches', 'matches_count' => 1, 'starts_on' => '2026-10-01']);
         $this->game($team, ['competition_id' => $cup->id, 'date' => '2026-10-05', 'status' => GameStatus::Played]);
@@ -67,7 +67,7 @@ class SuspensionStatusTest extends TestCase
         $team = $this->team();
         $league = $this->competition($team, 2026);
         $cup = $this->competition($team, 2027, ['name' => 'Cup 2027', 'type' => 'cup']);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $last = $this->game($team, ['competition_id' => $league->id, 'date' => '2027-05-20', 'status' => GameStatus::Played]);
         $ban = Suspension::create(['player_id' => $p->id, 'competition_id' => $league->id, 'team_id' => $team->id, 'source' => 'auto', 'kind' => 'matches', 'matches_count' => 1, 'cause' => 'red', 'game_id' => $last->id, 'starts_on' => '2027-05-20']);
         $this->game($team, ['season_start_year' => 2027, 'date' => '2027-09-15', 'status' => GameStatus::Played]); // friendly: never counts
@@ -85,7 +85,7 @@ class SuspensionStatusTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $trigger = $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-01', 'status' => GameStatus::Played]);
         $red = Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'auto', 'kind' => 'matches', 'matches_count' => 1, 'cause' => 'red', 'game_id' => $trigger->id, 'starts_on' => '2026-10-01']);
         $yellows = Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'auto', 'kind' => 'matches', 'matches_count' => 1, 'cause' => 'yellows', 'game_id' => $trigger->id, 'starts_on' => '2026-10-01']);
@@ -108,7 +108,7 @@ class SuspensionStatusTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $sameDay = $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-08', 'status' => GameStatus::Played]);
         $next = $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-15', 'status' => GameStatus::Played]);
         $after = $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-22']);
@@ -131,7 +131,7 @@ class SuspensionStatusTest extends TestCase
         $count = function (int $players) use ($team, $competition, $game, &$shirt): int {
             $ids = [];
             for ($i = 0; $i < $players; $i++) {
-                $p = $this->player($team->category);
+                $p = $this->player($this->categoryOf($team));
                 $team->players()->attach($p->id, ['season_start_year' => 2026, 'shirt_number' => ++$shirt]);
                 $trigger = $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-0'.($i + 1), 'status' => GameStatus::Played]);
                 Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'auto', 'kind' => 'matches', 'matches_count' => 2, 'cause' => 'red', 'game_id' => $trigger->id, 'starts_on' => $trigger->date]);
@@ -156,7 +156,7 @@ class SuspensionStatusTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'matches', 'matches_count' => 2, 'starts_on' => now()->addDays(10)->toDateString(), 'reason' => 'Later']);
 
         $this->actingAs($this->admin())->getJson(route('games.players.show', ['player' => $p]))
@@ -168,7 +168,7 @@ class SuspensionStatusTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
         $make = fn (string $from, string $to) => Suspension::create([
             'player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual',
@@ -206,7 +206,7 @@ class SuspensionStatusTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $base = ['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual'];
         Suspension::create($base + ['kind' => 'matches', 'matches_count' => 1, 'starts_on' => now()->addDays(5)->toDateString()]);
         Suspension::create($base + ['kind' => 'dates', 'starts_on' => now()->addDays(5)->toDateString(), 'ends_on' => now()->addDays(9)->toDateString()]);
@@ -229,7 +229,7 @@ class SuspensionStatusTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $ban = Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual',
             'kind' => 'matches', 'matches_count' => 1, 'starts_on' => now()->addDays(5)->toDateString()]);
         $before = $this->game($team, ['competition_id' => $competition->id, 'date' => now()->addDays(2)->toDateString()]);

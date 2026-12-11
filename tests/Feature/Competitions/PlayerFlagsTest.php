@@ -31,9 +31,9 @@ class PlayerFlagsTest extends TestCase
     {
         $team = $this->team();
         DocumentType::create(['code' => 'medical', 'name' => 'Medical', 'validity' => 'none', 'is_required' => false, 'required_for_matches' => true, 'is_active' => true]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->charge($p, 1500);
-        $ok = $this->player($team->category, ['licence_number' => 'L-1']);
+        $ok = $this->player($this->categoryOf($team), ['licence_number' => 'L-1']);
         Suspension::create(['player_id' => $p->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'dates', 'starts_on' => now()->subDay()->toDateString(), 'ends_on' => now()->addDays(5)->toDateString(), 'reason' => 'Discipline']);
 
         $flags = app(PlayerFlags::class)->for([$p->id, $ok->id], $this->admin());
@@ -54,7 +54,7 @@ class PlayerFlagsTest extends TestCase
     public function the_debt_amount_is_hidden_without_finance_view_and_the_call_up_carries_flags(): void
     {
         $team = $this->team();
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->charge($p, 900);
         $this->onRoster($team, 2026, [$p]);
         $game = $this->game($team);

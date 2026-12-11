@@ -18,9 +18,11 @@ const props = defineProps({
 });
 
 const creating = ref(false);
-const form = useForm({ branch_id: '', category_id: '', name: '', default_game_format_id: '' });
+const form = useForm({ branch_id: '', category_ids: [], name: '', default_game_format_id: '' });
 const formatsOfBranch = computed(() => props.formats.filter((f) => f.branch_id === Number(form.branch_id)));
 const categoriesOfBranch = computed(() => (form.branch_id ? categoriesForBranch(props.categories, Number(form.branch_id)) : []));
+// The list's own error, or the first one about a single id (category_ids.0).
+const categoryError = computed(() => form.errors.category_ids || Object.entries(form.errors).find(([k]) => k.startsWith('category_ids.'))?.[1] || '');
 
 function reload(params) {
     router.get(route('teams.index'), { season: props.season, archived: props.showArchived ? 1 : 0, ...params }, { preserveState: true });
@@ -50,17 +52,11 @@ function create() {
         </template>
 
         <div class="mx-auto max-w-6xl space-y-6">
-            <form v-if="creating" @submit.prevent="create" class="grid gap-3 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 sm:grid-cols-5">
+            <form v-if="creating" @submit.prevent="create" class="grid gap-3 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 sm:grid-cols-3">
                 <label class="text-sm">{{ t('comp.sport') }}
-                    <select v-model="form.branch_id" data-help="team-branch" class="mt-1 w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800" required @change="form.default_game_format_id = ''; form.category_id = ''">
+                    <select v-model="form.branch_id" data-help="team-branch" class="mt-1 w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800" required @change="form.default_game_format_id = ''; form.category_ids = []">
                         <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.localized_name || b.name }}</option>
                     </select>
-                </label>
-                <label class="text-sm">{{ t('category') }}
-                    <select v-model="form.category_id" data-help="team-category" class="mt-1 w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800" required>
-                        <option v-for="c in categoriesOfBranch" :key="c.id" :value="c.id">{{ c.localized_name || c.name }}</option>
-                    </select>
-                    <InputError :message="form.errors.category_id" class="mt-1" />
                 </label>
                 <label class="text-sm">{{ t('name') }}
                     <TextInput v-model="form.name" data-help="team-name" class="mt-1 w-full" :placeholder="t('comp.team_name_hint')" required />
@@ -73,6 +69,16 @@ function create() {
                     <InputError :message="form.errors.default_game_format_id ? t(form.errors.default_game_format_id) : ''" class="mt-1" />
                     <p v-if="form.branch_id && !formatsOfBranch.length" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ t('comp.no_format_for_sport') }}</p>
                 </label>
+                <fieldset v-if="form.branch_id" class="text-sm sm:col-span-3" data-help="team-category">
+                    <legend>{{ t('categories') }}</legend>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('comp.team_categories_hint') }}</p>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                        <label v-for="c in categoriesOfBranch" :key="c.id" class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                            <input v-model="form.category_ids" type="checkbox" :value="c.id" class="rounded border-slate-300 text-primary-600 dark:border-slate-700 dark:bg-slate-900" /> {{ c.localized_name || c.name }}
+                        </label>
+                    </div>
+                    <InputError :message="categoryError" class="mt-1" />
+                </fieldset>
                 <div class="flex items-end gap-2">
                     <PrimaryButton :disabled="form.processing" data-help="team-add">{{ t('add') }}</PrimaryButton>
                     <SecondaryButton type="button" @click="creating = false">{{ t('cancel') }}</SecondaryButton>

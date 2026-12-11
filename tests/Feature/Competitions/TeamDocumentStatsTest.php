@@ -24,8 +24,8 @@ class TeamDocumentStatsTest extends TestCase
         $team = $this->team();
         $season = Season::current()->startYear;
         [$a, $b, $notOnRoster, $lastSeason] = [
-            $this->player($team->category), $this->player($team->category),
-            $this->player($team->category), $this->player($team->category),
+            $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)),
+            $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)),
         ];
         $this->onRoster($team, $season, [$a, $b]);
         $this->onRoster($team, $season - 1, [$lastSeason]);
@@ -52,9 +52,9 @@ class TeamDocumentStatsTest extends TestCase
     {
         $team = $this->team();
         $season = Season::current()->startYear;
-        $active = $this->player($team->category);
-        $archived = $this->player($team->category, ['archived' => true]);
-        $left = $this->player($team->category, ['status_id' => Player::leftStatusId()]);
+        $active = $this->player($this->categoryOf($team));
+        $archived = $this->player($this->categoryOf($team), ['archived' => true]);
+        $left = $this->player($this->categoryOf($team), ['status_id' => Player::leftStatusId()]);
         $this->onRoster($team, $season, [$active, $archived, $left]);
 
         // The roster is what the team played the season with, whatever the

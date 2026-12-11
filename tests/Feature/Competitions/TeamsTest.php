@@ -25,7 +25,7 @@ class TeamsTest extends TestCase
         $football = $this->sportBranch();
         $handballFormat = $this->format($this->sportBranch('Handball'));
         $category = Category::firstOrCreate(['name' => 'U17']);
-        $payload = ['branch_id' => $football->id, 'category_id' => $category->id, 'name' => 'U17 A'];
+        $payload = ['branch_id' => $football->id, 'category_ids' => [$category->id], 'name' => 'U17 A'];
 
         $this->actingAs($admin)->post(route('teams.store'), $payload + ['default_game_format_id' => $handballFormat->id])
             ->assertSessionHasErrors('default_game_format_id');
@@ -50,8 +50,8 @@ class TeamsTest extends TestCase
     {
         $team = $this->team();
         $season = Season::current()->startYear;
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
-        $this->player($team->category, ['archived' => true]);
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
+        $this->player($this->categoryOf($team), ['archived' => true]);
         $this->onRoster($team, $season, [$a]);
 
         $this->actingAs($this->admin())->get(route('teams.show', $team))->assertOk()
@@ -66,7 +66,7 @@ class TeamsTest extends TestCase
     public function the_roster_is_saved_and_shirt_numbers_can_be_swapped(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $admin = $this->admin();
         $save = fn (array $rows) => $this->actingAs($admin)->put(route('teams.roster.update', $team), ['season' => 2026, 'players' => $rows]);
 
@@ -86,7 +86,7 @@ class TeamsTest extends TestCase
     public function players_removed_from_the_roster_leave_that_seasons_squads_unless_they_played(): void
     {
         $team = $this->team();
-        [$a, $b, $c] = [$this->player($team->category), $this->player($team->category), $this->player($team->category)];
+        [$a, $b, $c] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $b, $c]);
         $this->onRoster($team, 2025, [$b]);
         $league = $this->competition($team, 2026);
@@ -113,7 +113,7 @@ class TeamsTest extends TestCase
     public function last_seasons_roster_is_copied_without_archived_players(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2025, [$a, $b]);
         $b->update(['archived' => true]);
         $admin = $this->admin();
@@ -131,7 +131,7 @@ class TeamsTest extends TestCase
     public function only_the_assigned_coach_edits_a_teams_roster_and_coaches(): void
     {
         $team = $this->team();
-        $player = $this->player($team->category);
+        $player = $this->player($this->categoryOf($team));
         $coach = $this->coach();
         $rows = ['season' => 2026, 'players' => [['player_id' => $player->id, 'shirt_number' => 9]]];
 
@@ -162,7 +162,7 @@ class TeamsTest extends TestCase
         $name = $team->name;
 
         $this->actingAs($coach)->put(route('teams.update', $team), [
-            'branch_id' => $team->branch_id, 'category_id' => $team->category_id,
+            'branch_id' => $team->branch_id, 'category_ids' => [$this->categoryOf($team)->id],
             'name' => 'Renamed', 'default_game_format_id' => $team->default_game_format_id,
         ])->assertForbidden();
         $this->assertSame($name, $team->fresh()->name);
@@ -204,9 +204,9 @@ class TeamsTest extends TestCase
         $team = $this->team();
         $admin = $this->admin();
 
-        $this->actingAs($admin)->delete(route('categories.destroy', $team->category_id))->assertSessionHas('error', 'flash.category_has_teams');
+        $this->actingAs($admin)->delete(route('categories.destroy', $this->categoryOf($team)->id))->assertSessionHas('error', 'flash.category_has_teams');
         $this->actingAs($admin)->delete(route('branches.destroy', $team->branch_id))->assertSessionHas('error', 'flash.branch_has_teams');
-        $this->assertModelExists($team->category);
+        $this->assertModelExists($this->categoryOf($team));
     }
 
     #[Test]
@@ -265,7 +265,7 @@ class TeamsTest extends TestCase
     public function two_players_with_one_shirt_get_the_shirt_message_not_the_generic_one(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $response = $this->actingAs($this->admin())->put(route('teams.roster.update', $team), [
             'season' => 2026, 'players' => [['player_id' => $a->id, 'shirt_number' => 7], ['player_id' => $b->id, 'shirt_number' => 7]],
         ]);

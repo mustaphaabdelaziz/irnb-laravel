@@ -38,7 +38,7 @@ class CompetitionController extends Controller
         $season = $request->integer('season') ?: Season::current()->startYear;
 
         $competitions = Competition::query()
-            ->with(['team', 'games:id,competition_id,date,status,our_score,their_score'])
+            ->with(['team.categories', 'games:id,competition_id,date,status,our_score,their_score'])
             ->where('season_start_year', $season)
             ->when($filters['team_id'] ?? null, fn ($q, $id) => $q->where('team_id', $id))
             ->when(! $request->boolean('archived'), fn ($q) => $q->where('archived', false))
@@ -56,7 +56,7 @@ class CompetitionController extends Controller
                 'games_count' => $c->games->count(),
                 'record' => CompetitionRecord::fromGames($c->games),
             ]),
-            'teams' => Team::query()->where('archived', false)->orderBy('name')->get()
+            'teams' => Team::query()->with('categories')->where('archived', false)->orderBy('name')->get()
                 ->map(fn (Team $t) => ['value' => $t->id, 'label' => $t->labelWith($labels), 'branch_id' => $t->branch_id]),
             'formats' => GameFormat::query()->where('active', true)->whereNotNull('branch_id')->orderBy('name')
                 ->get(['id', 'branch_id', 'name', 'name_ar', 'name_fr', 'name_en']),
@@ -100,7 +100,7 @@ class CompetitionController extends Controller
 
     public function show(Request $request, Competition $competition, PlayerFlags $flags, SuspensionStatus $status, MatchStats $stats): Response
     {
-        $competition->load(['team.branch', 'team.category', 'team.defaultFormat', 'format']);
+        $competition->load(['team.branch', 'team.categories', 'team.defaultFormat', 'format']);
         $team = $competition->team;
         $season = $competition->season_start_year;
         $squad = DB::table('competition_players')->where('competition_id', $competition->id)->pluck('hidden', 'player_id');
@@ -122,7 +122,7 @@ class CompetitionController extends Controller
             'competition' => [
                 ...$competition->only(['id', 'name', 'season_start_year', 'game_format_id', 'red_ban_matches', 'yellow_threshold', 'yellow_ban_matches', 'archived', 'notes']),
                 'type' => $competition->type->value,
-                'team' => ['id' => $team->id, 'name' => $team->name, 'category' => $team->category?->localized_name],
+                'team' => ['id' => $team->id, 'name' => $team->name, 'category' => $team->categoryNames()],
                 'season_label' => Season::forStartYear($season)->label(),
                 'format' => ($competition->format ?? $team->defaultFormat)?->localized_name,
             ],

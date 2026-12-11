@@ -1,13 +1,13 @@
 ---
 title: Comment créer une équipe
-summary: Créez une équipe pour une catégorie d'un sport collectif, et choisissez son format de jeu par défaut.
+summary: Créez une équipe pour une ou plusieurs catégories d'un sport collectif, et choisissez son format de jeu par défaut.
 module: teams
 pages: [teams.index, teams.show]
 keywords: [équipe, équipes, nouvelle équipe, créer une équipe, catégorie de l'équipe, format de jeu, format par défaut, archiver une équipe, supprimer une équipe, saison, onglets de l'équipe]
 related: [competitions/roster-coaches, competitions/opponents-venues]
 ---
 
-Une équipe regroupe les joueurs d'une seule catégorie dans un sport collectif. Elle est créée une fois et reste pour toutes les saisons. Ses joueurs et ses entraîneurs, eux, changent d'une saison à l'autre.
+Une équipe regroupe les joueurs d'une ou plusieurs catégories dans un sport collectif, par ex. Minimes avec Cadets. Elle est créée une fois et reste pour toutes les saisons. Ses joueurs et ses entraîneurs, eux, changent d'une saison à l'autre.
 
 :::example
 Nous créons l'équipe « الفريق أ » (équipe A) pour la catégorie « أقل من 12 سنة » (moins de 12 ans) en « Football », au format « Football à 5 ».
@@ -23,8 +23,8 @@ En haut de la page, cliquez sur « Nouvelle équipe ». Un formulaire apparaît.
 ::figure comp-create-team-list ring=team-new zoom=team-new
 :::
 
-:::step Choisissez « Sport » et « Catégorie », puis tapez le « Nom »
-Dans « Sport », choisissez : Football. Dans « Catégorie », choisissez : أقل من 12 سنة. Seules les catégories du sport choisi s'affichent. Dans « Nom », tapez : الفريق أ. Le même nom peut servir dans deux catégories, mais pas deux fois dans la même catégorie.
+:::step Choisissez « Sport » et « Catégories », puis tapez le « Nom »
+Dans « Sport », choisissez : Football. Dans « Catégories », cochez : أقل من 12 سنة. Seules les catégories du sport choisi s'affichent. Pour une équipe de deux catégories, cochez les deux : elles s'affichent avec le nom de l'équipe, « الفريق أ · Cadets + Minimes ». Dans « Nom », tapez : الفريق أ. Le même nom peut servir pour deux équipes qui n'ont aucune catégorie en commun.
 ::figure comp-create-team-form ring=team-branch,team-category,team-name
 :::
 
@@ -39,7 +39,7 @@ Le message « Équipe créée. » s'affiche, et la page de l'équipe s'ouvre.
 :::
 
 :::step Découvrez les onglets de l'équipe
-La page de l'équipe a six onglets : « Effectif », « Entraîneurs », « Compétitions », « Matchs », « Statistiques » et « Équipe ». « Statistiques » s'affiche pour qui a le droit « Voir » dans « Matchs ». L'onglet « Équipe » contient le nom, la catégorie, le format de jeu et l'archivage. L'image montre la page d'une équipe existante.
+La page de l'équipe a six onglets : « Effectif », « Entraîneurs », « Compétitions », « Matchs », « Statistiques » et « Équipe ». « Statistiques » s'affiche pour qui a le droit « Voir » dans « Matchs ». L'onglet « Équipe » contient le nom, les catégories, le format de jeu et l'archivage. Le jour d'un match, les séances prévues de toutes les catégories de l'équipe sont annulées. L'image montre la page d'une équipe existante.
 ::figure comp-create-team-page ring=team-tab-roster,team-tab-coaches,team-tab-competitions,team-tab-games,team-tab-stats,team-tab-settings
 :::
 

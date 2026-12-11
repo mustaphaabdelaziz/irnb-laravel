@@ -44,7 +44,7 @@ const onlyCategory = ref(true);
 const onlySport = ref(true);
 const pickable = computed(() => props.candidates
     .filter((c) => !rows.value.some((r) => r.player_id === c.id))
-    .filter((c) => !onlyCategory.value || c.category_id === props.team.category_id)
+    .filter((c) => !onlyCategory.value || props.team.category_ids.includes(c.category_id))
     .filter((c) => !onlySport.value || c.in_sport)
     .map((c) => ({ value: c.id, label: c.name })));
 
@@ -74,9 +74,11 @@ function saveCoaches() {
 }
 
 const teamForm = useForm({
-    name: props.team.name, category_id: props.team.category_id,
+    name: props.team.name, category_ids: [...props.team.category_ids],
     default_game_format_id: props.team.default_game_format_id, archived: props.team.archived,
 });
+// The list's own error, or the first one about a single id (category_ids.0).
+const teamCategoryError = computed(() => teamForm.errors.category_ids || Object.entries(teamForm.errors).find(([k]) => k.startsWith('category_ids.'))?.[1] || '');
 function saveTeam() {
     teamForm.put(route('teams.update', props.team.id), { preserveScroll: true });
 }
@@ -234,15 +236,10 @@ const tabs = computed(() => ['roster', 'coaches', 'competitions', 'games', ...(c
             </section>
             <!-- Settings -->
             <section v-if="tab === 'settings'" class="space-y-3 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <div class="grid gap-3 sm:grid-cols-3">
+                <div class="grid gap-3 sm:grid-cols-2">
                     <label class="text-sm">{{ t('name') }}
                         <TextInput v-model="teamForm.name" :disabled="!canEditTeam" class="mt-1 w-full" />
                         <InputError :message="teamForm.errors.name ? t(teamForm.errors.name) : ''" />
-                    </label>
-                    <label class="text-sm">{{ t('category') }}
-                        <select v-model="teamForm.category_id" :disabled="!canEditTeam" class="mt-1 w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
-                            <option v-for="c in categories.filter((x) => x.is_active !== false || x.id === team.category_id)" :key="c.id" :value="c.id">{{ c.localized_name || c.name }}</option>
-                        </select>
                     </label>
                     <label class="text-sm">{{ t('comp.game_format') }}
                         <select v-model="teamForm.default_game_format_id" :disabled="!canEditTeam" class="mt-1 w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
@@ -250,6 +247,16 @@ const tabs = computed(() => ['roster', 'coaches', 'competitions', 'games', ...(c
                         </select>
                     </label>
                 </div>
+                <fieldset class="text-sm" data-help="team-settings-categories">
+                    <legend>{{ t('categories') }}</legend>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('comp.team_categories_hint') }}</p>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                        <label v-for="c in categories.filter((x) => x.is_active !== false || team.category_ids.includes(x.id))" :key="c.id" class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                            <input v-model="teamForm.category_ids" :disabled="!canEditTeam" type="checkbox" :value="c.id" class="rounded border-slate-300 text-primary-600 dark:border-slate-700 dark:bg-slate-900" /> {{ c.localized_name || c.name }}
+                        </label>
+                    </div>
+                    <InputError :message="teamCategoryError" class="mt-1" />
+                </fieldset>
                 <label class="flex items-center gap-2 text-sm"><input v-model="teamForm.archived" :disabled="!canEditTeam" type="checkbox" class="rounded" /> {{ t('archived') }}</label>
                 <div class="flex justify-between">
                     <PrimaryButton v-if="canEditTeam" :disabled="teamForm.processing" @click="saveTeam">{{ t('save') }}</PrimaryButton>

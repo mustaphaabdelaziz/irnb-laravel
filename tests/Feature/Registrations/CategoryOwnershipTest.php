@@ -118,9 +118,9 @@ class CategoryOwnershipTest extends TestCase
     {
         $format = $this->format($this->swim);
 
-        $this->post(route('teams.store'), ['branch_id' => $this->swim->id, 'category_id' => $this->senior->id, 'name' => 'A', 'default_game_format_id' => $format->id])
-            ->assertSessionHasErrors('category_id');
-        $this->post(route('teams.store'), ['branch_id' => $this->swim->id, 'category_id' => $this->u15->id, 'name' => 'A', 'default_game_format_id' => $format->id])
+        $this->post(route('teams.store'), ['branch_id' => $this->swim->id, 'category_ids' => [$this->u15->id, $this->senior->id], 'name' => 'A', 'default_game_format_id' => $format->id])
+            ->assertSessionHasErrors('category_ids');
+        $this->post(route('teams.store'), ['branch_id' => $this->swim->id, 'category_ids' => [$this->u15->id], 'name' => 'A', 'default_game_format_id' => $format->id])
             ->assertSessionHasNoErrors();
     }
 

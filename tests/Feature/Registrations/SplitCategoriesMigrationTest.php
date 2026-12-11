@@ -10,6 +10,7 @@ use App\Models\Player;
 use App\Models\Subscription;
 use App\Services\Player\RegistrationService;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +23,18 @@ class SplitCategoriesMigrationTest extends TestCase
     use CompetitionFixtures, RefreshDatabase;
 
     private int $memberCount = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // This migration ran while a team held one category: put teams.category_id back as it then stood.
+        (require database_path('migrations/2026_12_11_100000_create_category_team_table.php'))->down();
+        // Code of today (category checks, verify:registrations) reads the link table: keep it, empty.
+        Schema::create('category_team', function (Blueprint $table) {
+            $table->foreignId('team_id');
+            $table->foreignId('category_id');
+        });
+    }
 
     private function migration(): object
     {
@@ -421,7 +434,7 @@ class SplitCategoriesMigrationTest extends TestCase
             ]);
             DB::table('deleted_session_slots')->insert(['branch_id' => $branch->id, 'category_id' => $category->id, 'date' => '2026-03-02', 'start_time' => '18:00']);
             DB::table('preseason_targets')->insert(['branch_id' => $branch->id, 'category_id' => $category->id, 'season_start_year' => 2026, 'target_count' => 10]);
-            $this->team($category, ['branch_id' => $branch->id]);
+            DB::table('teams')->insert(['branch_id' => $branch->id, 'category_id' => $category->id, 'name' => 'Team '.$key, 'default_game_format_id' => $this->format($branch)->id]);
             DB::table('finance_accounts')->insert(['branch_id' => $branch->id, 'category_id' => $category->id, 'name' => 'Caisse '.$key, 'type' => 'cash', 'currency' => 'DZD', 'is_active' => true]);
             $activity = DB::table('activities')->insertGetId(['title' => $key, 'activity_type_id' => $type, 'starts_on' => '2026-03-01', 'branch_id' => $branch->id]);
             DB::table('activity_category')->insert(['activity_id' => $activity, 'category_id' => $category->id]);

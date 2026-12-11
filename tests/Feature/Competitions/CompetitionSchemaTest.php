@@ -20,8 +20,8 @@ class CompetitionSchemaTest extends TestCase
     public function a_team_keeps_one_roster_per_season(): void
     {
         $team = $this->team();
-        $a = $this->player($team->category);
-        $b = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
+        $b = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2025, [$a]);
         $this->onRoster($team, 2026, [$a, $b]);
 
@@ -34,7 +34,7 @@ class CompetitionSchemaTest extends TestCase
     public function a_shirt_number_is_unique_within_a_team_season(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $team->players()->attach($a->id, ['season_start_year' => 2026, 'shirt_number' => 10]);
         $team->players()->attach($b->id, ['season_start_year' => 2025, 'shirt_number' => 10]);
 

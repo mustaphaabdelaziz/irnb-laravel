@@ -13,7 +13,7 @@ use App\Support\UiLang;
 
 /**
  * On a match day the team usually does not train. Cancels the planned
- * sessions of the team's branch and category on the match date (a football
+ * sessions of the team's branch and of every team category on the match date (a football
  * match leaves swimming alone), giving the match as the reason, exactly as a coach would cancel them on the attendance page.
  */
 final class TrainingCanceller
@@ -22,16 +22,18 @@ final class TrainingCanceller
 
     public function cancelForGame(Game $game, User $user): int
     {
-        $game->loadMissing(['team', 'opponent']);
-        $categoryId = $game->team->category_id;
+        $game->loadMissing(['team.categories', 'opponent']);
+        $categoryIds = $game->team->categoryIds();
         [$year, $month] = array_map('intval', explode('-', substr($game->date, 0, 7)));
 
         // Regular sessions are generated lazily per month: make sure that day's exist first.
-        $this->generator->forMonth($categoryId, $year, $month);
+        foreach ($categoryIds as $categoryId) {
+            $this->generator->forMonth($categoryId, $year, $month);
+        }
 
         $reason = mb_substr(strtr(UiLang::get('comp.training_cancelled_reason'), ['{opponent}' => $game->opponent->name]), 0, 255);
         $sessions = TrainingSession::query()
-            ->where('category_id', $categoryId)->where('date', $game->date)->where('state', SessionState::Planned->value)
+            ->whereIn('category_id', $categoryIds)->where('date', $game->date)->where('state', SessionState::Planned->value)
             ->when($game->team->branch_id !== null, fn ($q) => $q->where('branch_id', $game->team->branch_id))
             ->get();
 

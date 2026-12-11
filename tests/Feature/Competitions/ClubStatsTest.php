@@ -19,7 +19,7 @@ class ClubStatsTest extends TestCase
     private function seedStats(): array
     {
         [$t1, $t2] = [$this->team(), $this->team()];
-        [$a, $b] = [$this->player($t1->category), $this->player($t2->category)];
+        [$a, $b] = [$this->player($this->categoryOf($t1)), $this->player($this->categoryOf($t2))];
         foreach ([[$t1, $a], [$t2, $b]] as [$team, $player]) {
             $g = $this->game($team, ['status' => GameStatus::Played, 'our_score' => 1, 'their_score' => 0]);
             GamePlayer::create(['game_id' => $g->id, 'player_id' => $player->id, 'called_up' => true, 'role' => 'starter', 'played' => true, 'minutes_played' => 90, 'rating' => 7, 'coach_note' => 'NOTE-X']);

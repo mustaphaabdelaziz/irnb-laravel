@@ -102,7 +102,7 @@ class CategoryController extends Controller
     public function destroy(Category $category): RedirectResponse
     {
         // A team's age category cannot vanish under its competitions and matches.
-        if (Team::where('category_id', $category->id)->exists()) {
+        if (Team::whereHas('categories', fn ($q) => $q->whereKey($category->id))->exists()) {
             return back()->with('error', 'flash.category_has_teams');
         }
         // A registration's category is restricted: its history must not vanish.

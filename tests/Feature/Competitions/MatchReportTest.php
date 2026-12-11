@@ -22,7 +22,7 @@ class MatchReportTest extends TestCase
         if ($format !== []) {
             $team->defaultFormat->update($format);
         }
-        $players = array_map(fn () => $this->player($team->category), range(1, 4));
+        $players = array_map(fn () => $this->player($this->categoryOf($team)), range(1, 4));
         $this->onRoster($team, 2026, $players);
         $game = $this->game($team);
         foreach ($players as $i => $p) {

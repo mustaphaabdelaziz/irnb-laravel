@@ -28,7 +28,7 @@ class LineupTest extends TestCase
         $formation = Formation::create(['game_format_id' => $team->default_game_format_id, 'name' => '1-2', 'slots' => [
             ['label' => 'GK', 'x' => 50, 'y' => 5], ['label' => 'LB', 'x' => 30, 'y' => 30], ['label' => 'ST', 'x' => 50, 'y' => 80],
         ]]);
-        $players = array_map(fn () => $this->player($team->category), range(1, $n));
+        $players = array_map(fn () => $this->player($this->categoryOf($team)), range(1, $n));
         $this->onRoster($team, 2026, $players);
         $game = $this->game($team);
         foreach ($players as $i => $p) {
@@ -86,7 +86,7 @@ class LineupTest extends TestCase
     public function line_up_integrity_rules_block_the_save(): void
     {
         [$game, $formation, [$a, $b, $c, $d]] = $this->matchWithCallUp();
-        $outsider = $this->player($game->team->category);
+        $outsider = $this->player($this->categoryOf($game->team));
         $admin = $this->admin();
         $save = fn (array $players) => $this->actingAs($admin)->put(route('games.lineup.update', $game), ['formation_id' => $formation->id, 'players' => $players]);
 
@@ -217,7 +217,7 @@ class LineupTest extends TestCase
         $five = GameFormat::where('is_preset', true)->where('name', 'Football 5')->firstOrFail();
         $team->update(['default_game_format_id' => $five->id]);
         $formation = Formation::where('game_format_id', $five->id)->where('name', '2-2')->firstOrFail();
-        $players = array_map(fn () => $this->player($team->category), range(1, 5));
+        $players = array_map(fn () => $this->player($this->categoryOf($team)), range(1, 5));
         $this->onRoster($team, 2026, $players);
         $game = $this->game($team);
         foreach ($players as $i => $p) {

@@ -162,8 +162,10 @@ class BranchDocumentWritersTest extends TestCase
     {
         $this->medical->update(['required_for_matches' => true]);
         $format = GameFormat::create(['branch_id' => $this->foot->id, 'sport' => 'football', 'name' => 'Test 11', 'players_on_field' => 11, 'max_bench' => 9, 'max_called_up' => 20, 'periods_count' => 2, 'period_minutes' => 45, 'period_label' => 'half', 'scoring' => 'goals', 'sanction_types' => []]);
-        $swimTeam = Team::create(['branch_id' => $this->swim->id, 'category_id' => $this->u15->id, 'name' => 'Swim A', 'default_game_format_id' => $format->id]);
-        $footTeam = Team::create(['branch_id' => $this->foot->id, 'category_id' => $this->senior->id, 'name' => 'Foot A', 'default_game_format_id' => $format->id]);
+        $swimTeam = Team::create(['branch_id' => $this->swim->id, 'name' => 'Swim A', 'default_game_format_id' => $format->id]);
+        $swimTeam->categories()->attach($this->u15->id);
+        $footTeam = Team::create(['branch_id' => $this->foot->id, 'name' => 'Foot A', 'default_game_format_id' => $format->id]);
+        $footTeam->categories()->attach($this->senior->id);
         $flags = app(PlayerFlags::class);
 
         $this->assertFalse($flags->for([$this->player->id], null, null, null, $swimTeam)[$this->player->id]['documents_missing']);

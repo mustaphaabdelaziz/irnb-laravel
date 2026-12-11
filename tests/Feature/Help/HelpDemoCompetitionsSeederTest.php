@@ -83,7 +83,7 @@ class HelpDemoCompetitionsSeederTest extends TestCase
 
         // Team U17: 7 on the season's roster with their shirts, samir head coach.
         $this->assertSame([Demo::TEAM_NAME, Demo::TEAM_NAME], Team::orderBy('id')->pluck('name')->all());
-        $team = fn (string $category) => Team::whereHas('category', fn ($q) => $q->where('name', $category))->sole();
+        $team = fn (string $category) => Team::whereHas('categories', fn ($q) => $q->where('name', $category))->sole();
         $u17 = $team(Demo::CATEGORY_U17);
         $this->assertSame($football->id, $u17->branch_id);
         $this->assertSame('Football 5', $u17->defaultFormat->name);

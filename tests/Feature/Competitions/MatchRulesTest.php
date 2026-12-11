@@ -56,7 +56,7 @@ class MatchRulesTest extends TestCase
     public function the_call_up_limit_comes_from_the_matchs_rules(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $b]);
         $game = $this->game($team);
         $game->update(['rules' => ['max_called_up' => 1] + $game->rules]);

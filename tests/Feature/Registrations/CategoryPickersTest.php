@@ -94,12 +94,13 @@ class CategoryPickersTest extends TestCase
     public function the_team_form_lists_its_branchs_categories_plus_the_stored_one(): void
     {
         $team = \App\Models\Team::create([
-            'branch_id' => $this->swim->id, 'category_id' => $this->senior->id, 'name' => 'A',
+            'branch_id' => $this->swim->id, 'name' => 'A',
             'default_game_format_id' => \App\Models\GameFormat::create([
                 'branch_id' => $this->swim->id, 'sport' => 'other', 'name' => 'F', 'players_on_field' => 1, 'max_bench' => 0, 'max_called_up' => 1,
                 'periods_count' => 1, 'period_minutes' => 1, 'period_label' => 'half', 'scoring' => 'goals', 'sanction_types' => [],
             ])->id,
         ]);
+        $team->categories()->attach($this->senior->id);
 
         $this->get(route('teams.show', $team))
             ->assertInertia(fn (AssertableInertia $page) => $page

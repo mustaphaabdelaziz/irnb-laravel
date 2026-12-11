@@ -124,7 +124,7 @@ class VerifyRegistrations extends Command
     private function misplacedCategories(): array
     {
         $problems = [];
-        foreach (['branch_player' => 'registration', 'training_sessions' => 'session', 'training_schedules' => 'schedule', 'deleted_session_slots' => 'deleted slot', 'preseason_targets' => 'preseason target', 'teams' => 'team', 'finance_accounts' => 'caisse'] as $table => $label) {
+        foreach (['branch_player' => 'registration', 'training_sessions' => 'session', 'training_schedules' => 'schedule', 'deleted_session_slots' => 'deleted slot', 'preseason_targets' => 'preseason target', 'finance_accounts' => 'caisse'] as $table => $label) {
             $ids = DB::table($table)->join('categories', 'categories.id', '=', "$table.category_id")
                 ->whereNotNull("$table.branch_id")->whereNotNull('categories.branch_id')
                 ->whereColumn('categories.branch_id', '!=', "$table.branch_id")
@@ -145,6 +145,12 @@ class VerifyRegistrations extends Command
         }
 
         $linked = [
+            'team' => DB::table('category_team')
+                ->join('teams', 'teams.id', '=', 'category_team.team_id')
+                ->join('categories', 'categories.id', '=', 'category_team.category_id')
+                ->whereNotNull('categories.branch_id')
+                ->whereColumn('categories.branch_id', '!=', 'teams.branch_id')
+                ->pluck('category_team.team_id'),
             'activity' => DB::table('activity_category')
                 ->join('activities', 'activities.id', '=', 'activity_category.activity_id')
                 ->join('categories', 'categories.id', '=', 'activity_category.category_id')

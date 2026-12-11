@@ -36,7 +36,7 @@ class CompetitionsTest extends TestCase
     public function a_new_competition_starts_with_the_whole_season_roster_in_its_squad(): void
     {
         $team = $this->team();
-        [$a, $b, $lastYear] = [$this->player($team->category), $this->player($team->category), $this->player($team->category)];
+        [$a, $b, $lastYear] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $b]);
         $this->onRoster($team, 2025, [$lastYear]);
 
@@ -70,8 +70,8 @@ class CompetitionsTest extends TestCase
     {
         $admin = $this->admin();
         $team = $this->team();
-        [$a, $b, $c] = [$this->player($team->category), $this->player($team->category), $this->player($team->category)];
-        $outsider = $this->player($team->category);
+        [$a, $b, $c] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
+        $outsider = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a, $b, $c]);
         $competition = $this->competition($team, 2026);
 
@@ -93,7 +93,7 @@ class CompetitionsTest extends TestCase
     public function the_page_shows_the_squad_and_the_record(): void
     {
         $team = $this->team();
-        $a = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a]);
         $competition = $this->competition($team, 2026);
         $competition->players()->attach($a->id);

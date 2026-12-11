@@ -26,17 +26,17 @@ class CallUpTest extends TestCase
     public function a_competition_match_calls_up_from_the_visible_squad_and_flags_injured_players(): void
     {
         $team = $this->team();
-        [$a, $b, $c] = [$this->player($team->category), $this->player($team->category), $this->player($team->category)];
+        [$a, $b, $c] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $b, $c]);
         $competition = $this->competition($team, 2026);
         $competition->players()->attach([$a->id => ['hidden' => false], $b->id => ['hidden' => false], $c->id => ['hidden' => true]]);
         $game = $this->game($team, ['competition_id' => $competition->id]);
 
         $session = TrainingSession::create([
-            'category_id' => $team->category_id, 'branch_id' => $team->branch_id, 'date' => now()->subDays(2)->toDateString(), 'start_time' => '18:00', 'end_time' => '19:30',
+            'category_id' => $this->categoryOf($team)->id, 'branch_id' => $team->branch_id, 'date' => now()->subDays(2)->toDateString(), 'start_time' => '18:00', 'end_time' => '19:30',
             'kind' => SessionKind::Extra, 'state' => SessionState::Held,
         ]);
-        Attendance::create(['training_session_id' => $session->id, 'player_id' => $b->id, 'category_id' => $team->category_id, 'status' => AttendanceStatus::NotTraining->value]);
+        Attendance::create(['training_session_id' => $session->id, 'player_id' => $b->id, 'category_id' => $this->categoryOf($team)->id, 'status' => AttendanceStatus::NotTraining->value]);
 
         $this->actingAs($this->admin())->get(route('games.show', $game))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Games/Show')
@@ -49,7 +49,7 @@ class CallUpTest extends TestCase
     public function a_squad_member_no_longer_on_the_roster_is_not_a_candidate(): void
     {
         $team = $this->team();
-        [$a, $gone] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $gone] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a]);
         $competition = $this->competition($team, 2026);
         $competition->players()->attach([$a->id => ['hidden' => false], $gone->id => ['hidden' => false]]);
@@ -63,7 +63,7 @@ class CallUpTest extends TestCase
     public function re_saving_an_old_call_up_keeps_a_departed_players_row(): void
     {
         $team = $this->team();
-        [$a, $gone] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $gone] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $gone]);
         $game = $this->game($team);
         GamePlayer::create(['game_id' => $game->id, 'player_id' => $a->id, 'called_up' => true, 'shirt_number' => 1]);
@@ -84,7 +84,7 @@ class CallUpTest extends TestCase
     public function a_friendly_calls_up_from_the_team_roster(): void
     {
         $team = $this->team();
-        $a = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a]);
         $game = $this->game($team);
 
@@ -96,8 +96,8 @@ class CallUpTest extends TestCase
     public function the_call_up_is_saved_with_roster_shirts_and_reasons(): void
     {
         $team = $this->team();
-        [$a, $b, $c] = [$this->player($team->category), $this->player($team->category), $this->player($team->category)];
-        $outsider = $this->player($team->category);
+        [$a, $b, $c] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
+        $outsider = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a, $b, $c]);
         $game = $this->game($team);
         $admin = $this->admin();
@@ -124,7 +124,7 @@ class CallUpTest extends TestCase
     public function a_call_up_after_the_roster_is_renumbered_follows_the_new_numbers(): void
     {
         $team = $this->team();
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $b]);
         $game = $this->game($team);
         $admin = $this->admin();
@@ -149,7 +149,7 @@ class CallUpTest extends TestCase
     public function uncalling_a_player_clears_the_lineup_fields(): void
     {
         $team = $this->team();
-        $a = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a]);
         $game = $this->game($team);
         GamePlayer::create([
@@ -174,7 +174,7 @@ class CallUpTest extends TestCase
     public function uncalling_a_player_clears_their_report_fields_too(): void
     {
         $team = $this->team();
-        $a = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a]);
         $game = $this->game($team);
         $position = Position::create(['name' => 'Striker', 'abbreviation' => 'ST', 'branch_id' => $team->branch_id]);
@@ -203,7 +203,7 @@ class CallUpTest extends TestCase
     {
         $team = $this->team();
         $team->defaultFormat->update(['max_called_up' => 1]);
-        [$a, $b] = [$this->player($team->category), $this->player($team->category)];
+        [$a, $b] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $b]);
         $game = $this->game($team);
 
@@ -217,7 +217,7 @@ class CallUpTest extends TestCase
     public function only_the_assigned_coach_saves_the_call_up(): void
     {
         $team = $this->team();
-        $a = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a]);
         $game = $this->game($team);
         $coach = $this->coach();
@@ -230,7 +230,7 @@ class CallUpTest extends TestCase
     public function the_convocation_sheet_is_a_pdf(): void
     {
         $team = $this->team();
-        $a = $this->player($team->category);
+        $a = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$a]);
         $game = $this->game($team, ['meeting_time' => '13:30', 'meeting_place' => 'Club house']);
         GamePlayer::create(['game_id' => $game->id, 'player_id' => $a->id, 'called_up' => true, 'shirt_number' => 1]);
@@ -244,7 +244,7 @@ class CallUpTest extends TestCase
     public function un_calling_a_player_refreshes_minutes_of_a_played_match(): void
     {
         $team = $this->team();
-        $players = array_map(fn () => $this->player($team->category), range(1, 4));
+        $players = array_map(fn () => $this->player($this->categoryOf($team)), range(1, 4));
         [$a, $b, $c, $d] = $players;
         $this->onRoster($team, 2026, $players);
         $game = $this->game($team);
@@ -272,7 +272,7 @@ class CallUpTest extends TestCase
     public function an_unused_substitute_with_computed_zero_minutes_has_no_report_data(): void
     {
         $team = $this->team();
-        $bench = $this->player($team->category);
+        $bench = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$bench]);
         $game = $this->game($team, ['status' => GameStatus::Played, 'our_score' => 1, 'their_score' => 0]);
         GamePlayer::create(['game_id' => $game->id, 'player_id' => $bench->id, 'called_up' => true, 'role' => 'bench', 'played' => false, 'minutes_played' => 0, 'sets_played' => 0]);
@@ -285,7 +285,7 @@ class CallUpTest extends TestCase
     public function a_candidate_carries_whether_un_calling_them_would_lose_report_data(): void
     {
         $team = $this->team();
-        [$none, $scorer, $rated, $placed, $assisted, $mvp, $minutes] = array_map(fn () => $this->player($team->category), range(1, 7));
+        [$none, $scorer, $rated, $placed, $assisted, $mvp, $minutes] = array_map(fn () => $this->player($this->categoryOf($team)), range(1, 7));
         $this->onRoster($team, 2026, [$none, $scorer, $rated, $placed, $assisted, $mvp, $minutes]);
         $game = $this->game($team);
         foreach ([$none, $scorer, $rated, $placed, $assisted, $mvp, $minutes] as $p) {

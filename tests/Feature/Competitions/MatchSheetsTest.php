@@ -24,7 +24,7 @@ class MatchSheetsTest extends TestCase
         $formation = Formation::create(['game_format_id' => $team->default_game_format_id, 'name' => '1-1', 'slots' => [
             ['label' => 'GK', 'x' => 50, 'y' => 5], ['label' => 'ST', 'x' => 50, 'y' => 80],
         ]]);
-        [$a, $b, $c] = [$this->player($team->category), $this->player($team->category), $this->player($team->category)];
+        [$a, $b, $c] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
         $this->onRoster($team, 2026, [$a, $b, $c]);
         $game = $this->game($team, ['formation_id' => $formation->id, 'status' => GameStatus::Played, 'our_score' => 1, 'their_score' => 0, 'period_scores' => [[1, 0], [0, 0]]]);
         GamePlayer::create(['game_id' => $game->id, 'player_id' => $a->id, 'called_up' => true, 'role' => 'starter', 'slot' => 0, 'shirt_number' => 1, 'is_goalkeeper' => true, 'minutes_played' => 90, 'played' => true, 'rating' => 9, 'coach_note' => 'SECRET-NOTE']);

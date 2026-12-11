@@ -43,7 +43,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['red_ban_matches' => 2]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $game = $this->played($competition, '2026-10-01', [[$p, 'red']]);
 
         app(SuspensionEngine::class)->recompute($competition);
@@ -58,7 +58,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['yellow_threshold' => 2, 'yellow_ban_matches' => 1]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->played($competition, '2026-10-01', [[$p, 'yellow']]);
         $second = $this->played($competition, '2026-10-08', [[$p, 'yellow'], [$p, 'two_minutes']]);
         $this->played($competition, '2026-10-15', [[$p, 'yellow']]);
@@ -74,7 +74,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['yellow_threshold' => null, 'red_ban_matches' => 0]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->played($competition, '2026-10-01', [[$p, 'yellow'], [$p, 'yellow'], [$p, 'red']]);
 
         app(SuspensionEngine::class)->recompute($competition);
@@ -87,7 +87,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['red_ban_matches' => 1, 'yellow_threshold' => 1, 'yellow_ban_matches' => 1]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $game = $this->played($competition, '2026-10-01');
         GamePlayer::create(['game_id' => $game->id, 'player_id' => $p->id, 'called_up' => true]);
         GameEvent::create(['game_id' => $game->id, 'type' => 'sanction', 'subtype' => 'red', 'period' => 2, 'minute' => 5, 'player_id' => $p->id]);
@@ -104,7 +104,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->played($competition, '2026-10-01', [[$p, 'red']], GameStatus::Postponed);
         Suspension::create(['player_id' => $p->id, 'competition_id' => $competition->id, 'team_id' => $team->id, 'source' => 'manual', 'kind' => 'matches', 'matches_count' => 3, 'starts_on' => '2026-10-01']);
 
@@ -118,7 +118,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['red_ban_matches' => 1]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
         $game = $this->game($team, ['competition_id' => $competition->id, 'date' => '2026-10-01']);
         $game->update(['rules' => ['sanction_types' => self::CARDS] + $game->rules]);
@@ -144,7 +144,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['yellow_threshold' => 2, 'yellow_ban_matches' => 1]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $first = $this->played($competition, '2026-10-01', [[$p, 'yellow']]);
         $second = $this->played($competition, '2026-10-08', [[$p, 'yellow']]);
         app(SuspensionEngine::class)->recompute($competition);
@@ -161,7 +161,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['red_ban_matches' => 1]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $game = $this->played($competition, '2026-10-01', [[$p, 'red']]);
         app(SuspensionEngine::class)->recompute($competition);
         $this->assertSame(1, Suspension::count());
@@ -178,7 +178,7 @@ class SuspensionEngineTest extends TestCase
     {
         $team = $this->team();
         $competition = $this->competition($team, 2026, ['red_ban_matches' => 1]);
-        $p = $this->player($team->category);
+        $p = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$p]);
         DB::table('competition_players')->insert(['competition_id' => $competition->id, 'player_id' => $p->id, 'hidden' => false]);
         $this->played($competition, '2026-10-01', [[$p, 'red']]);

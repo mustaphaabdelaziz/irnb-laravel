@@ -35,16 +35,26 @@ trait CompetitionFixtures
         ]);
     }
 
-    private function team(?Category $category = null, array $extra = []): Team
+    /** @param  Category|list<Category>|null  $categories  U15 when none */
+    private function team(Category|array|null $categories = null, array $extra = []): Team
     {
         $branch = isset($extra['branch_id']) ? Branch::findOrFail($extra['branch_id']) : $this->sportBranch();
 
-        return Team::create($extra + [
+        $team = Team::create($extra + [
             'branch_id' => $branch->id,
-            'category_id' => ($category ?? Category::firstOrCreate(['name' => 'U15']))->id,
             'name' => 'Team '.uniqid(),
             'default_game_format_id' => $this->format($branch)->id,
         ]);
+        $categories = $categories === null ? [Category::firstOrCreate(['name' => 'U15'])] : (is_array($categories) ? $categories : [$categories]);
+        $team->categories()->attach(array_map(fn (Category $c) => $c->id, $categories));
+
+        return $team;
+    }
+
+    /** The team's first category (name order): what a one-category team's tests mean by "its category". */
+    private function categoryOf(Team $team): Category
+    {
+        return $team->categories()->firstOrFail();
     }
 
     /** Puts $players on the team's roster for $season with shirts 1, 2, 3… */

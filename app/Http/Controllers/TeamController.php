@@ -19,6 +19,7 @@ use App\Support\CategoryOwnership;
 use App\Support\Season;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -33,7 +34,7 @@ class TeamController extends Controller
 
         $teams = Team::query()
             ->with([
-                'branch', 'category', 'defaultFormat',
+                'branch', 'categories', 'defaultFormat',
                 'coaches' => fn ($q) => $q->wherePivot('season_start_year', $season)->wherePivot('role', 'head'),
             ])
             ->withCount(['players as roster_count' => fn ($q) => $q->where('team_players.season_start_year', $season)])
@@ -46,7 +47,7 @@ class TeamController extends Controller
                 'name' => $team->name,
                 'archived' => $team->archived,
                 'branch' => $team->branch?->localized_name,
-                'category' => $team->category?->localized_name,
+                'category' => $team->categoryNames(),
                 'format' => $team->defaultFormat?->localized_name,
                 'roster_count' => $team->roster_count,
                 'head_coaches' => $team->coaches->map(fn (User $u) => $u->fullname)->values(),
@@ -65,7 +66,13 @@ class TeamController extends Controller
     public function store(Request $request): RedirectResponse
     {
         abort_if(TeamAccess::isScoped($request->user()), 403);
-        $team = Team::create($this->validated($request));
+        $data = $this->validated($request);
+        $team = DB::transaction(function () use ($data) {
+            $team = Team::create(Arr::except($data, 'category_ids'));
+            $team->categories()->sync($data['category_ids']);
+
+            return $team;
+        });
 
         return redirect()->route('teams.show', $team)->with('success', 'flash.team_created');
     }
@@ -74,7 +81,7 @@ class TeamController extends Controller
     {
         $request->validate(['season' => ['nullable', 'integer', 'min:2000', 'max:2100']]);
         $season = $request->integer('season') ?: Season::current()->startYear;
-        $team->load(['branch', 'category', 'defaultFormat']);
+        $team->load(['branch', 'categories', 'defaultFormat']);
         $injured = $flags->injured();
 
         $members = TeamMembers::of($team);
@@ -110,8 +117,8 @@ class TeamController extends Controller
                 'name' => $team->name,
                 'archived' => $team->archived,
                 'branch' => $team->branch?->localized_name,
-                'category_id' => $team->category_id,
-                'category' => $team->category?->localized_name,
+                'category_ids' => $team->categoryIds(),
+                'category' => $team->categoryNames(),
                 'default_game_format_id' => $team->default_game_format_id,
                 'format' => $team->defaultFormat?->localized_name,
             ],
@@ -131,7 +138,7 @@ class TeamController extends Controller
                 ]),
             'formats' => GameFormat::query()->where('branch_id', $team->branch_id)->where('active', true)->orderBy('name')
                 ->get(['id', 'name', 'name_ar', 'name_fr', 'name_en']),
-            'categories' => Category::forBranch($team->branch_id)->orWhere('id', $team->category_id)->orderBy('name')->get(),
+            'categories' => Category::forBranch($team->branch_id)->orWhereIn('id', $team->categoryIds())->orderBy('name')->get(),
             'canManage' => $request->user()->hasPermission('teams', 'edit') && TeamAccess::canManage($request->user(), $team, $season),
             // Match statistics need games/view; without it the Stats tab is not shown.
             'stats' => $request->user()->hasPermission('games', 'view') ? [
@@ -152,7 +159,11 @@ class TeamController extends Controller
     public function update(Request $request, Team $team): RedirectResponse
     {
         abort_if(TeamAccess::isScoped($request->user()), 403);
-        $team->update($this->validated($request, $team));
+        $data = $this->validated($request, $team);
+        DB::transaction(function () use ($team, $data) {
+            $team->update(Arr::except($data, 'category_ids'));
+            $team->categories()->sync($data['category_ids']);
+        });
 
         return back()->with('success', 'flash.team_updated');
     }
@@ -175,7 +186,8 @@ class TeamController extends Controller
     private function validated(Request $request, ?Team $team = null): array
     {
         $rules = [
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'category_ids' => ['required', 'array', 'min:1'],
+            'category_ids.*' => ['integer', 'distinct', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:100'],
             'default_game_format_id' => ['required', 'integer', 'exists:game_formats,id'],
             'archived' => ['sometimes', 'boolean'],
@@ -185,13 +197,16 @@ class TeamController extends Controller
         }
         $data = $request->validate($rules);
         $branchId = $team?->branch_id ?? (int) $data['branch_id'];
-        CategoryOwnership::assertIn('category_id', $data['category_id'], $branchId, $team?->category_id);
+        $data['category_ids'] = array_values(array_map('intval', $data['category_ids']));
+        CategoryOwnership::assertIn('category_ids', $data['category_ids'], $branchId, $team?->categoryIds());
 
         if ((int) GameFormat::whereKey($data['default_game_format_id'])->value('branch_id') !== $branchId) {
             throw ValidationException::withMessages(['default_game_format_id' => 'comp.error.format_other_sport']);
         }
-        $duplicate = Team::query()->where('branch_id', $branchId)->where('category_id', $data['category_id'])
-            ->where('name', $data['name'])->when($team, fn ($q) => $q->whereKeyNot($team->id))->exists();
+        // Two teams of one name may share a sport, never a category: «Équipe A» of Cadets twice would be confusing.
+        $duplicate = Team::query()->where('branch_id', $branchId)->where('name', $data['name'])
+            ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $data['category_ids']))
+            ->when($team, fn ($q) => $q->whereKeyNot($team->id))->exists();
         if ($duplicate) {
             throw ValidationException::withMessages(['name' => 'comp.error.team_exists']);
         }

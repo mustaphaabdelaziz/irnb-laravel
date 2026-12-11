@@ -127,7 +127,7 @@ final class MissionTravelers
     {
         $labels = CategoryLabels::make();
 
-        return Team::query()->where('archived', false)->orderBy('name')->get(['id', 'name', 'category_id'])
+        return Team::query()->with('categories')->where('archived', false)->orderBy('name')->get(['id', 'name'])
             ->map(fn (Team $team) => ['value' => $team->id, 'label' => $team->labelWith($labels)])
             ->values()->all();
     }

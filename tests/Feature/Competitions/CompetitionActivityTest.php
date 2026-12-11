@@ -17,7 +17,7 @@ class CompetitionActivityTest extends TestCase
     public function competition_writes_are_recorded_in_their_own_area(): void
     {
         $team = $this->team();
-        $player = $this->player($team->category);
+        $player = $this->player($this->categoryOf($team));
         $this->onRoster($team, 2026, [$player]);
         $game = $this->game($team);
 

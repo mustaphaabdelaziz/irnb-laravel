@@ -20,7 +20,7 @@ trait FiltersGames
 
         return [
             Filter::select('season', 'reports.filter.season', Season::options(), Season::current()->startYear),
-            Filter::select('team_id', 'team', Team::query()->orderBy('name')->get()
+            Filter::select('team_id', 'team', Team::query()->with('categories')->orderBy('name')->get()
                 ->map(fn (Team $t) => ['value' => $t->id, 'label' => $t->labelWith($labels)])->all()),
             Filter::select('competition_id', 'comp.competition', Competition::query()->orderByDesc('season_start_year')->orderBy('name')->get()
                 ->map(fn (Competition $c) => ['value' => $c->id, 'label' => $c->name.' ('.Season::forStartYear($c->season_start_year)->label().')'])->all()),

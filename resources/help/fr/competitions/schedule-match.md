@@ -38,7 +38,7 @@ Dans « Heure du rendez-vous », tapez 17:00. Dans « Lieu du rendez-vous », ta
 :::
 
 :::step Laissez la case d'annulation de l'entraînement telle quelle
-La case « Annuler l'entraînement de l'équipe ce jour-là » est cochée au départ. À l'enregistrement, l'application annule la séance de l'équipe prévue ce jour-là. Elle apparaît dans « Présence » avec le texte « Annulée : Match contre نجم الساحل ». Cela touche seulement les séances de la catégorie et du sport de l'équipe. Dans notre exemple, nous la laissons, car le mercredi est un jour d'entraînement. Décochez-la si vous voulez garder la séance.
+La case « Annuler l'entraînement de l'équipe ce jour-là » est cochée au départ. À l'enregistrement, l'application annule la séance de l'équipe prévue ce jour-là. Elle apparaît dans « Présence » avec le texte « Annulée : Match contre نجم الساحل ». Cela touche seulement les séances des catégories et du sport de l'équipe. Dans notre exemple, nous la laissons, car le mercredi est un jour d'entraînement. Décochez-la si vous voulez garder la séance.
 ::figure comp-schedule-match-meeting ring=game-cancel-training
 :::
 

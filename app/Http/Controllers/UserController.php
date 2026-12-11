@@ -7,6 +7,7 @@ use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Storage\FileStorageService;
+use App\Services\TwoFactor\TrustedDeviceService;
 use App\Support\ListFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -245,6 +246,24 @@ class UserController extends Controller
         ])->save();
 
         return back()->with('success', 'flash.password_reset');
+    }
+
+    /** Clear a user's two-step sign-in (lost phone): next sign-in starts again from the email code or app setup. */
+    public function resetTwoFactor(Request $request, User $user, TrustedDeviceService $devices): RedirectResponse
+    {
+        if ($user->isSuperadmin() && ! $request->user()->isSuperadmin()) {
+            return back()->with('error', 'flash.two_factor_reset_forbidden');
+        }
+
+        $user->forceFill([
+            'two_factor_method' => null,
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ])->save();
+        $devices->revokeOthers($user, null);
+
+        return back()->with('success', 'flash.two_factor_reset');
     }
 
     /** Enable or disable a user's ability to sign in. */

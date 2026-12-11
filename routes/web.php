@@ -426,6 +426,9 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::post('/users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
         Route::post('/users/{user}/password', [UserController::class, 'resetPassword'])->name('users.password');
         Route::post('/users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggleActive');
+        // Clear a user's two-step sign-in (users/edit, derived from the name; 404 while the switch is off).
+        Route::post('/users/{user}/two-factor-reset', [UserController::class, 'resetTwoFactor'])
+            ->middleware('two-factor')->name('users.two-factor-reset');
         // Log in as this user (admin/superadmin privilege only, checked in the controller).
         Route::post('/users/{user}/impersonate', [ImpersonationController::class, 'store'])->name('users.impersonate');
 

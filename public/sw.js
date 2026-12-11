@@ -31,16 +31,21 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
 
     if (url.pathname.startsWith('/build/assets/')) {
-        event.respondWith(caches.open(CACHE).then(async (cache) => {
-            const hit = await cache.match(request);
-            if (hit) return hit;
-            const response = await fetch(request);
-            if (response.ok) {
-                await cache.put(request, response.clone());
-                trim(cache);
+        event.respondWith((async () => {
+            try {
+                const cache = await caches.open(CACHE);
+                const hit = await cache.match(request);
+                if (hit) return hit;
+                const response = await fetch(request);
+                // Storing is best effort and never delays or breaks the response.
+                if (response.ok) {
+                    event.waitUntil(cache.put(request, response.clone()).then(() => trim(cache)).catch(() => {}));
+                }
+                return response;
+            } catch (error) {
+                return fetch(request);
             }
-            return response;
-        }));
+        })());
         return;
     }
 

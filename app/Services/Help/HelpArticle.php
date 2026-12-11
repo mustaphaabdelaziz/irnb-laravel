@@ -21,6 +21,7 @@ final class HelpArticle
         public readonly array $keywords,
         public readonly array $related,
         public readonly array $blocks,
+        public readonly bool $webOnly = false,
     ) {}
 
     /** Plain-array form, safe for cache stores that refuse to unserialize objects. */
@@ -36,6 +37,7 @@ final class HelpArticle
             'keywords' => $this->keywords,
             'related' => $this->related,
             'blocks' => $this->blocks,
+            'web_only' => $this->webOnly,
         ];
     }
 
@@ -51,6 +53,7 @@ final class HelpArticle
             $data['keywords'],
             $data['related'],
             $data['blocks'],
+            (bool) ($data['web_only'] ?? false),
         );
     }
 
@@ -86,7 +89,7 @@ final class HelpArticle
 
     public function withBlocks(array $blocks): self
     {
-        return new self($this->topic, $this->slug, $this->title, $this->summary, $this->module, $this->pages, $this->keywords, $this->related, $blocks);
+        return new self($this->topic, $this->slug, $this->title, $this->summary, $this->module, $this->pages, $this->keywords, $this->related, $blocks, $this->webOnly);
     }
 
     /** @return array{key:string, topic:string, slug:string, title:string, summary:string, minutes:int, href:string} */

@@ -201,6 +201,33 @@ can be loaded back in hPanel → **Databases → phpMyAdmin → Import**.
 
 With several clubs, do steps 2 and 3 in each club folder (each with its own database).
 
+## The installable app
+
+Phones and computers can install the website as an app icon (the install link
+is in the account menu and in Settings). It needs no extra setup, but:
+
+- The site must be at the **root** of a domain or subdomain (for example
+  `irnb.asiremsport.com`), because the app files are `/sw.js`, `/offline.html`
+  and `/build/assets/`. A site in a sub-folder (`example.com/club`) will not work.
+- After an update, installed apps get the new version the next time they open
+  online. Nobody has to reinstall.
+- The app only keeps the page scripts and styles, and an "offline" page. Club
+  data is never stored on the phone.
+
+To switch the offline helper off, replace `public/sw.js` with the version below
+and redeploy. Each phone removes the helper the next time it opens online.
+
+```js
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+    event.waitUntil((async () => {
+        for (const key of await caches.keys()) await caches.delete(key);
+        await self.registration.unregister();
+        for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url);
+    })());
+});
+```
+
 ## Automatic updates from GitHub
 
 Once this is set up, a new version goes online by itself when you push a

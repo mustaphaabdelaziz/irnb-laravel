@@ -3,6 +3,7 @@ title: كيف أثبّت التطبيق على هاتفي أو حاسوبي
 summary: أيقونة للتطبيق على الشاشة الرئيسية أو سطح المكتب، تفتحه بدون شريط عنوان.
 pages: [dashboard, settings.show]
 keywords: [تثبيت, تطبيق, هاتف, أيقونة, الشاشة الرئيسية, رابط]
+web_only: true
 related: [getting-started/login]
 ---
 

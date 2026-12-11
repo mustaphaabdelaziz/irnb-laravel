@@ -36,7 +36,7 @@ async function copyLink() {
     <GuestLayout>
         <div class="space-y-5">
             <div class="text-center">
-                <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('install.title') }}</h1>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('install.title') }}</h2>
                 <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ t('install.lead') }}</p>
             </div>
 

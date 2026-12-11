@@ -30,7 +30,8 @@ class PwaController extends Controller
         abort_if((bool) config('nativephp-internal.running'), 404);
 
         $config = WebsiteConfig::singleton();
-        $locale = app()->getLocale();
+        // No session here (browsers fetch manifests without cookies): the club's default language.
+        $locale = (string) config('app.locale');
         $names = ClubIdentity::name($config);
         $shortName = ClubIdentity::shortName($config);
 

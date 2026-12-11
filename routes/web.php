@@ -117,7 +117,7 @@ Route::get('/', [PublicController::class, 'home'])->name('home');
 // Installable web app (phones and computers). Off in the desktop app.
 Route::get('/pwa/icon-{variant}.png', [PwaController::class, 'icon'])
     ->where('variant', '192|512|512-maskable')->name('pwa.icon')->withoutMiddleware('web');
-Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest')->withoutMiddleware('web');
 Route::get('/install', [PwaController::class, 'install'])->name('install');
 
 // Serve public-disk files (logos, uploads) inside the desktop app, where the

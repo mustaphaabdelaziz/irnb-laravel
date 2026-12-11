@@ -1073,6 +1073,7 @@
     "install.lead": "Open the app from an icon on your phone or computer, with no address bar.",
     "install.open_app": "Open the app",
     "install.scan": "Scan the code with your phone to open this page there.",
+    "install.scan_link": "Scan the code with a phone to open the install link.",
     "install.share_hint": "Send this link to staff so they can install the app on their phones or computers.",
     "install.share_title": "App install link",
     "install.title": "Install the app",

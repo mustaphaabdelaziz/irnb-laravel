@@ -3,6 +3,7 @@ title: Comment installer l'application sur mon téléphone ou mon ordinateur
 summary: Une icône de l'application sur l'écran d'accueil ou le bureau, qui l'ouvre sans barre d'adresse.
 pages: [dashboard, settings.show]
 keywords: [installer, installation, application, téléphone, icône, écran d'accueil, lien]
+web_only: true
 related: [getting-started/login]
 ---
 

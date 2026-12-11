@@ -3,6 +3,7 @@ title: How do I install the app on my phone or computer
 summary: An app icon on the home screen or desktop that opens it without an address bar.
 pages: [dashboard, settings.show]
 keywords: [install, installation, app, phone, icon, home screen, link]
+web_only: true
 related: [getting-started/login]
 ---
 

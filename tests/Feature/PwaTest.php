@@ -72,4 +72,34 @@ class PwaTest extends TestCase
         config(['nativephp-internal.running' => true]);
         $this->get('/pwa/icon-192.png')->assertNotFound();
     }
+
+    #[Test]
+    public function the_manifest_names_the_club_and_opens_standalone(): void
+    {
+        WebsiteConfig::singleton()->update(['club_short_name' => 'IRNB', 'club_name' => ['ar' => 'اتحاد رياضي', 'fr' => 'Union sportive']]);
+
+        $response = $this->get('/manifest.webmanifest')->assertOk();
+
+        $this->assertStringContainsString('application/manifest+json', $response->headers->get('Content-Type'));
+        $response->assertJson([
+            'short_name' => 'IRNB',
+            'display' => 'standalone',
+            'start_url' => '/dashboard',
+            'scope' => '/',
+        ]);
+        $this->assertContains($response->json('name'), ['اتحاد رياضي', 'Union sportive']);
+        $this->assertSame(['192x192', '512x512', '512x512'], array_column($response->json('icons'), 'sizes'));
+        $this->assertSame('maskable', $response->json('icons.2.purpose'));
+        $this->assertMatchesRegularExpression('/^#[0-9a-f]{6}$/i', $response->json('theme_color'));
+    }
+
+    #[Test]
+    public function pages_link_the_manifest_on_the_web_only(): void
+    {
+        $this->get('/login')->assertOk()->assertSee('rel="manifest"', false);
+
+        config(['nativephp-internal.running' => true]);
+        $this->get('/login')->assertOk()->assertDontSee('rel="manifest"', false);
+        $this->get('/manifest.webmanifest')->assertNotFound();
+    }
 }

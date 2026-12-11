@@ -13,10 +13,13 @@ use App\Services\TwoFactor\EmailCodeService;
 use App\Services\TwoFactor\PendingLogin;
 use App\Services\TwoFactor\RecoveryCodeService;
 use App\Services\TwoFactor\TrustedDeviceService;
+use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -40,6 +43,7 @@ class TwoFactorChallengeController extends Controller
     public function show(Request $request): Response|RedirectResponse
     {
         $user = $this->pendingUser($request);
+        $this->refuseWhenLockedOut($request, $user);
 
         if (in_array($request->query('use'), ['email', 'app'], true)) {
             $request->session()->put('2fa.use', $request->query('use'));
@@ -57,10 +61,15 @@ class TwoFactorChallengeController extends Controller
         ];
 
         if ($channel === 'email') {
-            if (! $request->session()->get('2fa.email_sent') && $this->email->secondsUntilNextSend($user) === 0) {
-                $sent = $this->email->send($user);
-                $request->session()->put('2fa.email_sent', $sent);
-                $props['mailFailed'] = ! $sent;
+            if (! $request->session()->get('2fa.email_sent')) {
+                if ($this->email->secondsUntilNextSend($user) === 0) {
+                    $sent = $this->email->send($user);
+                    $request->session()->put('2fa.email_sent', $sent);
+                    $props['mailFailed'] = ! $sent;
+                } else {
+                    // The hourly cap stopped the first mail: do not imply a code is on its way.
+                    $props['mailFailed'] = true;
+                }
             }
             $props['resendIn'] = $this->email->secondsUntilNextSend($user);
             $props['maskedEmail'] = self::mask((string) $user->email);
@@ -85,25 +94,19 @@ class TwoFactorChallengeController extends Controller
             'code' => ['nullable', 'string', 'max:20'],
             'recovery_code' => ['nullable', 'string', 'max:30'],
         ]);
-        $this->ensureNotLocked($request, $user);
 
         if ($request->filled('recovery_code')) {
-            if (! $this->recovery->consume($user, (string) $request->input('recovery_code'))) {
-                $this->wrongCode($request, $user, 'recovery_code');
-            }
+            $this->attempt($request, $user, 'recovery_code', fn () => $this->recovery->consume($user, (string) $request->input('recovery_code')));
 
             return $this->complete($request, $user, usedRecovery: true);
         }
 
         $code = (string) $request->input('code');
-        $ok = match ($this->channel($request, $user)) {
+        $this->attempt($request, $user, 'code', fn () => match ($this->channel($request, $user)) {
             'app' => $this->app->verify($user, (string) $user->two_factor_secret, $code),
             'email' => $this->email->verify($user, $code),
             default => false,
-        };
-        if (! $ok) {
-            $this->wrongCode($request, $user, 'code');
-        }
+        });
 
         return $this->complete($request, $user);
     }
@@ -111,6 +114,7 @@ class TwoFactorChallengeController extends Controller
     public function resend(Request $request): RedirectResponse
     {
         $user = $this->pendingUser($request);
+        $this->refuseWhenLockedOut($request, $user);
 
         if ($this->channel($request, $user) === 'email' && $this->email->secondsUntilNextSend($user) === 0) {
             $sent = $this->email->send($user);
@@ -134,11 +138,8 @@ class TwoFactorChallengeController extends Controller
         }
 
         $request->validate(['code' => ['required', 'string', 'max:20']]);
-        $this->ensureNotLocked($request, $user);
 
-        if (! $this->app->verify($user, $secret, (string) $request->input('code'))) {
-            $this->wrongCode($request, $user, 'code');
-        }
+        $this->attempt($request, $user, 'code', fn () => $this->app->verify($user, $secret, (string) $request->input('code')));
 
         $user->forceFill([
             'two_factor_method' => 'app',
@@ -223,22 +224,46 @@ class TwoFactorChallengeController extends Controller
         return '2fa-verify:'.$user->id;
     }
 
-    private function ensureNotLocked(Request $request, User $user): void
+    /**
+     * Every code attempt is counted before it is checked, under a per-user lock, so parallel
+     * requests cannot slip past the limit. The attempt that reaches the limit sends the user back.
+     *
+     * @param  Closure(): bool  $verify
+     */
+    private function attempt(Request $request, User $user, string $field, Closure $verify): void
     {
-        if (RateLimiter::tooManyAttempts($this->limiterKey($user), self::MAX_WRONG)) {
-            $this->sendBackToLogin($request);
+        try {
+            $ok = Cache::lock('2fa-verify-lock:'.$user->id, 10)->block(5, function () use ($request, $user, $verify): bool {
+                $attempts = RateLimiter::hit($this->limiterKey($user), PendingLogin::MAX_AGE_SECONDS);
+
+                if ($attempts > self::MAX_WRONG) {
+                    $this->sendBackToLogin($request);
+                }
+
+                if ($verify()) {
+                    return true;
+                }
+
+                if ($attempts >= self::MAX_WRONG) {
+                    $this->sendBackToLogin($request);
+                }
+
+                return false;
+            });
+        } catch (LockTimeoutException) {
+            $ok = false;
+        }
+
+        if (! $ok) {
+            throw ValidationException::withMessages([$field => trans('auth.two_factor_invalid')]);
         }
     }
 
-    private function wrongCode(Request $request, User $user, string $field): never
+    private function refuseWhenLockedOut(Request $request, User $user): void
     {
-        RateLimiter::hit($this->limiterKey($user), PendingLogin::MAX_AGE_SECONDS);
-
         if (RateLimiter::tooManyAttempts($this->limiterKey($user), self::MAX_WRONG)) {
             $this->sendBackToLogin($request);
         }
-
-        throw ValidationException::withMessages([$field => trans('auth.two_factor_invalid')]);
     }
 
     private function sendBackToLogin(Request $request): never

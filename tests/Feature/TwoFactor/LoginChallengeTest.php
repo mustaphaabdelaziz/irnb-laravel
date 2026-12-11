@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\NewLoginNotification;
 use App\Notifications\TwoFactorCodeNotification;
 use App\Services\Activity\ActivityAction;
+use App\Services\TwoFactor\EmailCodeService;
 use App\Services\TwoFactor\RecoveryCodeService;
 use App\Services\TwoFactor\TrustedDeviceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -268,5 +269,81 @@ class LoginChallengeTest extends TestCase
 
         $this->actingAs($admin)->post(route('users.impersonate', $target))->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($target);
+    }
+
+    private function lockOut(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post(route('two-factor.verify'), ['code' => '000000']);
+        }
+    }
+
+    #[Test]
+    public function a_correct_code_is_refused_once_the_limit_is_used(): void
+    {
+        $g = new Google2FA;
+        $secret = $g->generateSecretKey(32);
+        $user = User::factory()->create();
+        $user->forceFill(['two_factor_method' => 'app', 'two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()])->save();
+
+        $this->login($user);
+        $this->get(route('two-factor.challenge'));
+        $this->lockOut();
+
+        $this->login($user);
+        $this->post(route('two-factor.verify'), ['code' => $g->getCurrentOtp($secret)])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('username');
+        $this->assertGuest();
+    }
+
+    #[Test]
+    public function a_locked_out_user_gets_no_new_email(): void
+    {
+        $user = User::factory()->create();
+        $this->login($user);
+        $this->get(route('two-factor.challenge'));
+        $this->lockOut();
+        $before = Notification::sent($user, TwoFactorCodeNotification::class)->count();
+
+        $this->login($user);
+        $this->get(route('two-factor.challenge'))->assertRedirect(route('login'));
+
+        $this->assertSame($before, Notification::sent($user, TwoFactorCodeNotification::class)->count());
+    }
+
+    #[Test]
+    public function wrong_recovery_and_email_codes_share_the_limit(): void
+    {
+        $user = User::factory()->create();
+        app(RecoveryCodeService::class)->generate($user);
+        $this->login($user);
+        $this->get(route('two-factor.challenge'));
+
+        $this->post(route('two-factor.verify'), ['recovery_code' => 'WRONG-CODE'])->assertSessionHasErrors('recovery_code');
+        $this->post(route('two-factor.verify'), ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->post(route('two-factor.verify'), ['recovery_code' => 'WRONG-CODE'])->assertSessionHasErrors('recovery_code');
+        $this->post(route('two-factor.verify'), ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->post(route('two-factor.verify'), ['recovery_code' => 'WRONG-CODE'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('username');
+        $this->assertGuest();
+    }
+
+    #[Test]
+    public function the_page_says_so_when_the_hourly_cap_blocks_the_first_email(): void
+    {
+        $user = User::factory()->create();
+        for ($i = 0; $i < 5; $i++) {
+            app(EmailCodeService::class)->send($user);
+            $this->travel(61)->seconds();
+        }
+        $sent = Notification::sent($user, TwoFactorCodeNotification::class)->count();
+
+        $this->login($user);
+        $this->get(route('two-factor.challenge'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('mailFailed', true)->where('resendIn', fn ($v) => $v > 0));
+
+        $this->assertSame($sent, Notification::sent($user, TwoFactorCodeNotification::class)->count());
     }
 }

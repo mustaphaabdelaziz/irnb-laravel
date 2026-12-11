@@ -30,6 +30,7 @@ class DocumentsPermissionTest extends TestCase
             'players.documents.update' => ['documents', 'edit'],
             'players.documents.exempt' => ['documents', 'edit'],
             'players.documents.unexempt' => ['documents', 'edit'],
+            'players.documents.destroy' => ['documents', 'delete'],
             'players.documents.files.store' => ['documents', 'add'],
             'players.documents.files.show' => ['documents', 'view'],
             'players.documents.files.download' => ['documents', 'view'],

@@ -288,7 +288,8 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::post('/players/{player}/documents', [PlayerDocumentController::class, 'store'])->name('players.documents.store');
     Route::post('/players/{player}/documents/exempt', [PlayerDocumentController::class, 'exempt'])->name('players.documents.exempt');
     Route::put('/players/{player}/documents/{document}', [PlayerDocumentController::class, 'update'])->name('players.documents.update');
-    Route::delete('/players/{player}/documents/{document}/exempt', [PlayerDocumentController::class, 'unexempt'])->name('players.documents.unexempt');
+    Route::delete('/players/{player}/documents/{document}', [PlayerDocumentController::class, 'destroy'])->name('players.documents.destroy');
+    Route::delete('/players/{player}/documents/{document}/exempt',[PlayerDocumentController::class, 'unexempt'])->name('players.documents.unexempt');
     Route::post('/players/{player}/documents/{document}/files', [PlayerDocumentController::class, 'storeFiles'])->name('players.documents.files.store');
     Route::get('/players/{player}/documents/files/{file}', [PlayerDocumentController::class, 'showFile'])->name('players.documents.files.show');
     Route::get('/players/{player}/documents/files/{file}/download', [PlayerDocumentController::class, 'downloadFile'])->name('players.documents.files.download');

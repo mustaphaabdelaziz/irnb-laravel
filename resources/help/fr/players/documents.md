@@ -47,3 +47,7 @@ Quand le joueur apporte les deux copies qui manquent, cliquez sous « Photo » s
 :::tip
 Si vous mettez la photo du joueur dans sa fiche, « Photo » compte tout seul comme reçu. Sans photo, enregistrez sa réception avec le bouton, comme ici.
 :::
+
+:::tip
+Si vous avez enregistré une réception par erreur, cliquez sous le document sur le bouton rouge à la gomme, nommé « Annuler la réception », puis confirmez. Le document redevient manquant. S'il avait des fichiers, ils sont supprimés avec lui.
+:::

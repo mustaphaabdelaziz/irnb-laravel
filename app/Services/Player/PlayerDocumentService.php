@@ -105,6 +105,21 @@ class PlayerDocumentService
             return;
         }
 
+        $this->forget($document);
+    }
+
+    /**
+     * Undo a receipt recorded by mistake: the document is owed again. The row
+     * goes with its files; activity is logged from the route (config/activity.php).
+     */
+    public function unreceive(PlayerDocument $document): void
+    {
+        $this->forget($document);
+    }
+
+    /** Delete the row, its file rows, then the files on disk. */
+    private function forget(PlayerDocument $document): void
+    {
         $paths = $document->files()->pluck('path');
         $document->files()->delete();
         $document->delete();

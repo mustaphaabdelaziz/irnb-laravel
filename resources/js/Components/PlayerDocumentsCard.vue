@@ -89,6 +89,8 @@ const settledByPicture = (item) => item.type.is_photo && !item.document && item.
 const canReceive = (item) => !item.document && !settledByPicture(item) && item.type.is_active && can('documents', 'add');
 const canRenew = (item) => item.document?.state === 'received' && can('documents', 'edit');
 const canUpload = (item) => item.document?.state === 'received' && can('documents', 'add');
+// Recorded by mistake: back to missing. Gated as delete, since its files go too.
+const canUnreceive = (item) => item.document?.state === 'received' && can('documents', 'delete');
 const canExempt = (item) => item.type.is_active
     && item.document?.state !== 'exempt'
     && !settledByPicture(item)
@@ -184,6 +186,15 @@ function confirmUnexempt() {
     router.delete(route('players.documents.unexempt', { player: props.playerId, document: item.document.id }), { preserveScroll: true, preserveState: true });
 }
 
+// --- Undo a receipt ---
+const unreceiving = ref(null);
+
+function confirmUnreceive() {
+    const item = unreceiving.value;
+    unreceiving.value = null;
+    router.delete(route('players.documents.destroy', { player: props.playerId, document: item.document.id }), { preserveScroll: true, preserveState: true });
+}
+
 // --- Remove a file ---
 const removingFile = ref(null);
 
@@ -254,6 +265,7 @@ function confirmRemoveFile() {
                     <IconButton v-if="canUpload(item)" icon="upload" :label="t('doc_upload_files')" size="sm" @click="openUpload(item)" />
                     <IconButton v-if="canExempt(item)" icon="xcircle" :label="t('doc_exempt')" size="sm" @click="openExempt(item)" />
                     <IconButton v-if="canUnexempt(item)" icon="restore" :label="t('doc_unexempt')" size="sm" @click="unexempting = item" />
+                    <IconButton v-if="canUnreceive(item)" icon="eraser" :label="t('doc_unreceive')" variant="danger" size="sm" @click="unreceiving = item" />
                 </div>
             </li>
         </ul>
@@ -357,6 +369,7 @@ function confirmRemoveFile() {
         </Modal>
 
         <ConfirmModal :show="!!unexempting" :message="t('doc_confirm_unexempt')" @confirm="confirmUnexempt" @cancel="unexempting = null" />
-        <ConfirmModal :show="!!removingFile" :message="t('doc_confirm_remove_file')" @confirm="confirmRemoveFile" @cancel="removingFile = null" />
+        <ConfirmModal :show="!!unreceiving" :message="unreceiving?.document?.files?.length ? t('doc_confirm_unreceive_files') : t('doc_confirm_unreceive')" @confirm="confirmUnreceive" @cancel="unreceiving = null" />
+        <ConfirmModal :show="!!removingFile":message="t('doc_confirm_remove_file')" @confirm="confirmRemoveFile" @cancel="removingFile = null" />
     </div>
 </template>

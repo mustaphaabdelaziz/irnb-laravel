@@ -116,6 +116,7 @@ $routes = [
     // documents
     'players.documents.update' => ActivityAction::DOCUMENT_UPDATED,
     'players.documents.unexempt' => ActivityAction::DOCUMENT_UNEXEMPTED,
+    'players.documents.destroy' => ActivityAction::DOCUMENT_RECEIPT_REMOVED,
     'players.documents.files.destroy' => ActivityAction::DOCUMENT_FILE_DELETED,
 
     // attendance

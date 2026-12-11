@@ -382,6 +382,56 @@ class PlayerDocumentActionsTest extends TestCase
     }
 
     #[Test]
+    public function undoing_a_receipt_makes_the_document_missing_again_and_deletes_its_files(): void
+    {
+        $player = $this->player();
+        $this->markReceived($player, 'birth_certificate', ['files' => [$this->pdf()]]);
+        $document = $player->documents()->firstOrFail();
+        $path = PlayerDocumentFile::firstOrFail()->path;
+
+        $this->actingAs($this->admin())->delete(route('players.documents.destroy', [$player, $document]))
+            ->assertSessionHas('success', 'flash.document_receipt_removed');
+
+        $this->assertSame(0, PlayerDocument::count());
+        $this->assertSame(0, PlayerDocumentFile::count());
+        Storage::disk('local')->assertMissing($path);
+
+        // Owed again: it can be marked received anew.
+        $this->markReceived($player, 'birth_certificate')->assertSessionHas('success', 'flash.document_received');
+    }
+
+    #[Test]
+    public function only_a_received_document_can_have_its_receipt_undone(): void
+    {
+        $player = $this->player();
+        $this->actingAs($this->admin())->post(route('players.documents.exempt', $player), [
+            'document_type_id' => $this->type('medical_certificate')->id,
+            'reason' => 'Checked by the federation doctor',
+        ]);
+        $document = $player->documents()->firstOrFail();
+
+        $this->actingAs($this->admin())->delete(route('players.documents.destroy', [$player, $document]))
+            ->assertSessionHas('error', 'flash.document_not_received');
+
+        $this->assertSame(PlayerDocument::EXEMPT, $document->fresh()->state);
+    }
+
+    #[Test]
+    public function undoing_a_receipt_needs_the_documents_delete_right_and_the_right_player(): void
+    {
+        $player = $this->player();
+        $this->markReceived($player, 'birth_certificate');
+        $document = $player->documents()->firstOrFail();
+
+        $clerk = $this->userWith(['players' => ['view'], 'documents' => ['view', 'add', 'edit']]);
+        $this->actingAs($clerk)->delete(route('players.documents.destroy', [$player, $document]))->assertForbidden();
+
+        $this->actingAs($this->admin())->delete(route('players.documents.destroy', [$this->player(), $document]))->assertNotFound();
+
+        $this->assertNotNull($document->fresh());
+    }
+
+    #[Test]
     public function every_document_action_needs_the_documents_module(): void
     {
         $player = $this->player();

@@ -47,3 +47,7 @@ When the player brings the two missing copies, click the button with two arrows 
 :::tip
 If you put the player's picture in their file, “Photo” counts as received on its own. Without a picture, record it with the button, as we did here.
 :::
+
+:::tip
+If you recorded a document as received by mistake, click the red button with an eraser under it, named “Undo receipt”, then confirm. The document is missing again. If it had uploaded files, they are deleted with it.
+:::

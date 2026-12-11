@@ -68,6 +68,20 @@ class PlayerDocumentController extends Controller
         return back()->with('success', 'flash.document_renewed');
     }
 
+    /** "Not received after all": the document is owed again, its files go too. */
+    public function destroy(Player $player, PlayerDocument $document): RedirectResponse
+    {
+        $this->ensureBelongs($player, $document);
+
+        if ($document->state !== PlayerDocument::RECEIVED) {
+            return back()->with('error', 'flash.document_not_received');
+        }
+
+        $this->documents->unreceive($document);
+
+        return back()->with('success', 'flash.document_receipt_removed');
+    }
+
     public function exempt(Request $request, Player $player): RedirectResponse
     {
         $type = $this->activeType($request);

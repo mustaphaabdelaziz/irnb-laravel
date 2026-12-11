@@ -244,6 +244,8 @@ class ActivityAction
 
     const DOCUMENT_UNEXEMPTED = 'document_unexempted';
 
+    const DOCUMENT_RECEIPT_REMOVED = 'document_receipt_removed';
+
     const DOCUMENT_FILE_DELETED = 'document_file_deleted';
 
     const SCHEDULE_CREATED = 'schedule_created';
@@ -413,6 +415,7 @@ class ActivityAction
         self::MISSION_ORDER_PRINTED,
         self::DOCUMENT_UPDATED,
         self::DOCUMENT_UNEXEMPTED,
+        self::DOCUMENT_RECEIPT_REMOVED,
         self::DOCUMENT_FILE_DELETED,
         self::SCHEDULE_CREATED,
         self::SCHEDULE_UPDATED,
@@ -573,6 +576,7 @@ class ActivityAction
             self::DOCUMENT_FILE_UPLOADED,
             self::DOCUMENT_UPDATED,
             self::DOCUMENT_UNEXEMPTED,
+            self::DOCUMENT_RECEIPT_REMOVED,
             self::DOCUMENT_FILE_DELETED,
         ],
         'attendance' => [

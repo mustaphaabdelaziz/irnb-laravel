@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureAccountApproved;
 use App\Http\Middleware\EnsureDesktop;
 use App\Http\Middleware\EnsurePermission;
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsSuperadmin;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'desktop' => EnsureDesktop::class,
             'permission' => EnsurePermission::class,
             'superadmin' => EnsureUserIsSuperadmin::class,
+            'two-factor' => EnsureTwoFactorEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

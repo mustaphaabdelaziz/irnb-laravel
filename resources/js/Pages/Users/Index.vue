@@ -79,6 +79,17 @@ function destroy() {
 const page = usePage();
 const canImpersonate = computed(() => page.props.auth?.canImpersonate ?? false);
 
+// Two-step sign-in reset (lost phone): users/edit, never yourself.
+const twoFactorOn = computed(() => page.props.auth?.twoFactor ?? false);
+const resetTwoFactorId = ref(null);
+
+function resetTwoFactor() {
+    router.post(route('users.two-factor-reset', resetTwoFactorId.value), {}, {
+        preserveScroll: true,
+        onFinish: () => { resetTwoFactorId.value = null; },
+    });
+}
+
 function impersonate(id) {
     router.post(route('users.impersonate', id));
 }
@@ -199,6 +210,7 @@ function initial(user) {
                                         <IconButton :href="route('users.edit', user.id)" icon="pencil" :label="t('edit')" plain size="sm" :data-help="'users-edit-' + user.username" />
                                         <!-- Reset password: superadmin only, never on yourself (use your profile). -->
                                         <IconButton v-if="canManageAccess && user.id !== currentUserId" icon="key" :label="t('reset_password')" plain size="sm" :data-help="'users-reset-' + user.username" @click="openReset(user)" />
+                                        <IconButton v-if="twoFactorOn && can('users', 'edit') && user.id !== currentUserId" icon="refresh" :label="t('two_factor.reset_action')" plain size="sm" :data-help="'users-2fa-reset-' + user.username" @click="resetTwoFactorId = user.id" />
                                         <!-- Disable / enable sign-in. -->
                                         <IconButton v-if="user.id !== currentUserId"
                                             :icon="user.is_active ? 'xcircle' : 'check'" :label="user.is_active ? t('disable') : t('enable')"
@@ -221,6 +233,7 @@ function initial(user) {
         </div>
 
         <ConfirmModal :show="!!deleteId" :message="t('are_you_sure')" @confirm="destroy" @cancel="deleteId = null" />
+        <ConfirmModal :show="!!resetTwoFactorId" :message="t('two_factor.reset_confirm')" @confirm="resetTwoFactor" @cancel="resetTwoFactorId = null" />
 
         <!-- Reset password -->
         <Teleport to="body">

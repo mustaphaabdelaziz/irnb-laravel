@@ -167,18 +167,4 @@ class WebsiteConfig extends Model
 
         return implode(', ', $parts);
     }
-
-    public function getCcpFormattedAttribute(): string
-    {
-        $banking = $this->banking_info ?? [];
-        $ccp = $banking['ccp'] ?? [];
-        $account = $ccp['accountNumber'] ?? '';
-        $key = $ccp['key'] ?? '';
-
-        if (empty($account)) {
-            return '';
-        }
-
-        return $key ? "{$account} clé {$key}" : $account;
-    }
 }

@@ -69,6 +69,7 @@ use App\Http\Controllers\OpenWhatsAppController;
 use App\Http\Controllers\OpponentController;
 use App\Http\Controllers\PaymentOrderController;
 use App\Http\Controllers\PaymentOrderPrintController;
+use App\Http\Controllers\Profile\TwoFactorController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\PurchaseOrderPrintController;
 use App\Http\Controllers\PlayerAcademicRecordController;
@@ -210,6 +211,16 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     // The signed-in user's own activity: self-only, no users/view needed (unguarded).
     Route::get('/profile/activity', [UserActivityController::class, 'mine'])->name('profile.activity');
+    // Profile → Security: own two-step sign-in (self-only, unguarded; 404 while the switch is off).
+    Route::middleware('two-factor')->prefix('profile/two-factor')->name('profile.two-factor.')->group(function () {
+        Route::post('/method', [TwoFactorController::class, 'method'])->name('method');
+        Route::post('/app', [TwoFactorController::class, 'startApp'])->name('app.start');
+        Route::delete('/app', [TwoFactorController::class, 'cancelApp'])->name('app.cancel');
+        Route::post('/app/confirm', [TwoFactorController::class, 'confirmApp'])->name('app.confirm');
+        Route::post('/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('recovery-codes');
+        Route::delete('/devices', [TwoFactorController::class, 'destroyOtherDevices'])->name('devices.destroy-others');
+        Route::delete('/devices/{device}', [TwoFactorController::class, 'destroyDevice'])->name('devices.destroy');
+    });
 
     // Player bulk import + export + bulk actions (declared before the resource so the static paths win)
     Route::get('/players/import/template', [PlayerImportController::class, 'template'])->name('players.import.template');

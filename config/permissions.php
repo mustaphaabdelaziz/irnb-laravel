@@ -207,6 +207,9 @@ return [
     // Route names that need no permission once authenticated.
     'unguarded' => [
         'dashboard', 'profile.edit', 'profile.update', 'profile.destroy', 'profile.activity',
+        'profile.two-factor.method', 'profile.two-factor.app.start', 'profile.two-factor.app.cancel',
+        'profile.two-factor.app.confirm', 'profile.two-factor.recovery-codes',
+        'profile.two-factor.devices.destroy', 'profile.two-factor.devices.destroy-others',
         'lang.switch', 'account.pending',
         // Reports center: each report checks its own module (ReportsCenterController).
         'reports.hub', 'reports.category', 'reports.view', 'reports.download',

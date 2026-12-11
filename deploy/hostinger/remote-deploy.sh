@@ -45,6 +45,7 @@ is_site_owned() {
 [ -f "$APP/artisan" ] || die "$APP is not an ASIREM folder (no artisan file)."
 [ -f "$APP/.env" ] || die "$APP has no .env."
 [ -f "$ZIP" ] || die "Package $ZIP not found."
+ZIP="$(cd "$(dirname "$ZIP")" && pwd)/$(basename "$ZIP")"   # absolute: the script cd's into the club folder below
 DUMP=$(command -v mariadb-dump || command -v mysqldump || true)
 CLIENT=$(command -v mariadb || command -v mysql || true)
 [ -n "$DUMP" ] || die "No mysqldump/mariadb-dump on this server."

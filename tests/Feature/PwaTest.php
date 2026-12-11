@@ -1,0 +1,75 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\WebsiteConfig;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class PwaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+    }
+
+    private function giveClubLogo(): void
+    {
+        Storage::disk('public')->putFileAs('logos', UploadedFile::fake()->image('club.png', 300, 200), 'club.png');
+        WebsiteConfig::singleton()->update(['branding' => ['logo' => '/media/logos/club.png']]);
+    }
+
+    private function pngSize(string $bytes): array
+    {
+        $info = getimagesizefromstring($bytes);
+
+        return [$info[0], $info[1], $info['mime']];
+    }
+
+    #[Test]
+    public function icons_are_square_pngs_made_from_the_club_logo(): void
+    {
+        $this->giveClubLogo();
+
+        foreach (['192' => 192, '512' => 512, '512-maskable' => 512] as $variant => $size) {
+            $response = $this->get("/pwa/icon-{$variant}.png")->assertOk();
+            $this->assertSame([$size, $size, 'image/png'], $this->pngSize(file_get_contents($response->baseResponse->getFile()->getPathname())));
+        }
+    }
+
+    #[Test]
+    public function without_a_logo_the_product_mark_is_used(): void
+    {
+        $response = $this->get('/pwa/icon-192.png')->assertOk();
+        $this->assertSame([192, 192, 'image/png'], $this->pngSize(file_get_contents($response->baseResponse->getFile()->getPathname())));
+    }
+
+    #[Test]
+    public function an_icon_is_generated_once_per_logo_and_size(): void
+    {
+        $this->giveClubLogo();
+        $this->get('/pwa/icon-192.png')->assertOk();
+        $this->get('/pwa/icon-192.png')->assertOk();
+
+        $this->assertCount(1, Storage::disk('public')->files('pwa'));
+    }
+
+    #[Test]
+    public function other_sizes_are_not_served(): void
+    {
+        $this->get('/pwa/icon-64.png')->assertNotFound();
+    }
+
+    #[Test]
+    public function the_desktop_app_serves_no_icons(): void
+    {
+        config(['nativephp-internal.running' => true]);
+        $this->get('/pwa/icon-192.png')->assertNotFound();
+    }
+}

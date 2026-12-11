@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Models\WebsiteConfig;
+use App\Services\TwoFactor\TwoFactorGate;
 use App\Support\ClubCurrency;
 use App\Support\ClubIdentity;
 use App\Support\Impersonation;
@@ -42,6 +43,8 @@ class HandleInertiaRequests extends Middleware
                     : null,
                 // Who may "log in as" others: superadmin, or the right to edit users.
                 'canImpersonate' => $user !== null && Impersonation::allowedFor($user) && ! Impersonation::active(),
+                // Two-step sign-in is on for this website (shows "Reset 2FA" on the users page).
+                'twoFactor' => TwoFactorGate::enabled(),
             ],
             'locale' => app()->getLocale(),
             // Which page this is, so the `?` help panel can ask for its articles.

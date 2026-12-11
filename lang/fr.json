@@ -118,5 +118,16 @@
     "Ad Hoc": "Ponctuel",
     "Equipment purchase: :count unit(s)": "Achat de matériel : :count unité(s)",
     "Equipment purchase: :identifier": "Achat de matériel : :identifier",
-    "Two players have the same shirt number.": "Deux joueurs ont le même numéro de maillot."
+    "Two players have the same shirt number.": "Deux joueurs ont le même numéro de maillot.",
+    "two_factor.mail.code_subject": "Code de connexion :app",
+    "two_factor.mail.hello": "Bonjour :name,",
+    "two_factor.mail.code_intro": "Utilisez ce code pour terminer la connexion :",
+    "two_factor.mail.code_expires": "Le code est valable :minutes minutes, une seule fois.",
+    "two_factor.mail.code_ignore": "Si vous n'avez pas essayé de vous connecter, ignorez cet e-mail et changez votre mot de passe.",
+    "two_factor.mail.login_subject": "Nouvelle connexion à votre compte :app",
+    "two_factor.mail.login_intro": "Votre compte vient d'être ouvert sur un nouvel appareil.",
+    "two_factor.mail.login_device": "Appareil",
+    "two_factor.mail.login_ip": "Adresse IP",
+    "two_factor.mail.login_time": "Heure",
+    "two_factor.mail.login_not_you": "Si ce n'était pas vous, changez votre mot de passe maintenant et prévenez le responsable du club."
 }

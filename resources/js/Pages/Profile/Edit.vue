@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
+import TwoFactorSection from './Partials/TwoFactorSection.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -12,6 +13,8 @@ defineProps({
     status: {
         type: String,
     },
+    twoFactor: { type: Object, default: null },
+    recoveryCodes: { type: Array, default: null },
 });
 </script>
 
@@ -45,6 +48,13 @@ defineProps({
                     class="bg-white dark:bg-slate-900 p-4 shadow sm:rounded-lg sm:p-8"
                 >
                     <UpdatePasswordForm class="max-w-xl" />
+                </div>
+
+                <div
+                    v-if="twoFactor"
+                    class="bg-white dark:bg-slate-900 p-4 shadow sm:rounded-lg sm:p-8"
+                >
+                    <TwoFactorSection :two-factor="twoFactor" :recovery-codes="recoveryCodes" class="max-w-3xl" />
                 </div>
 
                 <div

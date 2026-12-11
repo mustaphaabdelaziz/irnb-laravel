@@ -177,7 +177,7 @@ jobs:
             # connection drops; the log is printed when it ends.
             ssh hostinger "cd ~/deploy-incoming/$run && nohup bash remote-deploy.sh ~/$SITES_ROOT/$club $(basename "$zip") $VERSION > $club.log 2>&1; rc=\$?; cat $club.log; exit \$rc" || status=$?
             echo "::endgroup::"
-            if [ "$status" != 0 ]; then echo "::error::$club failed and was rolled back; the clubs after it were not updated."; break; fi
+            if [ "$status" != 0 ]; then echo "::error::$club failed: its log above says whether the site was left untouched (STOPPED) or put back to the previous version (rollback). The clubs after it were not updated."; break; fi
           done
           ssh hostinger "rm -rf ~/deploy-incoming/$run"
           exit $status

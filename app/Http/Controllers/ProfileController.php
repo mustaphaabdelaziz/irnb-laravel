@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\TwoFactor\SecuritySummary;
+use App\Services\TwoFactor\TwoFactorGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,10 +17,13 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request, SecuritySummary $security): Response
     {
         return Inertia::render('Profile/Edit', [
             'status' => session('status'),
+            'twoFactor' => TwoFactorGate::enabled() ? $security->for($request) : null,
+            // Shown once, right after they are made.
+            'recoveryCodes' => session('two_factor_recovery_codes'),
         ]);
     }
 

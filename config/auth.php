@@ -114,4 +114,13 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Two-step sign-in on the website (never on the desktop app). Off until the
+    | owner has checked that the server can send email.
+    */
+    'two_factor' => [
+        'enabled' => (bool) env('TWO_FACTOR_ENABLED', false),
+        'trust_days' => 30,
+    ],
+
 ];

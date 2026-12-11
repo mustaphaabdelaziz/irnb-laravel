@@ -31,9 +31,11 @@ import Icon from '@/Components/Icon.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 import MobileTabBar from '@/Components/MobileTabBar.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
+import { useInstallPrompt } from '@/Composables/useInstallPrompt';
 
 const { t, locale: i18nLocale } = useI18n();
 const page = usePage();
+const { installed } = useInstallPrompt();
 const { isSuperadmin } = useCan();
 const { sections, url } = useNavigation();
 const { isOpen, toggleSection, compact, toggleNarrow } = useSidebarState();
@@ -344,6 +346,7 @@ function switchLocale(code) {
                     <template #content>
                         <DropdownLink :href="route('profile.edit')">{{ t('profile') }}</DropdownLink>
                         <DropdownLink :href="route('profile.activity')">{{ t('activity.my_title') }}</DropdownLink>
+                        <DropdownLink v-if="!isDesktop && !installed" :href="route('install')">{{ t('install.button') }}</DropdownLink>
                         <DropdownLink :href="route('logout')" method="post" as="button">{{ t('logout') }}</DropdownLink>
                     </template>
                 </Dropdown>

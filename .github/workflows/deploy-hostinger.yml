@@ -147,9 +147,20 @@ jobs:
             User $USER
             IdentityFile ~/.ssh/hostinger
             IdentitiesOnly yes
+            ConnectTimeout 10
             ServerAliveInterval 30
           EOF
-          ssh hostinger 'php -v | head -n 1'
+          for attempt in 1 2 3; do
+            if ssh hostinger 'php -v | head -n 1'; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Could not connect to Hostinger after 3 attempts." >&2
+              exit 1
+            fi
+            echo "SSH check failed (attempt $attempt/3); retrying in 5 seconds..." >&2
+            sleep 5
+          done
 
       - name: Deploy
         env:

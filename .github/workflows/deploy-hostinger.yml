@@ -139,7 +139,15 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/hostinger && chmod 600 ~/.ssh/hostinger
           if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else ssh-keyscan -p "${PORT:-65002}" "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          else
+            # Hostinger can be slow to answer: keyscan's default 5 s timeout once
+            # failed the job silently (bash -e). Retry, then say what went wrong.
+            for try in 1 2 3; do
+              ssh-keyscan -T 20 -p "${PORT:-65002}" "$HOST" > ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ] && break
+              echo "Host key scan attempt $try failed; retrying in 10 s"; sleep 10
+            done
+            [ -s ~/.ssh/known_hosts ] || { echo "Could not read Hostinger's host key: re-run, or set the HOSTINGER_KNOWN_HOSTS secret to the server's known_hosts lines"; exit 1; }
+          fi
           cat > ~/.ssh/config <<EOF
           Host hostinger
             HostName $HOST

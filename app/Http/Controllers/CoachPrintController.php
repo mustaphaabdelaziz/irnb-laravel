@@ -70,7 +70,8 @@ class CoachPrintController extends Controller
             'subject' => CoachPayments::subject($coach, $payment->period_from, $payment->period_to),
             'words' => AmountInWords::format((float) $payment->net, $locale),
             'method' => $this->methodLabel($payment),
-            'balanceAfter' => CoachLedger::balanceAt($ledger, $row['date']),
+            // Only a payment that counts has moved the balance: a pending or void one prints no "after".
+            'balanceAfter' => $row['state'] === CoachPayment::COUNTED ? CoachLedger::balanceAt($ledger, $row['date']) : null,
             'signatories' => BoardSignatories::names(),
         ])->render();
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Coaches;
 
 use App\Enums\SessionState;
+use App\Models\CoachAdjustment;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use App\Services\Pdf\PdfService;
@@ -122,7 +123,8 @@ class CoachPrintTest extends TestCase
     {
         $coach = $this->paidCoach('1000', ['name' => 'Karim Coach']);
         $line = $this->line($this->training($this->category(), '2026-11-10', ['state' => SessionState::Held]), $coach, ['presence' => 'present', 'rate' => '1000']);
-        $bonus = $this->adjustment($coach, '2026-11-22', '300', 'Season bonus');
+        // The same id as the session line, set explicitly so it holds on every database.
+        $bonus = CoachAdjustment::forceCreate(['id' => $line->id, 'coach_id' => $coach->id, 'date' => '2026-11-22', 'amount' => '300', 'reason' => 'Season bonus']);
         $this->assertSame($line->id, $bonus->id);
 
         $html = $this->statementHtml($coach);
@@ -148,6 +150,45 @@ class CoachPrintTest extends TestCase
         $this->assertStringContainsString('class="void"', $html);
         $this->assertStringContainsString('Advance', $html);
         $this->assertStringNotContainsString('Closing balance', $html);
+    }
+
+    #[Test]
+    public function the_slip_shows_the_balance_after_the_payment_only_once_it_counts(): void
+    {
+        $coach = $this->paidCoach('1000', ['name' => 'Karim Coach']);
+        $this->line($this->training($this->category(), '2026-11-10', ['state' => SessionState::Held]), $coach, ['presence' => 'present', 'rate' => '1000']);
+        $counted = $this->expensePayment($coach, '2026-11-15', '400');
+        $pending = $this->orderPayment($coach, '2026-11-16', '300', PaymentOrder::DRAFT);
+        $void = $this->expensePayment($coach, '2026-11-17', '200');
+        $void->transaction->update(['archived' => true]);
+        $user = User::factory()->admin()->create(['preferred_lng' => 'en']);
+        // One mock for the three requests: the route keeps its first controller instance.
+        $html = new \ArrayObject;
+        $this->mock(PdfService::class, fn (MockInterface $mock) => $mock->shouldReceive('stream')->times(3)
+            ->andReturnUsing(function (string $page) use ($html) {
+                $html[] = $page;
+
+                return response('pdf');
+            }));
+        foreach ([$counted, $pending, $void] as $payment) {
+            $this->actingAs($user)->get(route('coaches.payments.slip', [$coach, $payment]))->assertOk();
+        }
+
+        $this->assertStringContainsString('Balance after this payment', $html[0]);
+        $this->assertStringContainsString('600,00', $html[0]);
+        $this->assertStringNotContainsString('Balance after this payment', $html[1]);
+        $this->assertStringNotContainsString('Balance after this payment', $html[2]);
+    }
+
+    #[Test]
+    public function the_statement_heads_the_sessions_column_details(): void
+    {
+        [$coach] = $this->seedMoney();
+
+        $html = $this->statementHtml($coach);
+
+        $this->assertMatchesRegularExpression('/<th>Details<\/th>.*<th>Reason<\/th>/s', $html);
+        $this->assertSame(1, substr_count($html, '<th>Reason</th>')); // the deductions table only
     }
 
     #[Test]

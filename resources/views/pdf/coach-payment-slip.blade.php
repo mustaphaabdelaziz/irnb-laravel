@@ -1,7 +1,8 @@
 @php
     $L = fn (string $key) => \App\Support\UiLang::get($key);
     $money = fn ($value) => number_format((float) $value, 2, ',', ' ').' '.$club['currency'];
-    $after = (float) $balanceAfter;
+    // Null for a pending or void payment: it has not moved the balance.
+    $after = $balanceAfter === null ? null : (float) $balanceAfter;
 @endphp
 <!DOCTYPE html>
 <html>
@@ -36,10 +37,12 @@
         <tr><td class="label">{{ $L('coach.money.method') }}</td><td>{{ \App\Support\PdfText::ltrIfLatin($method) }}</td></tr>
         <tr><td class="label">{{ $L('coach.money.reference') }}</td><td>@if ($row['reference'])<bdo dir="ltr">{{ $row['reference'] }}</bdo>@else — @endif</td></tr>
         <tr><td class="label">{{ $L('coach.money.status') }}</td><td>{{ $L('coach.payment_state.'.$row['state']) }}</td></tr>
-        <tr>
-            <td class="label">{{ $L('coach.slip.balance_after') }}</td>
-            <td>@if ($after < 0){{ $L('coach.money.advance') }}: @endif<bdo dir="ltr">{{ $money(abs($after)) }}</bdo></td>
-        </tr>
+        @if ($after !== null)
+            <tr>
+                <td class="label">{{ $L('coach.slip.balance_after') }}</td>
+                <td>@if ($after < 0){{ $L('coach.money.advance') }}: @endif<bdo dir="ltr">{{ $money(abs($after)) }}</bdo></td>
+            </tr>
+        @endif
     </table>
 
     @include('pdf.partials.coach-signatures')

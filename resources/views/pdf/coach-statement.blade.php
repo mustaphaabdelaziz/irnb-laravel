@@ -42,7 +42,7 @@
         <thead>
             <tr>
                 <th style="width:22%;">{{ $L('date') }}</th>
-                <th>{{ $L('coach.money.reason') }}</th>
+                <th>{{ $L('coach.money.details') }}</th>
                 <th class="num" style="width:18%;">{{ $L('coach.money.amount') }}</th>
                 <th style="width:16%;">{{ $L('coach.money.status') }}</th>
             </tr>

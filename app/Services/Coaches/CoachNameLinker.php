@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * One-time tool for the coach names typed on sessions before coach lines
  * existed: each name (trimmed) is linked to a coach once, which gives every
- * held session with that name a present line, or it is skipped. The typed
- * text stays on the sessions as history.
+ * held session with that name and no coach line yet a present line, or it is
+ * skipped. The typed text stays on the sessions as history.
  */
 final class CoachNameLinker
 {
@@ -55,7 +55,8 @@ final class CoachNameLinker
             if ($coach !== null) {
                 $value = $coach->is_paid ? number_format((float) ($rate ?? 0), 2, '.', '') : '0.00';
                 $now = now();
-                $ids = $this->heldSessions()->filter(fn (object $s) => trim($s->coach) === $name)->pluck('id');
+                // A session that already has coach lines (e.g. recorded by hand) is left as it is.
+                $ids = $this->heldSessions(withoutLines: true)->filter(fn (object $s) => trim($s->coach) === $name)->pluck('id');
                 foreach ($ids->chunk(500) as $chunk) {
                     $created += DB::table('session_coaches')->insertOrIgnore($chunk->map(fn ($id) => [
                         'training_session_id' => (int) $id,
@@ -82,12 +83,14 @@ final class CoachNameLinker
         });
     }
 
-    /** @return Collection<int, object{id: int, coach: string, date: string}> held sessions with a typed coach name */
-    private function heldSessions(): Collection
+    /** @return Collection<int, object{id: int, coach: string, date: string}> held sessions with a typed coach name (optionally only those with no coach line) */
+    private function heldSessions(bool $withoutLines = false): Collection
     {
         return DB::table('training_sessions')
             ->where('state', SessionState::Held->value)
             ->whereNotNull('coach')
+            ->when($withoutLines, fn ($query) => $query->whereNotExists(fn ($lines) => $lines->selectRaw('1')
+                ->from('session_coaches')->whereColumn('session_coaches.training_session_id', 'training_sessions.id')))
             ->get(['id', 'coach', 'date'])
             ->filter(fn (object $s) => trim((string) $s->coach) !== '')
             ->values();

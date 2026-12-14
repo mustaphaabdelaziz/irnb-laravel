@@ -79,6 +79,26 @@ class CoachLegacyNamesTest extends TestCase
     }
 
     #[Test]
+    public function linking_skips_held_sessions_that_already_have_coach_lines(): void
+    {
+        $s = $this->sessionsTypedBy();
+        $byHand = $this->coach();
+        $this->line($s['held2'], $byHand, ['presence' => 'present', 'rate' => '0']);
+        $walid = $this->coach();
+
+        $this->actingAs($this->admin())->post(route('coaches.legacy-names.store'), ['name' => 'Walid', 'coach_id' => $walid->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([$s['held1']->id], SessionCoach::where('coach_id', $walid->id)->pluck('training_session_id')->all());
+        $this->assertSame([$byHand->id], SessionCoach::where('training_session_id', $s['held2']->id)->pluck('coach_id')->all());
+        $this->assertSame(1, CoachNameLink::where('name', 'Walid')->value('sessions_linked'));
+
+        // The list still counts every held session with the name.
+        $this->actingAs($this->admin())->get(route('coaches.legacy-names.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('names.1.name', 'Walid')->where('names.1.sessions', 2));
+    }
+
+    #[Test]
     public function a_volunteer_and_a_user_without_finance_edit_link_at_zero(): void
     {
         $this->sessionsTypedBy();

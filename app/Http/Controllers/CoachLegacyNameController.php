@@ -7,7 +7,6 @@ use App\Models\CoachNameLink;
 use App\Services\Coaches\CoachNameLinker;
 use App\Services\Competitions\TeamAccess;
 use App\Support\CoachMoney;
-use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -21,8 +20,8 @@ class CoachLegacyNameController extends Controller
     {
         return Inertia::render('Coaches/LegacyNames', [
             'names' => $linker->names(),
-            'coachOptions' => Coach::query()->orderBy('name')->get(['id', 'name', 'kind', 'is_paid'])
-                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => UiLang::get('coach.kind.'.$c->kind->value), 'is_paid' => $c->is_paid])
+            'coachOptions' => Coach::query()->orderBy('name')->withPickerBranches()->get(['id', 'name', 'kind', 'is_paid'])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => $c->pickerDescription(), 'is_paid' => $c->is_paid])
                 ->values(),
             'canEditMoney' => CoachMoney::canEdit($request->user()),
         ]);

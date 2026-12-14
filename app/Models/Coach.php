@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CoachKind;
 use App\Models\Concerns\SerializesClubDates;
+use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -65,6 +66,29 @@ class Coach extends Model
     {
         return $this->belongsToMany(Team::class, 'team_coaches')
             ->withPivot(['season_start_year', 'role'])->withTimestamps();
+    }
+
+    /** The branches (sports) this coach coaches, picked on the coach form. */
+    public function branches(): BelongsToMany
+    {
+        return $this->belongsToMany(Branch::class, 'branch_coach');
+    }
+
+    /** Loads the branch names pickerDescription() reads. */
+    public function scopeWithPickerBranches($query): void
+    {
+        $query->with('branches:id,name,name_ar,name_fr,name_en');
+    }
+
+    /**
+     * The coach pickers' second line: the coach's branches, then the kind
+     * ("Swimming · Outside person"). Eager-load `branches` first.
+     */
+    public function pickerDescription(): string
+    {
+        $branches = $this->branches->sortBy('id')->map(fn (Branch $b) => $b->localized_name)->implode(app()->getLocale() === 'ar' ? '، ' : ', ');
+
+        return implode(' · ', array_filter([$branches, UiLang::get('coach.kind.'.$this->kind->value)]));
     }
 
     /** The weekly slots this coach is on (pivot role, rate). */

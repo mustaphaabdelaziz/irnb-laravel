@@ -18,7 +18,6 @@ use App\Services\Attendance\MarkRecorder;
 use App\Services\Attendance\Roster;
 use App\Services\Player\RegistrationDisplay;
 use App\Support\CoachMoney;
-use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,8 +80,8 @@ class AttendanceController extends Controller
             'coachLines' => $this->coachLines($session, CoachMoney::canSee($request->user())),
             'coachOptions' => Coach::query()->where('is_active', true)
                 ->orWhereIn('id', $session->coachLines()->select('coach_id'))
-                ->orderBy('name')->get(['id', 'name', 'kind', 'is_paid'])
-                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => UiLang::get('coach.kind.'.$c->kind->value), 'is_paid' => $c->is_paid])
+                ->orderBy('name')->withPickerBranches()->get(['id', 'name', 'kind', 'is_paid'])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => $c->pickerDescription(), 'is_paid' => $c->is_paid])
                 ->values(),
             // The coach name typed before coach lines existed (read-only history).
             'legacyCoach' => $session->coach,

@@ -83,6 +83,7 @@ const chips = () => (props.money ? [
                 <Link :href="route('coaches.index')" class="text-sm text-primary-700 hover:underline dark:text-primary-300">{{ t('coaches') }}</Link>
                 <span class="text-slate-400">/</span>
                 <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ coach.name }}</h1>
+                <span v-for="b in coach.branch_names ?? []" :key="b" class="rounded bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-800 dark:bg-primary-500/15 dark:text-primary-300">{{ b }}</span>
                 <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('coach.kind.' + coach.kind) }}</span>
                 <span class="rounded px-2 py-0.5 text-xs" :class="coach.is_paid ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'">{{ coach.is_paid ? t('coach.paid') : t('coach.volunteer') }}</span>
                 <span v-if="!coach.is_active" class="text-xs text-amber-700 dark:text-amber-300">{{ t('coach.inactive') }}</span>

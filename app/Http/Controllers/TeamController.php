@@ -17,7 +17,6 @@ use App\Services\Competitions\TeamMembers;
 use App\Services\Player\DocumentStats;
 use App\Support\CategoryOwnership;
 use App\Support\Season;
-use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -133,8 +132,8 @@ class TeamController extends Controller
             'coachOptions' => Coach::query()
                 ->where(fn ($q) => $q->where('is_active', true)
                     ->orWhereIn('id', DB::table('team_coaches')->where('team_id', $team->id)->where('season_start_year', $season)->select('coach_id')))
-                ->orderBy('name')->get(['id', 'kind', 'name'])
-                ->map(fn (Coach $coach) => ['value' => $coach->id, 'label' => $coach->name, 'description' => UiLang::get('coach.kind.'.$coach->kind->value)])
+                ->orderBy('name')->withPickerBranches()->get(['id', 'kind', 'name'])
+                ->map(fn (Coach $coach) => ['value' => $coach->id, 'label' => $coach->name, 'description' => $coach->pickerDescription()])
                 ->values(),
             'competitions' => $team->competitions()->where('season_start_year', $season)->orderBy('name')->get(['id', 'name', 'type', 'archived']),
             'games' => $team->games()->where('season_start_year', $season)->with('opponent:id,name')->orderBy('date')->get()

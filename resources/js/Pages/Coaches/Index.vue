@@ -34,11 +34,15 @@ const sheetHref = computed(() => route('coaches.presence-sheet', { month: sheetM
 const KINDS = ['external', 'player', 'board_member', 'user'];
 const blank = () => ({
     kind: 'external', name: '', phone: '', player_id: '', board_member_id: '', user_id: '',
-    notes: '', is_active: true, is_paid: false, default_rate: '', withholding_rate: '', bank_name: '', rib: '',
+    branch_ids: [], notes: '', is_active: true, is_paid: false, default_rate: '', withholding_rate: '', bank_name: '', rib: '',
 });
 
 const query = ref('');
 const pay = ref('all'); // all | paid | volunteer
+const branchFilter = ref(''); // '' = every branch
+// Branch column, filter and form field only matter when the club has more than one branch.
+const multiBranch = computed(() => props.branches.length > 1);
+const listSep = computed(() => (locale.value === 'ar' ? '، ' : ', '));
 const showInactive = ref(false);
 const editing = ref(null); // null = closed, 0 = new, id = existing
 const deleteId = ref(null);
@@ -50,7 +54,8 @@ const shown = computed(() => {
     const q = query.value.trim().toLowerCase();
     return props.coaches.filter((c) => (showInactive.value || c.is_active)
         && (pay.value === 'all' || (pay.value === 'paid') === c.is_paid)
-        && (!q || [c.name, c.phone, ...c.teams].some((v) => (v || '').toLowerCase().includes(q))));
+        && (branchFilter.value === '' || c.branch_ids.includes(Number(branchFilter.value)))
+        && (!q || [c.name, c.phone, ...c.teams, ...c.branch_names].some((v) => (v || '').toLowerCase().includes(q))));
 });
 
 function open(coach = null) {
@@ -60,6 +65,7 @@ function open(coach = null) {
         Object.keys(values).forEach((key) => {
             if (coach[key] !== undefined && coach[key] !== null) values[key] = ['default_rate', 'withholding_rate'].includes(key) ? String(coach[key]) : coach[key];
         });
+        values.branch_ids = [...(coach.branch_ids ?? [])];
     }
     Object.assign(form, values);
     editing.value = coach ? coach.id : 0;
@@ -67,11 +73,13 @@ function open(coach = null) {
 
 function save() {
     const options = { preserveScroll: true, onSuccess: () => { editing.value = null; } };
-    form.transform((data) => ({
+    form.transform(({ branch_ids: branchIds, ...data }) => ({
         ...data,
         player_id: data.player_id || null,
         board_member_id: data.board_member_id || null,
         user_id: data.user_id || null,
+        // Hidden field (one-branch club): send nothing, so the saved branch stays.
+        ...(multiBranch.value ? { branch_ids: branchIds } : {}),
     }));
     if (editing.value) form.put(route('coaches.update', editing.value), options);
     else form.post(route('coaches.store'), options);
@@ -106,6 +114,10 @@ const money = (value) => (value === null || value === undefined || value === '' 
                     <option value="paid">{{ t('coach.paid') }}</option>
                     <option value="volunteer">{{ t('coach.volunteer') }}</option>
                 </select>
+                <select v-if="multiBranch" v-model="branchFilter" :aria-label="t('branches')" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
+                    <option value="">{{ t('all_branches') }}</option>
+                    <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
+                </select>
                 <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                     <input v-model="showInactive" type="checkbox" class="rounded" /> {{ t('coach.show_inactive') }}
                 </label>
@@ -125,6 +137,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
                         <tr class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
                             <th class="px-4 py-3 text-start">{{ t('name') }}</th>
                             <th class="px-4 py-3 text-start">{{ t('coach.kind') }}</th>
+                            <th v-if="multiBranch" class="px-4 py-3 text-start">{{ t('branches') }}</th>
                             <th class="px-4 py-3 text-start">{{ t('phone') }}</th>
                             <th class="px-4 py-3 text-start">{{ t('coach.teams') }}</th>
                             <th class="px-4 py-3 text-start">{{ t('coach.pay') }}</th>
@@ -139,8 +152,9 @@ const money = (value) => (value === null || value === undefined || value === '' 
                                 <span v-if="c.link_lost" class="ms-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{{ t('coach.link_lost') }}</span>
                             </td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ t('coach.kind.' + c.kind) }}</td>
+                            <td v-if="multiBranch" class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.branch_names.join(listSep) || '—' }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><bdi dir="ltr">{{ c.phone }}</bdi></td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.teams.join(locale === 'ar' ? '، ' : ', ') || '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.teams.join(listSep) || '—' }}</td>
                             <td class="px-4 py-3">
                                 <span :class="c.is_paid ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="rounded px-1.5 py-0.5 text-xs font-medium">
                                     {{ c.is_paid ? t('coach.paid') : t('coach.volunteer') }}
@@ -155,7 +169,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
                             </td>
                         </tr>
                         <tr v-if="!shown.length">
-                            <td :colspan="canSeeMoney ? 7 : 6" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
+                            <td :colspan="6 + (canSeeMoney ? 1 : 0) + (multiBranch ? 1 : 0)" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -187,6 +201,16 @@ const money = (value) => (value === null || value === undefined || value === '' 
                     <SearchableSelect v-if="form.kind === 'board_member'" v-model="form.board_member_id" :options="options.boardMembers" class="mt-1" />
                     <SearchableSelect v-if="form.kind === 'user'" v-model="form.user_id" :options="options.users" class="mt-1" />
                     <InputError :message="form.errors.player_id || form.errors.board_member_id || (form.kind === 'user' ? form.errors.user_id : '')" class="mt-1" />
+                </div>
+
+                <div v-if="multiBranch">
+                    <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('branches') }}</span>
+                    <div class="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <label v-for="b in branches" :key="b.id" class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm dark:border-slate-700" :class="form.branch_ids.includes(b.id) ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/15' : 'border-slate-300'">
+                            <input v-model="form.branch_ids" type="checkbox" :value="b.id" class="rounded text-primary-600" /> {{ b.name }}
+                        </label>
+                    </div>
+                    <InputError :message="form.errors.branch_ids || Object.entries(form.errors).find(([k]) => k.startsWith('branch_ids.'))?.[1]" class="mt-1" />
                 </div>
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

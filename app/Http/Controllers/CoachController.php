@@ -21,6 +21,7 @@ use App\Support\Season;
 use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -48,7 +49,7 @@ class CoachController extends Controller
             ->pluck('coach_id')->map(fn ($id) => (int) $id)->flip();
 
         return Inertia::render('Coaches/Index', [
-            'coaches' => Coach::query()->orderBy('name')->get()->map(fn (Coach $coach) => [
+            'coaches' => Coach::query()->withPickerBranches()->orderBy('name')->get()->map(fn (Coach $coach) => [
                 'id' => $coach->id,
                 'kind' => $coach->kind->value,
                 'name' => $coach->name,
@@ -62,6 +63,7 @@ class CoachController extends Controller
                 'link_lost' => $coach->hasLostLink(),
                 'in_use' => isset($inUse[$coach->id]),
                 'teams' => ($teams[$coach->id] ?? collect())->pluck('name')->values()->all(),
+                ...self::branchProps($coach),
                 ...($money ? [
                     'default_rate' => $coach->default_rate,
                     'withholding_rate' => $coach->withholding_rate,
@@ -122,6 +124,7 @@ class CoachController extends Controller
             'coach' => [
                 'id' => $coach->id, 'name' => $coach->name, 'kind' => $coach->kind->value, 'phone' => $coach->phone,
                 'is_paid' => $coach->is_paid, 'is_active' => $coach->is_active, 'notes' => $coach->notes, 'link_lost' => $coach->hasLostLink(),
+                ...self::branchProps($coach->loadMissing('branches:id,name,name_ar,name_fr,name_en')),
                 ...($money ? ['default_rate' => $coach->default_rate, 'withholding_rate' => $coach->withholding_rate] : []),
             ],
             'slots' => $sessions->slots($coach, $money),
@@ -139,7 +142,12 @@ class CoachController extends Controller
     public function store(Request $request): RedirectResponse
     {
         abort_if(TeamAccess::isScoped($request->user()), 403);
-        Coach::create($this->validated($request));
+        $data = $this->validated($request);
+        $branchIds = Arr::pull($data, 'branch_ids');
+        DB::transaction(function () use ($data, $branchIds) {
+            $coach = Coach::create($data);
+            $coach->branches()->sync($branchIds ?? []);
+        });
 
         return back()->with('success', 'flash.coach_created');
     }
@@ -147,7 +155,14 @@ class CoachController extends Controller
     public function update(Request $request, Coach $coach): RedirectResponse
     {
         abort_if(TeamAccess::isScoped($request->user()), 403);
-        $coach->update($this->validated($request, $coach));
+        $data = $this->validated($request, $coach);
+        $branchIds = Arr::pull($data, 'branch_ids');
+        DB::transaction(function () use ($coach, $data, $branchIds) {
+            $coach->update($data);
+            if ($branchIds !== null) {
+                $coach->branches()->sync($branchIds);
+            }
+        });
 
         return back()->with('success', 'flash.coach_updated');
     }
@@ -181,6 +196,8 @@ class CoachController extends Controller
             'phone' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['sometimes', 'boolean'],
+            'branch_ids' => ['sometimes', 'array'],
+            'branch_ids.*' => ['integer', 'distinct', 'exists:branches,id'],
         ];
         if ($editsMoney) {
             $rules += [
@@ -207,6 +224,17 @@ class CoachController extends Controller
         }
 
         return $data;
+    }
+
+    /** @return array{branch_ids: list<int>, branch_names: list<string>} the coach's branches in branch order */
+    private static function branchProps(Coach $coach): array
+    {
+        $branches = $coach->branches->sortBy('id')->values();
+
+        return [
+            'branch_ids' => $branches->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            'branch_names' => $branches->map(fn (Branch $b) => $b->localized_name)->all(),
+        ];
     }
 
     /** @return list<array<string, mixed>> players still in the club, A–Z */

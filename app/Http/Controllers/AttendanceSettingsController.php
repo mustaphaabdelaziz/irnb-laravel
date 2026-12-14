@@ -23,7 +23,6 @@ use App\Support\AttendanceSettings;
 use App\Support\CategoryOwnership;
 use App\Support\CoachMoney;
 use App\Support\Season;
-use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,8 +56,8 @@ class AttendanceSettingsController extends Controller
             // The slot coaches picker: active coaches, plus any coach already on a slot (for its name).
             'coachOptions' => Coach::query()->where('is_active', true)
                 ->orWhereIn('id', DB::table('schedule_coaches')->select('coach_id'))
-                ->orderBy('name')->get(['id', 'name', 'kind', 'is_active'])
-                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => UiLang::get('coach.kind.'.$c->kind->value), 'active' => $c->is_active])
+                ->orderBy('name')->withPickerBranches()->get(['id', 'name', 'kind', 'is_active'])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => $c->pickerDescription(), 'active' => $c->is_active])
                 ->values(),
             'canSeeMoney' => $money,
             'canEditMoney' => CoachMoney::canEdit($request->user()),

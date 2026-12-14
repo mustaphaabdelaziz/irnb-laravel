@@ -1,9 +1,10 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import Modal from '@/Components/Modal.vue';
 import InputError from '@/Components/InputError.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { groupsFor } from '@/lib/groupPicker';
 
@@ -18,11 +19,12 @@ const props = defineProps({
     date: { type: String, required: true }, // 'Y-m-d'
     playerStatuses: { type: Array, default: () => [] }, // [{ id, name }]
     rosterStatusIds: { type: Array, default: () => [] }, // the settings' default roster set
+    coachOptions: { type: Array, default: () => [] }, // [{ value, label, description }]
 });
 const emit = defineEmits(['close']);
 const { t } = useI18n();
 
-const form = useForm({ branch_id: null, category_id: null, group_id: null, category_ids: [], kind: 'extra', date: '', start_time: '18:00', end_time: '19:30', title: '', roster_status_ids: [] });
+const form = useForm({ branch_id: null, category_id: null, group_id: null, category_ids: [], kind: 'extra', date: '', start_time: '18:00', end_time: '19:30', title: '', roster_status_ids: [], coaches: [] });
 const offered = computed(() => categoriesForBranch(props.categories, form.branch_id));
 // The training groups of the chosen branch + category; none = the field is not shown.
 const groupOptions = computed(() => groupsFor(props.groups, form.branch_id, form.category_id));
@@ -55,12 +57,22 @@ watch(() => form.branch_id, () => {
 
 // Only a pre-season session can be shared; the primary category is always part of it.
 const others = computed(() => offered.value.filter((c) => c.id !== form.category_id));
+// ---- Coaches of the new session ----
+const coachPick = ref('');
+const coachLabel = (id) => props.coachOptions.find((o) => o.value === id)?.label ?? '';
+const coachChoices = computed(() => props.coachOptions.filter((o) => !form.coaches.some((c) => c.coach_id === o.value)));
+function addCoach(id) {
+    if (id && !form.coaches.some((c) => c.coach_id === id)) form.coaches.push({ coach_id: id, role: form.coaches.length ? 'assistant' : 'head' });
+    nextTick(() => { coachPick.value = ''; });
+}
+
 function submit() {
     form
         .transform((d) => ({
             ...d,
             category_ids: d.kind === 'preseason' ? [d.category_id, ...d.category_ids.filter((id) => id !== d.category_id)] : [],
             title: d.title || null,
+            coaches: d.coaches.map(({ coach_id, role }) => ({ coach_id, role })),
             // A pre-season session never has a group.
             group_id: d.kind === 'preseason' ? null : d.group_id,
             // No player status defined at all: left out, the roster takes the default.
@@ -123,6 +135,17 @@ const input = 'rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('att.roster_statuses_help') }}</p>
             </fieldset>
             <label data-help="add-title" class="block text-sm">{{ t('att.title_goal') }}<input v-model="form.title" type="text" maxlength="150" :placeholder="t('att.title_placeholder')" :class="[input, 'mt-1 block w-full']" /></label>
+            <div class="space-y-2 text-sm">
+                <div>{{ t(att.coaches) }}</div>
+                <div v-for="(c, i) in form.coaches" :key="c.coach_id" class="flex items-center gap-2">
+                    <span class="flex-1 font-medium text-slate-800 dark:text-slate-200">{{ coachLabel(c.coach_id) }}</span>
+                    <select v-model="c.role" :aria-label="t(att.coaches)" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900">
+                        <option v-for="r in [head, assistant]" :key="r" :value="r">{{ t(`comp.coach_${r}`) }}</option>
+                    </select>
+                    <button type="button" class="text-xs text-rose-600 hover:underline dark:text-rose-400" @click="form.coaches.splice(i, 1)">{{ t(att.delete) }}</button>
+                </div>
+                <SearchableSelect v-model="coachPick" :options="coachChoices" :placeholder="t(att.add_coach)" @update:model-value="addCoach" />
+            </div>
             <InputError v-for="(e, k) in otherErrors" :key="k" :message="tr(e)" />
             <div class="flex justify-end gap-2">
                 <button type="button" class="rounded-lg px-3 py-2 text-sm text-slate-500 ring-1 ring-slate-200 dark:ring-slate-700 dark:text-slate-400" @click="emit('close')">{{ t('att.close') }}</button>

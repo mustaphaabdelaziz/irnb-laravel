@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CoachRole;
 use App\Enums\SessionKind;
 use App\Enums\SessionState;
 use App\Models\Branch;
+use App\Models\SessionCoach;
 use App\Models\TrainingGroup;
 use App\Models\TrainingSession;
 use App\Services\Activity\ActivityAction;
@@ -41,6 +43,10 @@ class TrainingSessionController extends Controller
             // The player statuses its roster is drawn from (the dialog pre-checks the settings' default).
             'roster_status_ids' => ['nullable', 'array', 'min:1'],
             'roster_status_ids.*' => ['integer', 'distinct', 'exists:player_statuses,id'],
+            // The coaches of a hand-added session (regular ones take their weekly slot's).
+            'coaches' => ['nullable', 'array'],
+            'coaches.*.coach_id' => ['required', 'integer', 'distinct', Rule::exists('coaches', 'id')->where('is_active', true)],
+            'coaches.*.role' => ['required', Rule::enum(CoachRole::class)],
             ...$this->slotRules(),
         ], ['roster_status_ids.min' => 'att.error.roster_statuses_required']);
         if (isset($data['roster_status_ids'])) {
@@ -60,8 +66,11 @@ class TrainingSessionController extends Controller
 
         try {
             $session = DB::transaction(function () use ($data, $categoryIds, $request) {
-                $session = TrainingSession::create(Arr::except($data, 'category_ids') + ['state' => SessionState::Planned]);
+                $session = TrainingSession::create(Arr::except($data, ['category_ids', 'coaches']) + ['state' => SessionState::Planned]);
                 $session->categories()->syncWithoutDetaching($categoryIds);
+                foreach ($data['coaches'] ?? [] as $row) {
+                    SessionCoach::create(['training_session_id' => $session->id, 'coach_id' => (int) $row['coach_id'], 'role' => $row['role']]);
+                }
                 ActivityRecorder::record($request->user(), ActivityAction::TRAINING_SESSION_CREATED, $session, ['kind' => $data['kind']]);
 
                 return $session;

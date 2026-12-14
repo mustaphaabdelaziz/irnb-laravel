@@ -20,7 +20,6 @@ class SaveAttendanceMarksRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'coach' => ['nullable', 'string', 'max:100'],
             'title' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'marks' => ['required', 'array', 'min:1'],

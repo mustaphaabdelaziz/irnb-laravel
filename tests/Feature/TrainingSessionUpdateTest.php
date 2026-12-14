@@ -60,14 +60,14 @@ class TrainingSessionUpdateTest extends TestCase
         $this->mark($training, $this->player($u15));
 
         $this->edit($training, [
-            'title' => 'Finishing', 'coach' => 'Karim', 'notes' => 'Wet pitch',
+            'title' => 'Finishing', 'notes' => 'Wet pitch',
             'date' => '2026-10-06', 'start_time' => '17:00', 'end_time' => '18:30',
         ])->assertSessionHasNoErrors()->assertSessionHas('success', 'flash.training_session_updated');
 
         $fresh = $training->fresh();
-        $this->assertSame(['Finishing', 'Karim', 'Wet pitch', '2026-10-06', '17:00', '18:30', '2026-10-05'],
-            [$fresh->title, $fresh->coach, $fresh->notes, $fresh->date, $fresh->start_time, $fresh->end_time, $fresh->moved_from]);
-        $this->assertSame(['coach', 'date', 'end_time', 'moved_from', 'notes', 'start_time', 'title'],
+        $this->assertSame(['Finishing', 'Wet pitch', '2026-10-06', '17:00', '18:30', '2026-10-05'],
+            [$fresh->title, $fresh->notes, $fresh->date, $fresh->start_time, $fresh->end_time, $fresh->moved_from]);
+        $this->assertSame(['date', 'end_time', 'moved_from', 'notes', 'start_time', 'title'],
             collect(ActivityLog::where('action', ActivityAction::TRAINING_SESSION_UPDATED)->sole()->properties['fields'])->sort()->values()->all());
     }
 

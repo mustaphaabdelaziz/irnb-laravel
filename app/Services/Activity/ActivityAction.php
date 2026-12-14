@@ -107,6 +107,8 @@ class ActivityAction
 
     const TRAINING_SESSION_RESET = 'training_session_reset';
 
+    const COACH_PRESENCE_SAVED = 'coach_presence_saved';
+
     // Competitions & matches — recorded from the route map in config/activity.php.
 
     const TEAM_CREATED = 'team_created';
@@ -365,6 +367,7 @@ class ActivityAction
         self::TRAINING_SESSION_UPDATED,
         self::TRAINING_SESSION_DELETED,
         self::TRAINING_SESSION_RESET,
+        self::COACH_PRESENCE_SAVED,
         self::PLAYER_UPDATED,
         self::PLAYER_RESTORED,
         self::PLAYER_DELETED,
@@ -588,6 +591,7 @@ class ActivityAction
             self::TRAINING_SESSION_UPDATED,
             self::TRAINING_SESSION_DELETED,
             self::TRAINING_SESSION_RESET,
+        self::COACH_PRESENCE_SAVED,
             self::SCHEDULE_CREATED,
             self::SCHEDULE_UPDATED,
             self::SCHEDULE_DELETED,

@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class MarkRecorder
 {
-    private const LOG_FIELDS = ['coach', 'title', 'notes'];
+    private const LOG_FIELDS = ['title', 'notes'];
 
     public function __construct(private readonly AttendanceStatusCatalog $catalog) {}
 

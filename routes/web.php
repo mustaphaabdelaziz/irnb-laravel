@@ -101,6 +101,7 @@ use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TeamCoachController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\SessionCoachController;
 use App\Http\Controllers\TeamRosterController;
 use App\Http\Controllers\TrainingSessionController;
 use App\Http\Controllers\TransactionController;
@@ -568,6 +569,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::post('/attendance/sessions', [TrainingSessionController::class, 'store'])->name('attendance.sessions.store');
         Route::get('/attendance/sessions/{session}', [AttendanceController::class, 'show'])->name('attendance.sessions.show');
         Route::put('/attendance/sessions/{session}/marks', [AttendanceController::class, 'saveMarks'])->name('attendance.sessions.marks');
+        Route::put('/attendance/sessions/{session}/coaches', [SessionCoachController::class, 'update'])->name('attendance.sessions.coaches');
         Route::post('/attendance/sessions/{session}/cancel', [TrainingSessionController::class, 'cancel'])->name('attendance.sessions.cancel');
         Route::put('/attendance/sessions/{session}', [TrainingSessionController::class, 'update'])->name('attendance.sessions.update');
         Route::post('/attendance/sessions/{session}/reset', [TrainingSessionController::class, 'reset'])->name('attendance.sessions.reset');

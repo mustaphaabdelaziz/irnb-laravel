@@ -99,6 +99,7 @@ class AttendancePermissionTest extends TestCase
             ActivityAction::TRAINING_SESSION_UPDATED,
             ActivityAction::TRAINING_SESSION_DELETED,
             ActivityAction::TRAINING_SESSION_RESET,
+            ActivityAction::COACH_PRESENCE_SAVED,
             ActivityAction::SCHEDULE_CREATED,
             ActivityAction::SCHEDULE_UPDATED,
             ActivityAction::SCHEDULE_DELETED,

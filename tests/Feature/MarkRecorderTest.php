@@ -72,7 +72,7 @@ class MarkRecorderTest extends TestCase
             ['player_id' => $a->id, 'status' => 'late', 'minutes' => 12, 'reason' => 'injury'],
             ['player_id' => $b->id, 'status' => 'absent_excused', 'minutes' => 5, 'reason' => 'school', 'note' => 'Exam'],
             ['player_id' => $c->id, 'status' => 'present', 'note' => ''],
-        ], $admin, ['coach' => 'Karim', 'title' => 'Endurance', 'notes' => null]);
+        ], $admin, ['title' => 'Endurance', 'notes' => null]);
 
         $this->assertSame(3, $count);
         $marks = $session->attendances()->get()->keyBy('player_id');
@@ -86,7 +86,6 @@ class MarkRecorderTest extends TestCase
 
         $session->refresh();
         $this->assertSame(SessionState::Held, $session->state);
-        $this->assertSame('Karim', $session->coach);
         $this->assertSame('Endurance', $session->title);
         $this->assertSame(1, ActivityLog::where('action', 'attendance_marked')->count());
     }
@@ -102,12 +101,12 @@ class MarkRecorderTest extends TestCase
         $recorder->save($session, [
             ['player_id' => $a->id, 'status' => 'present'],
             ['player_id' => $b->id, 'status' => 'present'],
-        ], null, ['coach' => 'Karim']);
+        ], null, ['title' => 'Speed']);
         $recorder->save($session, [['player_id' => $a->id, 'status' => 'absent_unexcused']], null);
 
         $this->assertSame([$a->id], $session->attendances()->pluck('player_id')->all());
         $this->assertSame(AttendanceStatus::AbsentUnexcused->value, $session->attendances()->first()->status);
-        $this->assertSame('Karim', $session->fresh()->coach); // null log keeps it
+        $this->assertSame('Speed', $session->fresh()->title); // null log keeps it
     }
 
     #[Test]

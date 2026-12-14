@@ -145,6 +145,30 @@ class SessionCoachPresenceTest extends TestCase
     }
 
     #[Test]
+    public function a_kept_line_is_updated_in_place_when_line_ids_and_coach_ids_differ(): void
+    {
+        // Line ids and coach ids drift apart in real data (MySQL never reuses ids).
+        $session = $this->training($this->category(), '2026-10-12');
+        $this->coach();
+        [$a, $b] = [$this->coach(), $this->coach(['name' => 'Walid'])];
+        $kept = $this->line($session, $b); // no coach sent below has this line's id
+        $this->assertNotContains($kept->id, [$a->id, $b->id]);
+
+        $this->save($session, [
+            ['coach_id' => $b->id, 'role' => 'head', 'presence' => 'present'],
+            ['coach_id' => $a->id, 'role' => 'assistant', 'presence' => null],
+        ])->assertSessionHasNoErrors();
+
+        $lines = $session->coachLines()->get()->keyBy('coach_id');
+        $this->assertCount(2, $lines);
+        $this->assertSame($kept->id, $lines[$b->id]->id);
+        $this->assertSame(CoachPresence::Present, $lines[$b->id]->presence);
+        $changes = ActivityLog::where('action', ActivityAction::COACH_PRESENCE_SAVED)->sole()->properties['changes'];
+        $this->assertSame([['Walid', null, 'present']], array_map(fn (array $c) => [$c['coach'], $c['from'], $c['to']], array_slice($changes, 0, 1)));
+        $this->assertNotContains('removed', array_column($changes, 'to'));
+    }
+
+    #[Test]
     public function an_inactive_coach_can_stay_on_a_session_but_not_be_added(): void
     {
         $session = $this->training($this->category(), '2026-10-12');

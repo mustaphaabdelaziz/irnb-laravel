@@ -36,7 +36,8 @@ final class PresenceRecorder
 
         DB::transaction(function () use ($session, $byCoach, $existing, $coaches, $user, $editsMoney) {
             $changes = [];
-            $removed = $existing->except($byCoach->keys()->all());
+            // Not Eloquent's except(): it drops models by primary key (line id), not by coach id.
+            $removed = $existing->reject(fn (SessionCoach $line) => $byCoach->has($line->coach_id));
             foreach ($removed as $line) {
                 $changes[] = ['coach' => $line->coach?->name, 'from' => $line->presence?->value, 'to' => 'removed', 'rate_from' => $line->rate, 'rate_to' => null];
             }

@@ -13,7 +13,8 @@ use RuntimeException;
  * keeping the finance SETUP (registers, categories, fiscal years) in place.
  *
  * Deleted: subscriptions (+ branch/category links), player obligations,
- * transactions (+ receipt files), transfers and budgets.
+ * transactions (+ receipt files), transfers, budgets, coach payments and
+ * coach bonuses/deductions (owner, 2026-12-14; coach sessions and presence stay).
  * Zeroed:  player debts, register balances, fiscal-year figures (years reopen).
  *
  * Irreversible, so backup() must run first; it copies the SQLite database and
@@ -32,6 +33,8 @@ class FinanceResetService
             'transactions' => DB::table('transactions')->count(),
             'finance_transfers' => DB::table('finance_transfers')->count(),
             'budgets' => DB::table('budgets')->count(),
+            'coach_payments' => DB::table('coach_payments')->count(),
+            'coach_adjustments' => DB::table('coach_adjustments')->count(),
         ];
     }
 
@@ -78,6 +81,11 @@ class FinanceResetService
 
             // Payment orders stay as history (owner, 2026-11-25); only their link to the wiped expense goes.
             DB::table('payment_orders')->whereNotNull('transaction_id')->update(['transaction_id' => null]);
+
+            // Coach money goes with the books (it points at transactions and orders);
+            // the coach's sessions and presence are attendance, and stay.
+            DB::table('coach_payments')->delete();
+            DB::table('coach_adjustments')->delete();
 
             DB::table('player_subscriptions')->delete();
             // The print log only describes the payments being wiped.

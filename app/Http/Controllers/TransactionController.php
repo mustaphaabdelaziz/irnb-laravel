@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Transaction\StoreTransactionRequest;
 use App\Models\BoardMeeting;
+use App\Models\CoachPayment;
 use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
 use App\Models\FiscalYear;
@@ -16,6 +17,7 @@ use App\Models\TransactionRevision;
 use App\Models\WebsiteConfig;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
+use App\Services\Coaches\CoachLedger;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
 use App\Services\Finance\RecalculatePlayerDebtService;
@@ -36,6 +38,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -265,6 +268,7 @@ class TransactionController extends Controller
             unset($validated['related_entity_type'], $validated['related_entity_id']);
         }
         unset($validated['receipt']);
+        $this->assertCoachPaymentKept($transaction, $validated);
 
         $financeCategory = FinanceCategory::find($validated['finance_category_id']);
         $validated['category'] = Str::slug($financeCategory->name, '_');
@@ -321,6 +325,37 @@ class TransactionController extends Controller
 
         return redirect()->route('transactions.show', $transaction)
             ->with('success', 'flash.transaction_updated');
+    }
+
+    /**
+     * A coach payment froze its gross and net when it was recorded: the expense
+     * it counts through keeps its amount, type and linked entity. The date, the
+     * note, the register and the method stay editable; archiving still voids it.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assertCoachPaymentKept(Transaction $transaction, array $validated): void
+    {
+        if (! CoachPayment::locksTransaction($transaction)) {
+            return;
+        }
+
+        $errors = [];
+        if (CoachLedger::cents($validated['amount']) !== CoachLedger::cents($transaction->amount)) {
+            $errors['amount'] = __('validation.coach_payment_amount_locked');
+        }
+        if ($validated['transaction_type'] !== $transaction->transaction_type) {
+            $errors['transaction_type'] = __('validation.coach_payment_type_locked');
+        }
+        $sentType = array_key_exists('related_entity_type', $validated) ? ($validated['related_entity_type'] ?: null) : $transaction->related_entity_type;
+        $sentId = array_key_exists('related_entity_id', $validated) ? ($validated['related_entity_id'] ?: null) : $transaction->related_entity_id;
+        if ($sentType !== $transaction->related_entity_type || (int) $sentId !== (int) $transaction->related_entity_id) {
+            $errors['related_entity_id'] = __('validation.coach_payment_payee_locked');
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /** The uploaded receipt file (not the printed PDF receipt, which is transactions.receipt). */

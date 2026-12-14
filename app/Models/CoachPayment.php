@@ -88,6 +88,20 @@ class CoachPayment extends Model
         return $paidOn ?? $this->payment_date;
     }
 
+    /** Does a coach payment count through this expense, its own or its paid order's? Then its amount, type and payee are frozen. */
+    public static function locksTransaction(Transaction $transaction): bool
+    {
+        return self::query()->where('transaction_id', $transaction->id)
+            ->orWhereIn('payment_order_id', PaymentOrder::query()->select('id')->where('transaction_id', $transaction->id))
+            ->exists();
+    }
+
+    /** Does a coach payment go through this order? Then its amount and beneficiary are frozen. */
+    public static function locksOrder(PaymentOrder $order): bool
+    {
+        return self::query()->where('payment_order_id', $order->id)->exists();
+    }
+
     private static function live(?Transaction $transaction): bool
     {
         return $transaction !== null && ! $transaction->archived;

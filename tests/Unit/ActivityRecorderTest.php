@@ -58,7 +58,7 @@ class ActivityRecorderTest extends TestCase
         sort($all);
 
         $this->assertSame($all, $inAreas);
-        $this->assertCount(148, ActivityAction::ALL);
+        $this->assertCount(150, ActivityAction::ALL);
         $this->assertSame(count($inAreas), count(array_unique($inAreas)));
     }
 

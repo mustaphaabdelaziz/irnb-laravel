@@ -207,6 +207,8 @@ return [
         'coaches.presence-sheet' => ['coaches', 'view'],
         // Coach money is finance: paying needs finance → add (the controller also asks coaches → view).
         'coaches.payments.store' => ['finance', 'add'],
+        'coaches.adjustments.store' => ['finance', 'add'],
+        'coaches.adjustments.destroy' => ['finance', 'delete'],
     ],
 
     // Route names that need no permission once authenticated.

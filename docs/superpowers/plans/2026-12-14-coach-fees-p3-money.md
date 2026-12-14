@@ -1753,6 +1753,7 @@ class CoachAdjustmentTest extends TestCase
 
         $this->actingAs($this->userWith(['finance' => ['view'], 'coaches' => ['view']]))->post(route('coaches.adjustments.store', $coach), $body)->assertForbidden();
         $this->actingAs($this->userWith(['finance' => ['view', 'add']]))->post(route('coaches.adjustments.store', $coach), $body)->assertForbidden();
+        $this->actingAs($this->userWith(['finance' => ['add'], 'coaches' => ['view']]))->post(route('coaches.adjustments.store', $coach), $body)->assertForbidden();
         $this->actingAs($this->userWith(['finance' => ['view', 'add'], 'coaches' => ['view']]))->delete(route('coaches.adjustments.destroy', [$coach, $adjustment]))->assertForbidden();
         $this->actingAs($this->userWith(['finance' => ['view', 'delete'], 'coaches' => ['view']]))->delete(route('coaches.adjustments.destroy', [$coach, $adjustment]))->assertRedirect();
 
@@ -1781,6 +1782,7 @@ use App\Models\Coach;
 use App\Models\CoachAdjustment;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
+use App\Support\CoachMoney;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -1828,6 +1830,8 @@ class CoachAdjustmentController extends Controller
     private function guard(Request $request, Coach $coach): void
     {
         abort_unless($request->user()->hasPermission('coaches', 'view'), 403);
+        // Permissions are per action: finance add or delete alone must not reach coach money.
+        abort_unless(CoachMoney::canSee($request->user()), 403);
         abort_unless($coach->is_paid, 404);
     }
 }

@@ -2399,7 +2399,7 @@
     "flash.coach_in_use": "Cet entraîneur est affecté à une équipe : désactivez-le plutôt.",
     "flash.coach_name_linked": "Nom relié à l'entraîneur.",
     "flash.coach_name_skipped": "Nom ignoré.",
-    "flash.coach_no_salary_category": "Aucune catégorie de dépense au code SAL : ajoutez-la dans les réglages finances.",
+    "flash.coach_no_salary_category": "La catégorie de dépense Salaires (code SAL) est introuvable. Demandez à l'administrateur de la rétablir.",
     "flash.coach_paid": "Paiement enregistré.",
     "flash.coach_payment_order_created": "Ordre de paiement créé en brouillon : validez-le et payez-le dans les ordres de paiement.",
     "flash.coach_presence_saved": "Entraîneurs enregistrés.",

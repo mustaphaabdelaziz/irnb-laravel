@@ -2399,7 +2399,7 @@
     "flash.coach_in_use": "This coach is on a team: deactivate them instead.",
     "flash.coach_name_linked": "Name linked to the coach.",
     "flash.coach_name_skipped": "Name skipped.",
-    "flash.coach_no_salary_category": "No expense category with code SAL: add it in the finance settings.",
+    "flash.coach_no_salary_category": "The Salaries expense category (code SAL) is missing. Ask the administrator to restore it.",
     "flash.coach_paid": "Payment recorded.",
     "flash.coach_payment_order_created": "Payment order created as a draft: approve and pay it on the payment orders page.",
     "flash.coach_presence_saved": "Coaches saved.",

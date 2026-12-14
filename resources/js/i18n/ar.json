@@ -2399,7 +2399,7 @@
     "flash.coach_in_use": "هذا المدرب مسجل في فريق: عطّله بدلاً من حذفه.",
     "flash.coach_name_linked": "تم ربط الاسم بالمدرب.",
     "flash.coach_name_skipped": "تم تجاهل الاسم.",
-    "flash.coach_no_salary_category": "لا توجد فئة مصاريف بالرمز SAL: أضفها في إعدادات المالية.",
+    "flash.coach_no_salary_category": "فئة مصاريف الأجور والرواتب (الرمز SAL) مفقودة. اطلب من مسؤول التطبيق استعادتها.",
     "flash.coach_paid": "تم تسجيل الدفع.",
     "flash.coach_payment_order_created": "تم إنشاء أمر دفع كمسودة: صادق عليه وادفعه من صفحة أوامر الدفع.",
     "flash.coach_presence_saved": "تم حفظ المدربين.",

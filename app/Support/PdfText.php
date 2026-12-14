@@ -18,4 +18,19 @@ final class PdfText
             preg_split('/\r\n|\r|\n/', (string) $text)
         )));
     }
+
+    /** "from … to …" in the UI language with each date kept left-to-right inside RTL text. */
+    public static function dateRange(string $from, string $to): HtmlString
+    {
+        return new HtmlString(strtr(UiLang::get('coach.money.period_range'), [
+            '{from}' => '<bdo dir="ltr">'.e($from).'</bdo>',
+            '{to}' => '<bdo dir="ltr">'.e($to).'</bdo>',
+        ]));
+    }
+
+    /** Free text with every YYYY-MM-DD date kept left-to-right (mPDF ignores LRM marks). */
+    public static function ltrDates(string $text): HtmlString
+    {
+        return new HtmlString(preg_replace('/\x{200E}?(\d{4}-\d{2}-\d{2})\x{200E}?/u', '<bdo dir="ltr">$1</bdo>', e($text)));
+    }
 }

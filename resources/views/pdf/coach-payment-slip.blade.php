@@ -1,7 +1,6 @@
 @php
     $L = fn (string $key) => \App\Support\UiLang::get($key);
     $money = fn ($value) => number_format((float) $value, 2, ',', ' ').' '.$club['currency'];
-    $range = fn (string $a, string $b) => strtr($L('coach.money.period_range'), ['{from}' => '<bdo dir="ltr">'.e($a).'</bdo>', '{to}' => '<bdo dir="ltr">'.e($b).'</bdo>']);
     $after = (float) $balanceAfter;
 @endphp
 <!DOCTYPE html>
@@ -24,9 +23,9 @@
 
     <table class="info">
         <tr><td class="label">{{ $L('coach.sign.coach') }}</td><td>{{ \App\Support\PdfText::ltrIfLatin($coach->name) }}</td></tr>
-        <tr><td class="label">{{ $L('po.subject') }}</td><td>{{ \App\Support\PdfText::ltrIfLatin($subject) }}</td></tr>
+        <tr><td class="label">{{ $L('po.subject') }}</td><td>{{ \App\Support\PdfText::ltrDates($subject) }}</td></tr>
         @if ($payment->period_from && $payment->period_to)
-            <tr><td class="label">{{ $L('coach.money.period') }}</td><td>{!! $range($payment->period_from, $payment->period_to) !!}</td></tr>
+            <tr><td class="label">{{ $L('coach.money.period') }}</td><td>{{ \App\Support\PdfText::dateRange($payment->period_from, $payment->period_to) }}</td></tr>
         @endif
         <tr><td class="label">{{ $L('date') }}</td><td><bdo dir="ltr">{{ $row['date'] }}</bdo></td></tr>
         <tr><td class="label">{{ $L('coach.money.gross') }}</td><td><bdo dir="ltr">{{ $money($payment->gross) }}</bdo></td></tr>

@@ -238,7 +238,7 @@
     "coach.paid": "بأجر",
     "coach.pay": "الأجر",
     "coach.pay_subject": "أتعاب المدرب — {name}",
-    "coach.pay_subject_period": "أتعاب المدرب — {name} ({from}–{to})",
+    "coach.pay_subject_period": "أتعاب المدرب — {name} (من {from} إلى {to})",
     "coach.payment_state.counted": "مدفوع",
     "coach.payment_state.pending": "في انتظار أمر الدفع",
     "coach.payment_state.void": "ملغى",

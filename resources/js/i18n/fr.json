@@ -238,7 +238,7 @@
     "coach.paid": "Rémunéré",
     "coach.pay": "Rémunération",
     "coach.pay_subject": "Honoraires d'entraîneur — {name}",
-    "coach.pay_subject_period": "Honoraires d'entraîneur — {name} ({from}–{to})",
+    "coach.pay_subject_period": "Honoraires d'entraîneur — {name} (du {from} au {to})",
     "coach.payment_state.counted": "Payé",
     "coach.payment_state.pending": "En attente de l'ordre de paiement",
     "coach.payment_state.void": "Annulé",

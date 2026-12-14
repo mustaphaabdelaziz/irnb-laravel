@@ -238,7 +238,7 @@
     "coach.paid": "Paid",
     "coach.pay": "Pay",
     "coach.pay_subject": "Coach fees — {name}",
-    "coach.pay_subject_period": "Coach fees — {name} ({from}–{to})",
+    "coach.pay_subject_period": "Coach fees — {name} ({from} to {to})",
     "coach.payment_state.counted": "Paid",
     "coach.payment_state.pending": "Awaiting the payment order",
     "coach.payment_state.void": "Cancelled",

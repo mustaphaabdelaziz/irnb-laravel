@@ -34,7 +34,7 @@ final class CoachPayments
     {
         $key = $from && $to ? 'coach.pay_subject_period' : 'coach.pay_subject';
 
-        return Str::limit(strtr(UiLang::get($key), ['{name}' => $coach->name, '{from}' => (string) $from, '{to}' => (string) $to]), 150, '');
+        return Str::limit(strtr(UiLang::get($key), ['{name}' => $coach->name, '{from}' => "\u{200E}".$from."\u{200E}", '{to}' => "\u{200E}".$to."\u{200E}"]), 150, '');
     }
 
     /**

@@ -106,7 +106,7 @@ class HelpDemoCompetitionsSeederTest extends TestCase
         $this->assertNull($this->player('رياض حمداني')->registrations()->where('branch_id', '!=', $football->id)->value('licence_number'));
         $coaches = $u17->coachesFor($s)->get();
         $this->assertCount(1, $coaches);
-        $this->assertSame(HelpDemoUsersSeeder::COACH, $coaches[0]->username);
+        $this->assertSame(HelpDemoUsersSeeder::COACH, User::findOrFail($coaches[0]->user_id)->username);
         $this->assertSame('head', $coaches[0]->pivot->role);
 
         // Team U14: last season's roster only, so the copy button shows.

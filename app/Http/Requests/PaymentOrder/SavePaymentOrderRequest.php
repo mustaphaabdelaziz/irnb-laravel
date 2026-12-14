@@ -28,6 +28,7 @@ class SavePaymentOrderRequest extends FormRequest
             'supplier' => 'suppliers',
             'user' => 'users',
             'board_member' => 'board_members',
+            'coach' => 'coaches',
             default => null,
         };
         $order = $this->route('paymentOrder');

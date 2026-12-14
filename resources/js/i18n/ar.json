@@ -1347,6 +1347,7 @@
     "po.approve_needs_finance": "حدد فئة النفقة والصندوق قبل المصادقة.",
     "po.beneficiary": "المستفيد",
     "po.beneficiary_type.board_member": "عضو المكتب",
+    "po.beneficiary_type.coach": "مدرب",
     "po.beneficiary_type.supplier": "مورد",
     "po.beneficiary_type.user": "مستخدم",
     "po.cancel_order": "إلغاء الأمر",

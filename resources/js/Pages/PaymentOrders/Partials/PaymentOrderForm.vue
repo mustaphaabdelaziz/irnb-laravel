@@ -20,6 +20,7 @@ const props = defineProps({
     suppliers: { type: Array, default: () => [] },
     users: { type: Array, default: () => [] },
     boardMembers: { type: Array, default: () => [] },
+    coaches: { type: Array, default: () => [] },
     boardMeetings: { type: Array, default: () => [] },
     // Received purchase orders without an active payment order: [{ id, reference, supplier_id, total }].
     purchaseOrders: { type: Array, default: () => [] },
@@ -51,18 +52,18 @@ const form = useForm({
 
 const categoryName = (c) => c[`name_${locale.value}`] || c.name;
 const beneficiaryOptions = computed(() => {
-    const list = { supplier: props.suppliers, user: props.users, board_member: props.boardMembers }[form.beneficiary_type] || [];
+    const list = { supplier: props.suppliers, user: props.users, board_member: props.boardMembers, coach: props.coaches }[form.beneficiary_type] || [];
     return list.map((b) => ({ value: b.id, label: b.name, description: b.rib || b.role || '' }));
 });
 const meetingLabel = (m) => [m.pv_number, m.title, day(m.meeting_date)].filter(Boolean).join(' · ');
 
-// Picking a supplier fills the bank details once; they stay editable.
+// Picking a supplier or a coach fills the bank details once; they stay editable.
 watch(() => form.beneficiary_id, (id) => {
-    if (form.beneficiary_type !== 'supplier') return;
-    const supplier = props.suppliers.find((s) => String(s.id) === String(id));
-    if (supplier) {
-        form.beneficiary_bank = supplier.bank_name || '';
-        form.beneficiary_rib = supplier.rib || '';
+    const list = { supplier: props.suppliers, coach: props.coaches }[form.beneficiary_type];
+    const picked = list?.find((b) => String(b.id) === String(id));
+    if (picked) {
+        form.beneficiary_bank = picked.bank_name || '';
+        form.beneficiary_rib = picked.rib || '';
     }
 });
 // Another kind of beneficiary: the previous one's bank details must not stay behind.
@@ -124,6 +125,7 @@ function submit() {
                         <option value="supplier">{{ t('po.beneficiary_type.supplier') }}</option>
                         <option value="user">{{ t('po.beneficiary_type.user') }}</option>
                         <option value="board_member">{{ t('po.beneficiary_type.board_member') }}</option>
+                        <option value="coach">{{ t('po.beneficiary_type.coach') }}</option>
                     </select>
                 </div>
                 <div class="sm:col-span-2">

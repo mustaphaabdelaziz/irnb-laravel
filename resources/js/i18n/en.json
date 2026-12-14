@@ -1347,6 +1347,7 @@
     "po.approve_needs_finance": "Set the category and register before approving.",
     "po.beneficiary": "Beneficiary",
     "po.beneficiary_type.board_member": "Board member",
+    "po.beneficiary_type.coach": "Coach",
     "po.beneficiary_type.supplier": "Supplier",
     "po.beneficiary_type.user": "User",
     "po.cancel_order": "Cancel order",

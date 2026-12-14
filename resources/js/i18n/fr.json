@@ -1347,6 +1347,7 @@
     "po.approve_needs_finance": "Indiquez la catégorie et la caisse avant d'approuver.",
     "po.beneficiary": "Bénéficiaire",
     "po.beneficiary_type.board_member": "Membre du bureau",
+    "po.beneficiary_type.coach": "Entraîneur",
     "po.beneficiary_type.supplier": "Fournisseur",
     "po.beneficiary_type.user": "Utilisateur",
     "po.cancel_order": "Annuler l'ordre",

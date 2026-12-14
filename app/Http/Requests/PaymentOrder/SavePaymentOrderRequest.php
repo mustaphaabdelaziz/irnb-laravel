@@ -55,9 +55,15 @@ class SavePaymentOrderRequest extends FormRequest
                 if ($value === 'coach' && $coachOrder === null) {
                     $fail(__('validation.coach_order_from_coach_page'));
                 }
+                // A coach order stays a coach order: the lock message, not the form's own errors.
+                if ($coachOrder !== null && $value !== 'coach') {
+                    $fail(__('validation.coach_payment_payee_locked'));
+                }
             }],
             'beneficiary_id' => [
-                'nullable', 'required_with:beneficiary_type', 'integer',
+                // On a coach order a missing coach is the lock's business (PaymentOrderService),
+                // so it never reads as a bare "required" error.
+                'nullable', ...($coachOrder === null ? ['required_with:beneficiary_type'] : []), 'integer',
                 ...($table === 'coaches' ? [Rule::exists('coaches', 'id')->where('is_paid', true)] : ($table ? [Rule::exists($table, 'id')] : [])),
                 function (string $attribute, mixed $value, Closure $fail) use ($coachOrder) {
                     if ($this->input('beneficiary_type') === 'coach' && $coachOrder !== null && (int) $value !== (int) $coachOrder->beneficiary_id) {

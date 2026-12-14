@@ -183,6 +183,33 @@ class CoachLinkedRecordsLockTest extends TestCase
     }
 
     #[Test]
+    public function changing_a_coach_orders_type_shows_the_lock_not_a_required_field(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $order = $this->pay($admin, 'payment_order')->paymentOrder;
+
+        // The form clears the beneficiary when the type changes.
+        $response = $this->actingAs($admin)->put(route('payment-orders.update', $order), $this->orderForm($order, [
+            'beneficiary_type' => 'supplier', 'beneficiary_id' => null, 'beneficiary_bank' => null, 'beneficiary_rib' => null,
+        ]));
+
+        $response->assertSessionHasErrors(['beneficiary_type' => __('validation.coach_payment_payee_locked')]);
+        $response->assertSessionDoesntHaveErrors('beneficiary_id');
+        $this->assertSame('coach', $order->fresh()->beneficiary_type);
+    }
+
+    #[Test]
+    public function a_coach_order_with_its_coach_cleared_shows_the_lock(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $order = $this->pay($admin, 'payment_order')->paymentOrder;
+
+        $this->actingAs($admin)->put(route('payment-orders.update', $order), $this->orderForm($order, ['beneficiary_id' => null]))
+            ->assertSessionHasErrors(['beneficiary_id' => __('validation.coach_payment_payee_locked')]);
+        $this->assertNotNull($order->fresh()->beneficiary_id);
+    }
+
+    #[Test]
     public function a_coach_order_still_saves_its_other_fields(): void
     {
         $admin = User::factory()->admin()->create();

@@ -107,6 +107,7 @@ function save() {
     });
 }
 function confirmPaid() {
+    if (!waiting) return;
     confirmOpen.value = false;
     const w = waiting;
     waiting = null;

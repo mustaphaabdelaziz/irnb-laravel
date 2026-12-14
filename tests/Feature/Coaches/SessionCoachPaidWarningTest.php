@@ -103,6 +103,39 @@ class SessionCoachPaidWarningTest extends TestCase
     }
 
     #[Test]
+    public function a_partly_paid_line_also_asks_first(): void
+    {
+        $coach = $this->paidCoach('1000');
+        $session = $this->training($this->cat(), '2026-12-01', ['state' => SessionState::Held]);
+        $this->line($session, $coach, ['presence' => 'present', 'rate' => '1000']);
+        $this->expensePayment($coach, '2026-12-05', '400');
+
+        $this->saveLines(User::factory()->admin()->create(), $session, [['coach_id' => $coach->id, 'role' => 'head', 'presence' => 'absent']])
+            ->assertSessionHasErrors(['lines' => 'att.error.coach_paid_confirm']);
+    }
+
+    #[Test]
+    public function an_echoed_unchanged_rate_on_a_paid_line_saves_without_asking(): void
+    {
+        [$session, $coach] = $this->paidSession();
+
+        $this->saveLines(User::factory()->admin()->create(), $session, [['coach_id' => $coach->id, 'role' => 'head', 'presence' => 'present', 'rate' => '1000.00']])
+            ->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function a_refused_save_leaves_the_rate_and_writes_no_activity(): void
+    {
+        [$session, $coach, $line] = $this->paidSession();
+
+        $this->saveLines(User::factory()->admin()->create(), $session, [['coach_id' => $coach->id, 'role' => 'head', 'presence' => 'present', 'rate' => '1200']])
+            ->assertSessionHasErrors(['lines' => 'att.error.coach_paid_confirm']);
+
+        $this->assertSame('1000.00', $line->fresh()->rate);
+        $this->assertSame(0, ActivityLog::where('action', ActivityAction::COACH_PRESENCE_SAVED)->count());
+    }
+
+    #[Test]
     public function unpaid_lines_and_unchanged_paid_lines_save_without_asking(): void
     {
         [$session, $coach] = $this->paidSession(false);

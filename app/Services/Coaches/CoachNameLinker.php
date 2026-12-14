@@ -72,7 +72,9 @@ final class CoachNameLinker
                 }
             }
 
-            $link = CoachNameLink::firstOrNew(['name' => $name]);
+            // Exact match in PHP: a case-insensitive DB collation must not join two names.
+            $link = CoachNameLink::where('name', $name)->get()->first(fn (CoachNameLink $l) => $l->name === $name)
+                ?? new CoachNameLink(['name' => $name]);
             $link->coach_id = $coach?->id;
             $link->rate = $value;
             $link->sessions_linked = (int) $link->sessions_linked + $created;

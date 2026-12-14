@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -44,8 +45,13 @@ return new class extends Migration
 
         Schema::create('coach_name_links', function (Blueprint $table) {
             $table->id();
-            // A coach name as typed on old sessions (trimmed).
-            $table->string('name', 100)->unique();
+            // A coach name as typed on old sessions (trimmed). Matched exactly, like the
+            // tool groups names in PHP: a binary collation on MySQL keeps "Walid"/"walid"
+            // and «أحمد»/«احمد» apart (the default _ci collation folds them).
+            $name = $table->string('name', 100)->unique();
+            if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $name->collation('utf8mb4_bin');
+            }
             // null = skipped.
             $table->foreignId('coach_id')->nullable()->constrained('coaches')->nullOnDelete();
             $table->decimal('rate', 12, 2)->nullable();

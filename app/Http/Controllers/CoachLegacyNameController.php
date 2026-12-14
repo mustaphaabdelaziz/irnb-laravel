@@ -38,7 +38,8 @@ class CoachLegacyNameController extends Controller
         ]);
         $name = trim($data['name']);
         $coachId = isset($data['coach_id']) ? (int) $data['coach_id'] : null;
-        $link = CoachNameLink::where('name', $name)->first();
+        // Exact match in PHP: a case-insensitive DB collation must not join two names.
+        $link = CoachNameLink::where('name', $name)->get()->first(fn (CoachNameLink $l) => $l->name === $name);
         if ($link !== null && ($link->coach_id === null || $link->coach_id !== $coachId)) {
             throw ValidationException::withMessages(['name' => 'coach.legacy.already_handled']);
         }

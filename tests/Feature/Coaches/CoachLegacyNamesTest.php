@@ -99,6 +99,36 @@ class CoachLegacyNamesTest extends TestCase
     }
 
     #[Test]
+    public function names_differing_by_case_or_hamza_are_separate_names(): void
+    {
+        $u15 = $this->category();
+        $sessions = [];
+        foreach (['Walid', 'walid', 'أحمد', 'احمد'] as $i => $name) {
+            $sessions[$name] = $this->training($u15, '2026-09-0'.($i + 1), ['state' => SessionState::Held, 'coach' => $name]);
+        }
+        [$walid, $ahmed] = [$this->coach(), $this->coach()];
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('coaches.legacy-names.index'))->assertInertia(fn (Assert $page) => $page->has('names', 4));
+
+        $post = fn (string $name, ?int $coachId) => $this->actingAs($admin)
+            ->post(route('coaches.legacy-names.store'), ['name' => $name, 'coach_id' => $coachId])->assertSessionHasNoErrors();
+        $post('Walid', $walid->id);
+        $post('walid', null);
+        $post('احمد', $ahmed->id);
+        $post('أحمد', null);
+
+        $this->assertSame(4, CoachNameLink::count());
+        $this->assertSame([$sessions['Walid']->id], SessionCoach::where('coach_id', $walid->id)->pluck('training_session_id')->all());
+        $this->assertSame([$sessions['احمد']->id], SessionCoach::where('coach_id', $ahmed->id)->pluck('training_session_id')->all());
+        $this->assertSame(2, SessionCoach::count());
+
+        $this->actingAs($admin)->get(route('coaches.legacy-names.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('names', fn ($names) => collect($names)->mapWithKeys(fn ($n) => [$n['name'] => [$n['handled'], $n['skipped']]])->all()
+                === ['Walid' => [true, false], 'walid' => [true, true], 'أحمد' => [true, true], 'احمد' => [true, false]]));
+    }
+
+    #[Test]
     public function a_volunteer_and_a_user_without_finance_edit_link_at_zero(): void
     {
         $this->sessionsTypedBy();

@@ -47,4 +47,6 @@ Une saison clôturée refuse le paiement. Le message « La saison 2025/2026 est 
 
 Annuler la dépense ou l'ordre de paiement annule le paiement : « Annulé » s'affiche, il ne compte plus, et le montant revient dans le solde de l'entraîneur.
 
+L'ordre de paiement d'un entraîneur se crée seulement ici, depuis la page de l'entraîneur : le formulaire de la page « Ordres de paiement » ne propose pas les entraîneurs. Une fois enregistré, le paiement garde son montant et son entraîneur, sur la dépense comme sur l'ordre. Pour les changer, annulez et payez à nouveau.
+
 Modifier une séance déjà payée demande d'abord une confirmation : « Cette séance est déjà payée à l'entraîneur. La modifier change son solde. ». Cliquez sur « Enregistrer quand même » ou « Annuler ».

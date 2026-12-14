@@ -18,7 +18,7 @@ Sur la page « Présence », cliquez sur le bouton à trois traits, chacun avec 
 :::
 
 :::step Ajoutez l'entraîneur au créneau hebdomadaire
-Dans la carte « Horaire hebdomadaire », dans la zone « Entraîneurs », choisissez l'entraîneur avec « Ajouter un entraîneur ». Changez son rôle entre « Entraîneur principal » et « Adjoint ».  Les nouvelles séances copient les entraîneurs du créneau.
+Dans la carte « Horaire hebdomadaire », dans la zone « Entraîneurs », choisissez l'entraîneur avec « Ajouter un entraîneur ». Changez son rôle entre « Entraîneur principal » et « Adjoint ». Les nouvelles séances copient les entraîneurs du créneau.
 Nouveau créneau ? Une fois ses champs remplis, cliquez sur « Ajouter » sous les champs. Créneau existant ? Cliquez sur le bouton crayon de sa ligne, puis enregistrez.
 :::
 

@@ -47,4 +47,6 @@ A closed season refuses the payment. The message “Season 2025/2026 is closed. 
 
 Cancelling the expense or the payment order voids the payment: “Cancelled” shows, it no longer counts, and the amount goes back into the coach's balance.
 
+A coach's payment order is made only here, from the coach's page: the form in “Payment orders” does not offer coaches. Once recorded, the payment keeps its amount and its coach, on the expense and on the order. To change them, cancel and pay again.
+
 Changing a session that was already paid asks you first: “This coach has already been paid for this session. Changing it changes the coach's balance.”. Click “Save anyway” or “Cancel”.

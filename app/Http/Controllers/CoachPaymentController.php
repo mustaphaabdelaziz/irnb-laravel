@@ -6,6 +6,7 @@ use App\Models\Coach;
 use App\Models\CoachPayment;
 use App\Models\PaymentOrder;
 use App\Services\Coaches\CoachPayments;
+use App\Support\CoachMoney;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,13 +17,14 @@ class CoachPaymentController extends Controller
     public function store(Request $request, Coach $coach, CoachPayments $payments): RedirectResponse
     {
         $user = $request->user();
+        abort_unless(CoachMoney::canPay($user), 403);
         abort_unless($user->hasPermission('coaches', 'view'), 403);
         abort_unless($coach->is_paid, 404);
 
         $data = $request->validate([
             'payment_date' => ['required', 'date_format:Y-m-d'],
-            'gross' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
-            'withholding_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'gross' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999'],
+            'withholding_rate' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
             'period_from' => ['nullable', 'date_format:Y-m-d', 'required_with:period_to'],
             'period_to' => ['nullable', 'date_format:Y-m-d', 'required_with:period_from', 'after_or_equal:period_from'],
             'note' => ['nullable', 'string', 'max:500'],

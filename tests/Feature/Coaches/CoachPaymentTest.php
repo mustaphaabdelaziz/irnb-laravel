@@ -146,6 +146,24 @@ class CoachPaymentTest extends TestCase
     }
 
     #[Test]
+    public function finance_add_without_finance_view_cannot_pay(): void
+    {
+        $this->actingAs($this->userWith(['finance' => ['add'], 'coaches' => ['view']]))
+            ->post(route('coaches.payments.store', $this->paidCoach()), $this->payload())->assertForbidden();
+
+        $this->assertSame(0, CoachPayment::count());
+        $this->assertSame(0, Transaction::count());
+    }
+
+    #[Test]
+    public function extra_decimals_are_refused(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('coaches.payments.store', $this->paidCoach()), $this->payload(['gross' => '10.005', 'withholding_rate' => '7.555']))
+            ->assertSessionHasErrors(['gross', 'withholding_rate']);
+    }
+
+    #[Test]
     public function a_missing_salary_category_is_reported(): void
     {
         $this->salCategory()->update(['code' => 'OLD']);

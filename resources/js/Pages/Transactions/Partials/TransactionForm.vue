@@ -237,7 +237,7 @@ function submit() {
                 </div>
             </div>
 
-            <div v-if="players.length" data-help="txf-player">
+            <div v-if="players.length && (!transaction?.related_entity_type || transaction.related_entity_type === 'Player')" data-help="txf-player">
                 <InputLabel :value="t('player')" />
                 <SearchableSelect v-model="form.related_entity_id" :options="playerOptions" :placeholder="t('search_player')" />
                 <!-- Confirms the right person before saving: photo, IDs, category, debt. -->

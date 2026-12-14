@@ -2299,7 +2299,7 @@
     "finance.opening_balance": "Opening balance",
     "finance.season_net": "Season net",
     "finance_reset_button": "Delete all financial data",
-    "finance_reset_coach_note": "Coach payments, bonuses and deductions are deleted too. Coach sessions and presence are kept.",
+    "finance_reset_coach_note": "Coach payments, bonuses and deductions are deleted too, except the payment of a payment order not yet paid or cancelled. Coach sessions and presence are kept.",
     "finance_reset_desc": "Permanently deletes every subscription, player debt, transaction (with receipts), transfer and budget. Player debts, caisse balances and fiscal-year figures go back to 0. Caisses, categories and fiscal years are kept. A backup copy of the database is saved first.",
     "finance_reset_mismatch": "You did not type RESET. Nothing was deleted.",
     "finance_reset_prompt": "This cannot be undone. Type RESET to delete all financial data.",

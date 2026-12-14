@@ -16,6 +16,6 @@ defineProps({
     <AuthenticatedLayout>
         <template #header><h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('po.new') }}</h1></template>
         <PaymentOrderForm :finance-categories="financeCategories" :finance-accounts="financeAccounts" :suppliers="suppliers"
-            :users="users" :board-members="boardMembers" :coaches="coaches":board-meetings="boardMeetings" :purchase-orders="purchaseOrders" />
+            :users="users" :board-members="boardMembers" :coaches="coaches" :board-meetings="boardMeetings" :purchase-orders="purchaseOrders" />
     </AuthenticatedLayout>
 </template>

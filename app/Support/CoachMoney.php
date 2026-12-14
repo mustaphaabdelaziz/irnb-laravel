@@ -4,7 +4,7 @@ namespace App\Support;
 
 use App\Models\User;
 
-/** Coach prices are money: seen with Finance → view, changed with Finance → view and edit. */
+/** Coach money: seen with Finance → view, prices changed with Finance → edit, payments and adjustments with Finance → add. */
 final class CoachMoney
 {
     public static function canSee(?User $user): bool
@@ -15,5 +15,11 @@ final class CoachMoney
     public static function canEdit(?User $user): bool
     {
         return self::canSee($user) && $user->hasPermission('finance', 'edit');
+    }
+
+    /** Paying a coach or adding a bonus / deduction: Finance → view and add. */
+    public static function canPay(?User $user): bool
+    {
+        return self::canSee($user) && $user->hasPermission('finance', 'add');
     }
 }

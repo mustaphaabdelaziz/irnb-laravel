@@ -242,6 +242,7 @@
     "coach.page.unanswered": "Séances passées sans réponse",
     "coach.paid": "Rémunéré",
     "coach.pay": "Rémunération",
+    "coach.pay_form.button": "Payer",
     "coach.pay_form.date": "Date du paiement",
     "coach.pay_form.note": "Note",
     "coach.pay_form.order_hint": "Un ordre de paiement brouillon est créé pour le net. Validez-le et payez-le dans les ordres de paiement : il compte une fois payé.",

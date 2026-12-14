@@ -88,7 +88,7 @@ const chips = () => (props.money ? [
                         <div class="text-2xl font-bold tabular-nums" :class="Number(money.balance) < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'">{{ abs(money.balance) }}</div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <IconButton v-if="canPay" icon="wallet" variant="primary" :label="t('coach.pay')" @click="paying = true" />
+                        <IconButton v-if="canPay" icon="wallet" variant="primary" :label="t('coach.pay_form.button')" @click="paying = true" />
                         <IconButton v-if="canPay" icon="plus" :label="t('coach.adjust.button')" @click="adjusting = true" />
                         <IconButton :href="route('coaches.statement', { coach: coach.id, from: range.from, to: range.to })" external target="_blank" icon="print" :label="t('coach.statement.print')" />
                     </div>

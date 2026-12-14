@@ -242,6 +242,7 @@
     "coach.page.unanswered": "Past sessions with no answer",
     "coach.paid": "Paid",
     "coach.pay": "Pay",
+    "coach.pay_form.button": "Pay",
     "coach.pay_form.date": "Payment date",
     "coach.pay_form.note": "Note",
     "coach.pay_form.order_hint": "A draft payment order is created for the net amount. Approve and pay it on the payment orders page: it counts once paid.",

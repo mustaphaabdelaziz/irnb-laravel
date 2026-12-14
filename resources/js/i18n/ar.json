@@ -242,6 +242,7 @@
     "coach.page.unanswered": "حصص سابقة بدون إجابة",
     "coach.paid": "بأجر",
     "coach.pay": "الأجر",
+    "coach.pay_form.button": "دفع",
     "coach.pay_form.date": "تاريخ الدفع",
     "coach.pay_form.note": "ملاحظة",
     "coach.pay_form.order_hint": "يُنشأ أمر دفع كمسودة بالمبلغ الصافي. صادق عليه وادفعه من صفحة أوامر الدفع: يُحتسب بعد دفعه.",

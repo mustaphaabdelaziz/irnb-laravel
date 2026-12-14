@@ -32,6 +32,8 @@ class CoachPageTest extends TestCase
         $standIn = $this->training($u15, '2026-10-13', ['state' => SessionState::Held]);
         $open = $this->training($u15, '2026-10-14');
         $outside = $this->training($u15, '2026-08-01', ['state' => SessionState::Held]);
+        $future = $this->training($u15, '2026-10-27'); // in range, not yet due: not "not answered"
+        $this->line($future, $coach);
         $this->line($held, $coach, ['presence' => 'present', 'rate' => '1500']);
         $this->line($absent, $coach, ['presence' => 'absent']);
         $replaced = $this->line($standIn, $usual, ['presence' => 'absent']);
@@ -43,7 +45,7 @@ class CoachPageTest extends TestCase
             ->get(route('coaches.show', ['coach' => $coach->id, 'from' => '2026-10-01', 'to' => '2026-10-31']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Coaches/Show')
-                ->has('sessions', 4)
+                ->has('sessions', 5)
                 ->where('sessions.0.session_id', $held->id)
                 ->where('sessions.0.counted', true)
                 ->missing('sessions.0.rate')

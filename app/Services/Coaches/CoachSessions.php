@@ -63,12 +63,14 @@ final class CoachSessions
     public static function totals(array $rows): array
     {
         $count = fn (callable $test) => count(array_filter($rows, $test));
+        $today = now()->toDateString();
 
         return [
             'counted' => $count(fn (array $r) => $r['counted']),
             'absent' => $count(fn (array $r) => $r['presence'] === CoachPresence::Absent->value),
             'replacements' => $count(fn (array $r) => $r['replaces'] !== null),
-            'unanswered' => $count(fn (array $r) => $r['presence'] === null && $r['state'] !== SessionState::Cancelled->value),
+            // Same rule as unanswered(): past sessions only.
+            'unanswered' => $count(fn (array $r) => $r['presence'] === null && $r['state'] !== SessionState::Cancelled->value && $r['date'] < $today),
         ];
     }
 

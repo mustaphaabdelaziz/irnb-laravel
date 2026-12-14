@@ -17,6 +17,8 @@ return new class extends Migration
 {
     public function up(): void
     {
+        $this->recoverCrashedSwap();
+
         if (Schema::hasColumn('team_coaches', 'coach_id')) {
             return;
         }
@@ -49,7 +51,7 @@ return new class extends Migration
         }
 
         Schema::dropIfExists('team_coaches_new');
-        $this->createTable('team_coaches_new', 'coach_id', 'coaches', 'team_coaches_team_season_coach_unique');
+        $this->createTable('team_coaches_new', 'coach_id', 'coaches', 'team_coaches_team_season_coach_unique', 'team_coaches_team_fk', 'team_coaches_coach_fk');
         foreach ($rows->chunk(500) as $chunk) {
             DB::table('team_coaches_new')->insert($chunk->map(fn ($row) => [
                 'id' => $row->id,
@@ -68,6 +70,8 @@ return new class extends Migration
     /** Back to user accounts: rows whose coach has no login are dropped. */
     public function down(): void
     {
+        $this->recoverCrashedSwap();
+
         if (! Schema::hasColumn('team_coaches', 'coach_id')) {
             return;
         }
@@ -79,7 +83,7 @@ return new class extends Migration
             ->get(['team_coaches.*', 'coaches.user_id']);
 
         Schema::dropIfExists('team_coaches_new');
-        $this->createTable('team_coaches_new', 'user_id', 'users', 'team_coaches_team_id_season_start_year_user_id_unique');
+        $this->createTable('team_coaches_new', 'user_id', 'users', 'team_coaches_team_id_season_start_year_user_id_unique', 'team_coaches_team_id_foreign', 'team_coaches_user_id_foreign');
         foreach ($rows->chunk(500) as $chunk) {
             DB::table('team_coaches_new')->insert($chunk->map(fn ($row) => [
                 'id' => $row->id,
@@ -95,17 +99,32 @@ return new class extends Migration
         Schema::rename('team_coaches_new', 'team_coaches');
     }
 
-    private function createTable(string $name, string $personColumn, string $personTable, string $uniqueName): void
+    /** A crash between drop and rename leaves only the new table: it is the data, put it back. */
+    private function recoverCrashedSwap(): void
     {
-        Schema::create($name, function (Blueprint $table) use ($personColumn, $personTable, $uniqueName) {
+        if (! Schema::hasTable('team_coaches') && Schema::hasTable('team_coaches_new')) {
+            Schema::rename('team_coaches_new', 'team_coaches');
+        }
+    }
+
+    /**
+     * Foreign key names are unique per database on MySQL and survive a table
+     * rename, so each direction gets its own names (the temp table must never
+     * reuse the ones the live table holds).
+     */
+    private function createTable(string $name, string $personColumn, string $personTable, string $uniqueName, string $teamFk, string $personFk): void
+    {
+        Schema::create($name, function (Blueprint $table) use ($personColumn, $personTable, $uniqueName, $teamFk, $personFk) {
             $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
+            $table->unsignedBigInteger('team_id');
             $table->unsignedSmallInteger('season_start_year');
-            $person = $table->foreignId($personColumn)->constrained($personTable);
-            $personTable === 'coaches' ? $person->restrictOnDelete() : $person->cascadeOnDelete();
+            $table->unsignedBigInteger($personColumn);
             $table->string('role', 16);
             $table->timestamps();
             $table->unique(['team_id', 'season_start_year', $personColumn], $uniqueName);
+            $table->foreign('team_id', $teamFk)->references('id')->on('teams')->cascadeOnDelete();
+            $person = $table->foreign($personColumn, $personFk)->references('id')->on($personTable);
+            $personTable === 'coaches' ? $person->restrictOnDelete() : $person->cascadeOnDelete();
         });
     }
 };

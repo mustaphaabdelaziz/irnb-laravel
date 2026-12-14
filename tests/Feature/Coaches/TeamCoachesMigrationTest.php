@@ -104,6 +104,22 @@ class TeamCoachesMigrationTest extends TestCase
     }
 
     #[Test]
+    public function a_crash_between_drop_and_rename_is_recovered(): void
+    {
+        $team = $this->team();
+        $this->assignCoach($team, User::factory()->create(), 2026);
+        Schema::rename('team_coaches', 'team_coaches_new');
+        $this->assertFalse(Schema::hasTable('team_coaches'));
+
+        $this->migration()->up();
+
+        $this->assertTrue(Schema::hasTable('team_coaches'));
+        $this->assertFalse(Schema::hasTable('team_coaches_new'));
+        $this->assertTrue(Schema::hasColumn('team_coaches', 'coach_id'));
+        $this->assertSame(1, DB::table('team_coaches')->count());
+    }
+
+    #[Test]
     public function rows_of_a_deleted_user_are_skipped(): void
     {
         $this->migration()->down();
@@ -112,8 +128,12 @@ class TeamCoachesMigrationTest extends TestCase
         DB::table('team_coaches')->insert([
             ['team_id' => $team->id, 'season_start_year' => 2026, 'user_id' => $samir->id, 'role' => 'head', 'created_at' => now(), 'updated_at' => now()],
         ]);
-        DB::statement('PRAGMA defer_foreign_keys = ON');
+        DB::statement(DB::getDriverName() === 'sqlite' ? 'PRAGMA defer_foreign_keys = ON' : 'SET FOREIGN_KEY_CHECKS = 0');
         DB::table('team_coaches')->insert(['team_id' => $team->id, 'season_start_year' => 2026, 'user_id' => 99999, 'role' => 'assistant', 'created_at' => now(), 'updated_at' => now()]);
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+        }
+        $this->assertSame(2, DB::table('team_coaches')->count());
 
         $this->migration()->up();
 

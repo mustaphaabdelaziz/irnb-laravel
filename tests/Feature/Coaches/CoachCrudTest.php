@@ -180,6 +180,7 @@ class CoachCrudTest extends TestCase
         $this->assertFalse($coach->fresh()->is_active);
         $this->assertSame('Walid K', $coach->fresh()->name);
     }
+
     #[Test]
     public function a_coach_on_a_team_is_not_deleted(): void
     {

@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\CoachAdjustment;
 use App\Models\User;
 use App\Services\Activity\ActivityAction;
+use App\Services\Coaches\CoachLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\AttendanceFixtures;
@@ -78,5 +79,31 @@ class CoachAdjustmentTest extends TestCase
         $this->actingAs($this->userWith(['finance' => ['view', 'delete'], 'coaches' => ['view']]))->delete(route('coaches.adjustments.destroy', [$coach, $adjustment]))->assertRedirect();
 
         $this->assertSame(0, CoachAdjustment::count());
+    }
+
+    #[Test]
+    public function more_than_two_decimals_are_refused(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('coaches.adjustments.store', $this->paidCoach()), ['date' => '2026-11-20', 'amount' => '10.005', 'reason' => 'x'])
+            ->assertSessionHasErrors('amount');
+        $this->assertSame(0, CoachAdjustment::count());
+    }
+
+    #[Test]
+    public function deleting_a_deduction_gives_the_sessions_their_unpaid_status_back(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $coach = $this->paidCoach();
+        $session = $this->training($this->category(), '2026-11-10', ['state' => \App\Enums\SessionState::Held]);
+        $line = $this->line($session, $coach, ['presence' => 'present', 'rate' => '1000']);
+        $deduction = $this->adjustment($coach, '2026-11-20', '-1000', 'Fine');
+        $ledger = fn () => app(CoachLedger::class)->build($coach->fresh());
+        $this->assertSame(CoachLedger::PAID, $ledger()['statuses']['s'.$line->id]);
+
+        $this->actingAs($admin)->delete(route('coaches.adjustments.destroy', [$coach, $deduction]))->assertRedirect();
+
+        $this->assertSame(CoachLedger::UNPAID, $ledger()['statuses']['s'.$line->id]);
+        $this->assertSame('1000.00', $ledger()['totals']['balance']);
     }
 }

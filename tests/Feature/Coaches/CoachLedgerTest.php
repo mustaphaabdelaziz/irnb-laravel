@@ -205,4 +205,21 @@ class CoachLedgerTest extends TestCase
         $this->assertSame('0.00', CoachLedger::balanceAt($ledger, '2026-12-03'));
         $this->assertSame('2026-12-03', $ledger['payments'][0]['date']);
     }
+
+    #[Test]
+    public function payments_are_listed_by_the_day_they_count(): void
+    {
+        $coach = $this->paidCoach();
+        $this->earned($coach, '2026-11-02');
+        // Ordered first (11-05) but paid last (11-25); the expense of 11-10 comes before it.
+        $order = $this->orderPayment($coach, '2026-11-05', '300', PaymentOrder::PAID);
+        PaymentOrder::whereKey($order->payment_order_id)->update(['payment_date' => '2026-11-25']);
+        $expense = $this->expensePayment($coach, '2026-11-10', '200');
+        $sameDay = $this->expensePayment($coach, '2026-11-25', '100');
+
+        $payments = $this->ledger($coach)['payments'];
+
+        $this->assertSame([$expense->id, $order->id, $sameDay->id], array_column($payments, 'id'));
+        $this->assertSame(['2026-11-10', '2026-11-25', '2026-11-25'], array_column($payments, 'date'));
+    }
 }

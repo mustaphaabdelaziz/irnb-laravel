@@ -19,7 +19,7 @@ class CoachAdjustmentController extends Controller
         $this->guard($request, $coach);
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
-            'amount' => ['required', 'numeric', 'between:-9999999999,9999999999', function (string $attribute, mixed $value, Closure $fail) {
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'between:-9999999999,9999999999', function (string $attribute, mixed $value, Closure $fail) {
                 if (round((float) $value, 2) == 0.0) {
                     $fail(__('validation.not_in', ['attribute' => $attribute]));
                 }

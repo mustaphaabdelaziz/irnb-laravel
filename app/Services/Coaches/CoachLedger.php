@@ -65,6 +65,8 @@ final class CoachLedger
         usort($items, fn (array $a, array $b) => strcmp($a['sort'], $b['sort']));
 
         $paymentRows = $payments->map(fn (CoachPayment $p) => self::paymentRow($p))->values()->all();
+        // Listed by the day each one counts (a paid order: its payment date), then by id.
+        usort($paymentRows, fn (array $a, array $b) => [$a['date'], $a['id']] <=> [$b['date'], $b['id']]);
         $counted = array_filter($paymentRows, fn (array $p) => $p['state'] === CoachPayment::COUNTED);
         $deducted = -array_sum(array_filter($adjustments->map(fn (CoachAdjustment $a) => self::cents($a->amount))->all(), fn (int $c) => $c < 0));
         $paidGross = self::sum($counted, 'gross');

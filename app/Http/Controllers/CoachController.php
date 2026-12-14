@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\CoachKind;
 use App\Models\BoardMember;
 use App\Models\BoardRole;
+use App\Models\Branch;
 use App\Models\Coach;
 use App\Models\Player;
 use App\Models\Team;
@@ -71,6 +72,8 @@ class CoachController extends Controller
                     ->get(['id', 'name', 'firstname', 'lastname'])
                     ->map(fn (User $user) => ['value' => $user->id, 'label' => $user->fullname])->values()->all(),
             ],
+            // The presence sheet's branch choice.
+            'branches' => Branch::query()->orderBy('id')->get()->map(fn (Branch $b) => ['id' => $b->id, 'name' => $b->localized_name])->values(),
             'canSeeMoney' => $money,
             'canEditMoney' => CoachMoney::canEdit($viewer),
         ]);

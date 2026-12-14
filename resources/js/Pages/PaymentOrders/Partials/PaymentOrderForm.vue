@@ -20,6 +20,7 @@ const props = defineProps({
     suppliers: { type: Array, default: () => [] },
     users: { type: Array, default: () => [] },
     boardMembers: { type: Array, default: () => [] },
+    coaches: { type: Array, default: () => [] },
     boardMeetings: { type: Array, default: () => [] },
     // Received purchase orders without an active payment order: [{ id, reference, supplier_id, total }].
     purchaseOrders: { type: Array, default: () => [] },
@@ -27,6 +28,8 @@ const props = defineProps({
 const { accountLabel } = useFinanceAccountLabel();
 const { formatMoney } = useFormatMoney();
 const isEdit = !!props.order;
+// Coach orders are made by Pay on the coach's page; here a coach order only keeps its coach.
+const isCoachOrder = props.order?.beneficiary_type === 'coach';
 const day = (value) => (value ? String(value).slice(0, 10) : '');
 
 const form = useForm({
@@ -51,18 +54,18 @@ const form = useForm({
 
 const categoryName = (c) => c[`name_${locale.value}`] || c.name;
 const beneficiaryOptions = computed(() => {
-    const list = { supplier: props.suppliers, user: props.users, board_member: props.boardMembers }[form.beneficiary_type] || [];
+    const list = { supplier: props.suppliers, user: props.users, board_member: props.boardMembers, coach: props.coaches }[form.beneficiary_type] || [];
     return list.map((b) => ({ value: b.id, label: b.name, description: b.rib || b.role || '' }));
 });
 const meetingLabel = (m) => [m.pv_number, m.title, day(m.meeting_date)].filter(Boolean).join(' · ');
 
-// Picking a supplier fills the bank details once; they stay editable.
+// Picking a supplier or a coach fills the bank details once; they stay editable.
 watch(() => form.beneficiary_id, (id) => {
-    if (form.beneficiary_type !== 'supplier') return;
-    const supplier = props.suppliers.find((s) => String(s.id) === String(id));
-    if (supplier) {
-        form.beneficiary_bank = supplier.bank_name || '';
-        form.beneficiary_rib = supplier.rib || '';
+    const list = { supplier: props.suppliers, coach: props.coaches }[form.beneficiary_type];
+    const picked = list?.find((b) => String(b.id) === String(id));
+    if (picked) {
+        form.beneficiary_bank = picked.bank_name || '';
+        form.beneficiary_rib = picked.rib || '';
     }
 });
 // Another kind of beneficiary: the previous one's bank details must not stay behind.
@@ -95,7 +98,7 @@ function submit() {
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div class="sm:col-span-2"><InputLabel :value="t('po.subject')" /><TextInput v-model="form.subject" maxlength="150" required class="mt-1 w-full" /><InputError :message="form.errors.subject" class="mt-1" /></div>
                 <div><InputLabel :value="t('date')" /><TextInput v-model="form.order_date" type="date" required class="mt-1 w-full" /><InputError :message="form.errors.order_date" class="mt-1" /></div>
-                <div><InputLabel :value="t('amount')" /><TextInput v-model="form.amount" type="number" step="0.01" min="0.01" required class="mt-1 w-full" /><InputError :message="form.errors.amount" class="mt-1" /></div>
+                <div><InputLabel :value="t('amount')" /><TextInput v-model="form.amount" type="number" step="0.01" min="0.01" required :disabled="isCoachOrder" class="mt-1 w-full" /><InputError :message="form.errors.amount" class="mt-1" /><p v-if="isCoachOrder" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t('coach.locked_by_payment') }}</p></div>
                 <div>
                     <InputLabel :value="t('category')" />
                     <select v-model="form.finance_category_id" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm dark:border-slate-700 dark:bg-slate-900">
@@ -120,16 +123,20 @@ function submit() {
             <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ t('po.beneficiary') }}</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                    <select v-model="form.beneficiary_type" class="w-full rounded-lg border-slate-300 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    <select v-model="form.beneficiary_type" :disabled="isCoachOrder" class="w-full rounded-lg border-slate-300 shadow-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900">
                         <option value="supplier">{{ t('po.beneficiary_type.supplier') }}</option>
                         <option value="user">{{ t('po.beneficiary_type.user') }}</option>
                         <option value="board_member">{{ t('po.beneficiary_type.board_member') }}</option>
+                        <option v-if="isCoachOrder" value="coach">{{ t('po.beneficiary_type.coach') }}</option>
                     </select>
+                    <InputError :message="form.errors.beneficiary_type" class="mt-1" />
+                    <p v-if="!isCoachOrder" class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('po.coach_hint') }}</p>
                 </div>
                 <div class="sm:col-span-2">
-                    <SearchableSelect v-model="form.beneficiary_id" :options="beneficiaryOptions" :placeholder="t('po.choose_beneficiary')" />
+                    <SearchableSelect v-model="form.beneficiary_id" :options="beneficiaryOptions" :placeholder="t('po.choose_beneficiary')" :disabled="isCoachOrder" />
                     <InputError :message="form.errors.beneficiary_id" class="mt-1" />
                 </div>
+                <p v-if="isCoachOrder" class="text-xs text-amber-700 dark:text-amber-300 sm:col-span-3">{{ t('coach.locked_by_payment') }}</p>
                 <div><InputLabel :value="t('supplier.field.bank_name')" /><TextInput v-model="form.beneficiary_bank" class="mt-1 w-full" /></div>
                 <div class="sm:col-span-2"><InputLabel :value="t('supplier.field.rib')" /><TextInput v-model="form.beneficiary_rib" dir="ltr" class="mt-1 w-full font-mono" /><InputError :message="form.errors.beneficiary_rib" class="mt-1" /></div>
                 <div v-if="purchaseOrderOptions.length || form.errors.purchase_order_id" class="sm:col-span-3">

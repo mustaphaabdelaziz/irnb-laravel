@@ -16,6 +16,7 @@ use App\Reports\Equipment\EquipmentValuation;
 use App\Reports\Equipment\StocktakeLosses;
 use App\Reports\Finance\BudgetReport;
 use App\Reports\Finance\CashBook;
+use App\Reports\Finance\CoachFeesSummary;
 use App\Reports\Finance\FinanceSummary;
 use App\Reports\Finance\OutstandingPayments;
 use App\Reports\Finance\SubscriptionCollection;
@@ -58,6 +59,7 @@ final class ReportRegistry
         CashBook::class,
         BudgetReport::class,
         OutstandingPayments::class,
+        CoachFeesSummary::class,
         SubscriptionCollection::class,
         EquipmentInventory::class,
         EquipmentOut::class,

@@ -30,4 +30,9 @@ return [
     'join_date_needed' => 'A join date or year is required.',
     'branch_required' => 'Please choose at least one branch.',
 
+    'coach_order_from_coach_page' => "To pay a coach, use Pay on the coach's page.",
+    'coach_payment_amount_locked' => "A coach payment uses this amount, so it cannot change. Cancel, then pay again from the coach's page.",
+    'coach_payment_payee_locked' => "A coach payment uses this record, so the payee cannot change. Cancel, then pay again from the coach's page.",
+    'coach_payment_type_locked' => "A coach payment uses this expense, so it stays an expense. Cancel, then pay again from the coach's page.",
+
 ];

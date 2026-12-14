@@ -2,7 +2,9 @@
 
 namespace App\Services\Finance;
 
+use App\Models\PaymentOrder;
 use App\Services\Storage\PrivateFileStorage;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -13,7 +15,9 @@ use RuntimeException;
  * keeping the finance SETUP (registers, categories, fiscal years) in place.
  *
  * Deleted: subscriptions (+ branch/category links), player obligations,
- * transactions (+ receipt files), transfers and budgets.
+ * transactions (+ receipt files), transfers, budgets, coach payments (except
+ * those of a still-open payment order) and coach bonuses/deductions (owner,
+ * 2026-12-14; coach sessions and presence stay).
  * Zeroed:  player debts, register balances, fiscal-year figures (years reopen).
  *
  * Irreversible, so backup() must run first; it copies the SQLite database and
@@ -32,7 +36,21 @@ class FinanceResetService
             'transactions' => DB::table('transactions')->count(),
             'finance_transfers' => DB::table('finance_transfers')->count(),
             'budgets' => DB::table('budgets')->count(),
+            'coach_payments' => $this->settledCoachPayments()->count(),
+            'coach_adjustments' => DB::table('coach_adjustments')->count(),
         ];
+    }
+
+    /**
+     * Coach payments the reset removes: all but those whose payment order is
+     * still open (draft or approved). That order survives the reset, and paying
+     * it later must still credit the coach's account.
+     */
+    private function settledCoachPayments(): Builder
+    {
+        return DB::table('coach_payments')->where(fn ($q) => $q->whereNull('payment_order_id')
+            ->orWhereNotIn('payment_order_id', DB::table('payment_orders')->select('id')
+                ->whereIn('status', [PaymentOrder::DRAFT, PaymentOrder::APPROVED])));
     }
 
     /**
@@ -78,6 +96,12 @@ class FinanceResetService
 
             // Payment orders stay as history (owner, 2026-11-25); only their link to the wiped expense goes.
             DB::table('payment_orders')->whereNotNull('transaction_id')->update(['transaction_id' => null]);
+
+            // Coach money goes with the books (it points at transactions and orders);
+            // the coach's sessions and presence are attendance, and stay. A payment
+            // whose order is still open stays with that order (see settledCoachPayments).
+            $this->settledCoachPayments()->delete();
+            DB::table('coach_adjustments')->delete();
 
             DB::table('player_subscriptions')->delete();
             // The print log only describes the payments being wiped.

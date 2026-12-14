@@ -6,6 +6,7 @@ use App\Http\Requests\PaymentOrder\SavePaymentOrderRequest;
 use App\Models\BoardMeeting;
 use App\Models\BoardMember;
 use App\Models\BoardRole;
+use App\Models\Coach;
 use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
 use App\Models\PaymentOrder;
@@ -200,6 +201,11 @@ class PaymentOrderController extends Controller
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name]),
             'boardMembers' => BoardMember::query()->withPlayer()->inCurrentTerm()->orderBy('sort_order')->get()
                 ->map(fn (BoardMember $m) => ['id' => $m->id, 'name' => $m->name, 'role' => self::roleLabel($m->role, $roleLabels)]),
+            // Paid coaches still active, plus the coach this order already pays.
+            'coaches' => Coach::query()
+                ->where(fn ($q) => $q->where(fn ($q) => $q->where('is_active', true)->where('is_paid', true))
+                    ->when($current?->beneficiary_type === 'coach' ? $current->beneficiary_id : null, fn ($q, $id) => $q->orWhere('id', $id)))
+                ->orderBy('name')->get(['id', 'name', 'bank_name', 'rib']),
             'boardMeetings' => BoardMeeting::query()->whereNull('cancelled_at')->orderByDesc('meeting_date')->limit(200)
                 ->get(['id', 'title', 'meeting_date', 'pv_number']),
             // Received purchase orders still free for a payment order (plus the one this draft holds).

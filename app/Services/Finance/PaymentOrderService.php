@@ -3,6 +3,7 @@
 namespace App\Services\Finance;
 
 use App\Exceptions\PaymentOrderException;
+use App\Models\CoachPayment;
 use App\Models\EquipmentItem;
 use App\Models\FinanceCategory;
 use App\Models\PaymentOrder;
@@ -13,11 +14,13 @@ use App\Models\User;
 use App\Models\WebsiteConfig;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
+use App\Services\Coaches\CoachLedger;
 use App\Services\Documents\YearlySequence;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Every payment order state change, one DB transaction each:
@@ -62,6 +65,7 @@ final class PaymentOrderService
         if (Carbon::parse($data['order_date'])->year !== $order->year) {
             throw new PaymentOrderException('flash.payment_order_year_locked');
         }
+        self::assertCoachPaymentKept($order, $data);
 
         return DB::transaction(function () use ($order, $data, $by) {
             self::claimPurchaseOrder($data, $order->id);
@@ -142,6 +146,9 @@ final class PaymentOrderService
                 'description' => $order->observation,
                 'status' => 'Paid',
                 'recorded_by_user_id' => $by->id,
+                // A coach's order pays the coach: its expense points at him, like a direct coach expense.
+                ...($order->beneficiary_type === 'coach' && $order->beneficiary_id !== null
+                    ? ['related_entity_type' => 'Coach', 'related_entity_id' => $order->beneficiary_id] : []),
             ]);
             ActivityRecorder::record($by, ActivityAction::TRANSACTION_RECORDED, $transaction, [
                 'amount' => (float) $transaction->amount, 'type' => 'expense',
@@ -161,6 +168,34 @@ final class PaymentOrderService
 
             return $order->fresh();
         });
+    }
+
+    /**
+     * A coach payment froze its gross and net when it was recorded: the order
+     * it goes through keeps its amount and its beneficiary. Cancelling it is
+     * still allowed (the payment becomes void); then pay again from the coach page.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function assertCoachPaymentKept(PaymentOrder $order, array $data): void
+    {
+        if (! CoachPayment::locksOrder($order)) {
+            return;
+        }
+
+        $errors = [];
+        if (array_key_exists('amount', $data) && CoachLedger::cents($data['amount']) !== CoachLedger::cents($order->amount)) {
+            $errors['amount'] = __('validation.coach_payment_amount_locked');
+        }
+        if (array_key_exists('beneficiary_type', $data) && $data['beneficiary_type'] !== $order->beneficiary_type) {
+            $errors['beneficiary_type'] = __('validation.coach_payment_payee_locked');
+        } elseif (array_key_exists('beneficiary_id', $data) && (int) $data['beneficiary_id'] !== (int) $order->beneficiary_id) {
+            $errors['beneficiary_id'] = __('validation.coach_payment_payee_locked');
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /**

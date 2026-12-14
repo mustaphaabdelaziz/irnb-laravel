@@ -21,7 +21,7 @@ class PaymentOrder extends Model
 
     public const STATUSES = [self::DRAFT, self::APPROVED, self::PAID, self::CANCELLED];
 
-    public const BENEFICIARY_TYPES = ['supplier', 'user', 'board_member'];
+    public const BENEFICIARY_TYPES = ['supplier', 'user', 'board_member', 'coach'];
 
     public const METHODS = ['cash', 'bank', 'ccp', 'baridimob', 'cheque', 'other'];
 
@@ -77,6 +77,7 @@ class PaymentOrder extends Model
             'supplier' => Supplier::whereKey($this->beneficiary_id)->value('name'),
             'user' => User::find($this->beneficiary_id)?->name,
             'board_member' => BoardMember::withPlayer()->find($this->beneficiary_id)?->name,
+            'coach' => Coach::whereKey($this->beneficiary_id)->value('name'),
             default => null,
         };
     }

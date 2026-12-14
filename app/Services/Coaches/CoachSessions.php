@@ -74,6 +74,17 @@ final class CoachSessions
         ];
     }
 
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, array<string, mixed>> rows with price, keyed by line id
+     */
+    public function byLineIds(array $ids): array
+    {
+        return SessionCoach::query()->whereIn('id', $ids)
+            ->with(['trainingSession.branch', 'trainingSession.category', 'trainingSession.group', 'replaces.coach:id,name'])
+            ->get()->mapWithKeys(fn (SessionCoach $l) => [$l->id => $this->row($l, true)])->all();
+    }
+
     private function lines(Coach $coach): Builder
     {
         return SessionCoach::query()->where('coach_id', $coach->id)
@@ -86,6 +97,7 @@ final class CoachSessions
         $session = $line->trainingSession;
 
         return [
+            'line_id' => $line->id,
             'session_id' => $session->id,
             'date' => $session->date,
             'time' => "{$session->start_time}–{$session->end_time}",

@@ -205,6 +205,13 @@ return [
         'missions.register' => ['missions', 'edit'],
         // "presence-sheet" is not a view verb: printing the coach sheet needs only coaches → view.
         'coaches.presence-sheet' => ['coaches', 'view'],
+        // Coach money is finance: paying needs finance → add (the controller also asks coaches → view).
+        'coaches.payments.store' => ['finance', 'add'],
+        'coaches.adjustments.store' => ['finance', 'add'],
+        'coaches.adjustments.destroy' => ['finance', 'delete'],
+        // Printing coach money is reading finance.
+        'coaches.statement' => ['finance', 'view'],
+        'coaches.payments.slip' => ['finance', 'view'],
     ],
 
     // Route names that need no permission once authenticated.

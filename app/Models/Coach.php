@@ -78,12 +78,24 @@ class Coach extends Model
         return $this->hasMany(SessionCoach::class);
     }
 
-    /** On a team (any season), a weekly slot or a session: deactivate instead of deleting. */
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(CoachAdjustment::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(CoachPayment::class);
+    }
+
+    /** On a team (any season), a weekly slot or a session, or with money records: deactivate instead of deleting. */
     public function isInUse(): bool
     {
         return DB::table('team_coaches')->where('coach_id', $this->id)->exists()
             || DB::table('schedule_coaches')->where('coach_id', $this->id)->exists()
-            || DB::table('session_coaches')->where('coach_id', $this->id)->exists();
+            || DB::table('session_coaches')->where('coach_id', $this->id)->exists()
+            || DB::table('coach_adjustments')->where('coach_id', $this->id)->exists()
+            || DB::table('coach_payments')->where('coach_id', $this->id)->exists();
     }
 
     /** A linked kind whose person was deleted: the stored name is all that is left. */

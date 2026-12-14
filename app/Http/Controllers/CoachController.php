@@ -7,12 +7,16 @@ use App\Models\BoardMember;
 use App\Models\BoardRole;
 use App\Models\Branch;
 use App\Models\Coach;
+use App\Models\FinanceAccount;
+use App\Models\PaymentOrder;
 use App\Models\Player;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Coaches\CoachLedger;
 use App\Services\Coaches\CoachSessions;
 use App\Services\Competitions\TeamAccess;
 use App\Support\CoachMoney;
+use App\Support\FinanceAccountLabel;
 use App\Support\Season;
 use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
@@ -80,7 +84,7 @@ class CoachController extends Controller
     }
 
     /** One coach: weekly slots, teams this season, session lines of a date range (default: the season), unanswered past sessions. */
-    public function show(Request $request, Coach $coach, CoachSessions $sessions): Response
+    public function show(Request $request, Coach $coach, CoachSessions $sessions, CoachLedger $ledgers): Response
     {
         $data = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -95,11 +99,30 @@ class CoachController extends Controller
         $money = CoachMoney::canSee($request->user());
         $rows = $sessions->inRange($coach, $from, $to, $money);
 
+        $ledgerProps = [];
+        if ($money && $coach->is_paid) {
+            $ledger = $ledgers->build($coach);
+            $statement = CoachLedger::statement($ledger, $from, $to);
+            $rows = array_map(fn (array $r) => $r + ['status' => $ledger['statuses']['s'.$r['line_id']] ?? null], $rows);
+            unset($statement['items']);
+            $ledgerProps = [
+                'money' => ['balance' => $ledger['totals']['balance'], 'totals' => $ledger['totals'], 'range' => $statement],
+                'canPay' => CoachMoney::canPay($request->user()),
+                'payOptions' => [
+                    'accounts' => FinanceAccount::selectable()
+                        ->with(['branch:id,name,name_ar,name_fr,name_en', 'category:id,name,name_ar,name_fr,name_en'])->get()
+                        ->map(fn (FinanceAccount $a) => ['id' => $a->id, 'label' => FinanceAccountLabel::for($a)])->values(),
+                    'methods' => PaymentOrder::METHODS,
+                    'canPaymentOrder' => $request->user()->hasPermission('payment_orders', 'add'),
+                ],
+            ];
+        }
+
         return Inertia::render('Coaches/Show', [
             'coach' => [
                 'id' => $coach->id, 'name' => $coach->name, 'kind' => $coach->kind->value, 'phone' => $coach->phone,
                 'is_paid' => $coach->is_paid, 'is_active' => $coach->is_active, 'notes' => $coach->notes, 'link_lost' => $coach->hasLostLink(),
-                ...($money ? ['default_rate' => $coach->default_rate] : []),
+                ...($money ? ['default_rate' => $coach->default_rate, 'withholding_rate' => $coach->withholding_rate] : []),
             ],
             'slots' => $sessions->slots($coach, $money),
             'teams' => $coach->teams()->wherePivot('season_start_year', $season->startYear)->orderBy('teams.name')->get()
@@ -109,6 +132,7 @@ class CoachController extends Controller
             'totals' => CoachSessions::totals($rows),
             'unanswered' => $sessions->unanswered($coach),
             'canSeeMoney' => $money,
+            ...$ledgerProps,
         ]);
     }
 

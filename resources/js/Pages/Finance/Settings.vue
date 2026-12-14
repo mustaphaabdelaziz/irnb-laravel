@@ -209,6 +209,7 @@ function resetFinance() {
             <section v-if="isSuperadmin" class="card p-5 ring-1 ring-rose-200 dark:ring-rose-900/60">
                 <p class="text-sm font-bold text-rose-700 dark:text-rose-400">{{ t('finance_reset_title') }}</p>
                 <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ t('finance_reset_desc') }}</p>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ t('finance_reset_coach_note') }}</p>
                 <form @submit.prevent="resetFinance" class="mt-4 flex flex-wrap items-end gap-3">
                     <label class="text-sm"><span class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ t('finance_reset_prompt') }}</span>
                         <input v-model="resetTyped" @input="resetMismatch = false" placeholder="RESET" autocomplete="off" dir="ltr"

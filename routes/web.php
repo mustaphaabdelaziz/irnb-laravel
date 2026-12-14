@@ -30,6 +30,7 @@ use App\Http\Controllers\BranchController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CoachController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionSquadController;
 use App\Http\Controllers\CompetitionSuspensionController;
@@ -460,6 +461,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::resource('opponents', OpponentController::class)->except(['show', 'create', 'edit']);
         Route::resource('venues', VenueController::class)->except(['show', 'create', 'edit']);
         Route::resource('suppliers', SupplierController::class)->except(['show', 'create', 'edit']);
+        Route::resource('coaches', CoachController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::resource('activity-types', ActivityTypeController::class)->except(['show', 'create', 'edit']);
         Route::resource('game-formats', GameFormatController::class)->except(['show', 'create', 'edit']);
 

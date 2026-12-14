@@ -74,11 +74,11 @@ final class MembersSection implements Section
             'left' => Player::query()->whereDate('left_at', '>=', $from->toDateString())->whereDate('left_at', '<=', $end)->count(),
             'coaches' => DB::table('team_coaches')
                 ->join('teams', 'teams.id', '=', 'team_coaches.team_id')
-                ->join('users', 'users.id', '=', 'team_coaches.user_id')
+                ->join('coaches', 'coaches.id', '=', 'team_coaches.coach_id')
                 ->whereBetween('team_coaches.season_start_year', [Season::forDate($from)->startYear, Season::forDate($to)->startYear])
                 ->distinct()
-                ->orderBy('users.name')->orderBy('teams.name')
-                ->get(['users.name as name', 'teams.name as team', 'team_coaches.role as role'])
+                ->orderBy('coaches.name')->orderBy('teams.name')
+                ->get(['coaches.name as name', 'teams.name as team', 'team_coaches.role as role'])
                 ->map(fn ($row) => (array) $row)
                 ->all(),
         ];

@@ -3,6 +3,7 @@
 namespace App\Services\Player\Merge;
 
 use App\Models\BoardMember;
+use App\Models\Coach;
 use App\Models\Player;
 use App\Models\PlayerDuplicateDecision;
 use App\Models\PlayerSubscription;
@@ -77,6 +78,7 @@ class PlayerMerger
                 DB::table($table)->where($column, $d)->update([$column => $k]);
             }
             $this->repointMorphs($k, $d);
+            $this->moveCoach($k, $d);
             // A kept subscription that took the other one's payments: its paid total is summed again.
             foreach (PlayerSubscription::whereKey($paidAgain)->get() as $subscription) {
                 $this->debts->forSubscription($subscription);
@@ -111,6 +113,7 @@ class PlayerMerger
             $this->registrations->refreshMirror($keeper);
             $keeper->refresh();
             BoardMember::where('player_id', $k)->update(['name' => $keeper->fullname]);
+            Coach::syncPlayerName($keeper);
             $this->debts->forPlayer($keeper);
 
             return $decision->fresh();
@@ -227,6 +230,14 @@ class PlayerMerger
                 ->where('training_group_id', $spell->training_group_id)
                 ->where('from_date', $spell->from_date)
                 ->delete();
+        }
+    }
+
+    /** A coach file follows its player. When both had one, the duplicate's keeps its name and loses the link (deleted with the player). */
+    private function moveCoach(int $k, int $d): void
+    {
+        if (! DB::table('coaches')->where('player_id', $k)->exists()) {
+            DB::table('coaches')->where('player_id', $d)->update(['player_id' => $k]);
         }
     }
 

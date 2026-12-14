@@ -15,6 +15,16 @@ class BoardMember extends Model
 {
     use SerializesClubDates;
 
+    protected static function booted(): void
+    {
+        // A board-member coach shows the member's name (its player's, when linked).
+        static::updated(function (BoardMember $member) {
+            if ($member->wasChanged(['name', 'player_id'])) {
+                Coach::syncBoardMemberName($member);
+            }
+        });
+    }
+
     protected $fillable = [
         'user_id', 'player_id', 'board_term_id', 'name', 'role', 'photo_url', 'photo_filename',
         'email', 'phone', 'term_start', 'term_end', 'status', 'bio', 'sort_order',

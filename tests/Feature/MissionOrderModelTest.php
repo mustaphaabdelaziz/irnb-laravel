@@ -74,7 +74,7 @@ class MissionOrderModelTest extends TestCase
     #[Test]
     public function the_traveler_kinds_and_the_mail_source_type_are_named_once(): void
     {
-        $this->assertSame(['user', 'board_member', 'player'], MissionOrderTraveler::TYPES);
+        $this->assertSame(['user', 'board_member', 'player', 'coach'], MissionOrderTraveler::TYPES);
         $this->assertSame('mission_order', MailEntry::SOURCE_MISSION);
         $this->assertSame(['active', 'cancelled'], MissionOrder::STATUSES);
         $this->assertSame('ordre_de_mission', MissionOrder::LEGACY_SOURCE);

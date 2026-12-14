@@ -15,7 +15,7 @@ final class MergePreview
         'player_documents.player_id', 'attendances.player_id', 'injury_notes.player_id', 'team_players.player_id',
         'competition_players.player_id', 'game_players.player_id', 'game_events.player_id',
         'game_events.related_player_id', 'suspensions.player_id', 'activity_player.player_id',
-        'branch_player.player_id', 'training_group_members.player_id',
+        'branch_player.player_id', 'training_group_members.player_id', 'coaches.player_id',
         'player_duplicate_decisions.player_a_id', 'player_duplicate_decisions.player_b_id',
         'player_duplicate_decisions.kept_player_id',
     ];

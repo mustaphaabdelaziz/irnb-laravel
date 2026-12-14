@@ -3,11 +3,9 @@
 namespace App\Services\Secretariat;
 
 use App\Exceptions\MissionOrderException;
-use App\Models\BoardMember;
 use App\Models\MailEntry;
 use App\Models\MissionOrder;
 use App\Models\MissionOrderTraveler;
-use App\Models\Player;
 use App\Models\User;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
@@ -203,11 +201,7 @@ final class MissionOrders
         MissionOrderTraveler::where('mission_order_id', $order->id)->delete();
         // A person deleted since the order was written stays as a typed name (the sheet keeps its name and function).
         $alive = [];
-        foreach ([
-            MissionOrderTraveler::USER => User::class,
-            MissionOrderTraveler::BOARD_MEMBER => BoardMember::class,
-            MissionOrderTraveler::PLAYER => Player::class,
-        ] as $kind => $model) {
+        foreach (MissionOrderTraveler::MODELS as $kind => $model) {
             $ids = collect($rows)->filter(fn ($row) => is_array($row) && ($row['traveler_type'] ?? null) === $kind && is_numeric($row['traveler_id'] ?? null))
                 ->map(fn ($row) => (int) $row['traveler_id'])->unique()->values();
             $alive[$kind] = $ids->isEmpty() ? [] : $model::query()->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();

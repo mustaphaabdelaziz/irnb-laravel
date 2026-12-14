@@ -119,10 +119,22 @@ class MissionTravelersTest extends TestCase
         $rows = $this->travelers()->team($team);
 
         $this->assertSame([
-            ['traveler_type' => 'user', 'traveler_id' => $coach->id, 'name' => 'Karim Coach', 'function' => 'Entraîneur'],
+            ['traveler_type' => 'coach', 'traveler_id' => $this->coachFor($coach)->id, 'name' => 'Karim Coach', 'function' => 'Entraîneur'],
             ['traveler_type' => 'player', 'traveler_id' => $first->id, 'name' => $first->fullname, 'function' => 'Joueur — U15'],
             ['traveler_type' => 'player', 'traveler_id' => $second->id, 'name' => $second->fullname, 'function' => 'Joueur — U15'],
         ], $rows);
+    }
+
+    #[Test]
+    public function the_form_offers_active_coaches_including_outside_ones(): void
+    {
+        \App\Models\Coach::create(['kind' => \App\Enums\CoachKind::External, 'name' => 'Walid Karboua']);
+        \App\Models\Coach::create(['kind' => \App\Enums\CoachKind::External, 'name' => 'Old Coach', 'is_active' => false]);
+
+        $coaches = collect(app(MissionTravelers::class)->options(User::factory()->admin()->create())['coaches']);
+
+        $this->assertSame(['Walid Karboua'], $coaches->pluck('label')->all());
+        $this->assertSame(MissionTravelers::coachFunction(), $coaches->first()['function']);
     }
 
     #[Test]
@@ -145,12 +157,13 @@ class MissionTravelersTest extends TestCase
         $this->onRoster($team, 2026, [$kept, $archived]);
         $archived->update(['archived' => true]);
         $active = User::factory()->create(['firstname' => 'Karim', 'lastname' => 'Coach']);
-        $inactive = User::factory()->create(['firstname' => 'Ancien', 'lastname' => 'Coach', 'is_active' => false]);
+        $inactive = User::factory()->create(['firstname' => 'Ancien', 'lastname' => 'Coach']);
         $this->assignCoach($team, $active, 2026);
         $this->assignCoach($team, $inactive, 2026);
+        $this->coachFor($inactive)->update(['is_active' => false]);
 
         $rows = $this->travelers()->team($team);
 
-        $this->assertSame([$active->id, $kept->id], array_column($rows, 'traveler_id'));
+        $this->assertSame([$this->coachFor($active)->id, $kept->id], array_column($rows, 'traveler_id'));
     }
 }

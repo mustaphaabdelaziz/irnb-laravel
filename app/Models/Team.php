@@ -69,9 +69,10 @@ class Team extends Model
         return $this->players()->wherePivot('season_start_year', $season);
     }
 
+    /** Every season's coach rows; use coachesFor() for one season. */
     public function coaches(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'team_coaches')
+        return $this->belongsToMany(Coach::class, 'team_coaches')
             ->withPivot(['season_start_year', 'role'])->withTimestamps();
     }
 

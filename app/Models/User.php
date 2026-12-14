@@ -37,6 +37,13 @@ class User extends Authenticatable
                 $user->name = $full;
             }
         });
+
+        // Coaches of kind "user" show the account's name.
+        static::updated(function (User $user) {
+            if ($user->wasChanged(['name', 'firstname', 'lastname'])) {
+                Coach::syncUserName($user);
+            }
+        });
     }
 
     /** Normalise the stored photo URL to a host-relative /media path (web + desktop). */

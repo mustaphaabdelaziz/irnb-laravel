@@ -16,6 +16,7 @@ const { t } = useI18n();
 const props = defineProps({
     order: { type: Object, default: null },
     // MissionTravelers::options(): { value, label, description?, function } — function is the default.
+    coaches: { type: Array, default: () => [] },
     users: { type: Array, default: () => [] },
     boardMembers: { type: Array, default: () => [] },
     // null: the viewer may not read players (or teams); that picker is hidden.
@@ -41,10 +42,10 @@ const form = useForm({
 });
 
 // Adding someone: a kind, then the person — or a typed name.
-const kinds = computed(() => ['user', 'board_member', ...(props.players ? ['player'] : []), 'typed']);
-const kind = ref('user');
+const kinds = computed(() => ['coach', 'user', 'board_member', ...(props.players ? ['player'] : []), 'typed']);
+const kind = ref('coach');
 const pick = ref('');
-const lists = computed(() => ({ user: props.users, board_member: props.boardMembers, player: props.players ?? [] }));
+const lists = computed(() => ({ coach: props.coaches, user: props.users, board_member: props.boardMembers, player: props.players ?? [] }));
 // The same person (kind + id) is listed once.
 const listed = (type, id) => form.travelers.some((row) => row.traveler_type === type && Number(row.traveler_id) === Number(id));
 const pickable = computed(() => (lists.value[kind.value] ?? []).filter((option) => !listed(kind.value, option.value)));

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\LiteraryReport;
 
+use App\Enums\CoachKind;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Coach;
 use App\Models\PlayerStatus;
 use App\Models\User;
 use App\Services\LiteraryReport\Sections\MembersSection;
@@ -162,5 +164,16 @@ class MembersSectionTest extends TestCase
 
         $this->assertSame(2, $data['joined']);
         $this->assertSame([['name' => 'Coach Karim', 'team' => 'U15 A', 'role' => 'head']], $data['coaches']);
+    }
+
+    #[Test]
+    public function lists_an_outside_coach_by_name(): void
+    {
+        $u15 = Category::create(['name' => 'U15']);
+        $team = $this->team($u15, ['name' => 'U15 A']);
+        $walid = Coach::create(['kind' => CoachKind::External, 'name' => 'Walid Karboua']);
+        $team->coaches()->attach($walid->id, ['season_start_year' => 2025, 'role' => 'head']);
+
+        $this->assertSame([['name' => 'Walid Karboua', 'team' => 'U15 A', 'role' => 'head']], $this->build()['coaches']);
     }
 }

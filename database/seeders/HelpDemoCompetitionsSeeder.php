@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Enums\CoachKind;
 use App\Enums\GameSide;
 use App\Enums\GameStatus;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Coach;
 use App\Models\Competition;
 use App\Models\Formation;
 use App\Models\Game;
@@ -178,8 +180,9 @@ class HelpDemoCompetitionsSeeder extends Seeder
         }
 
         $samir = User::where('username', HelpDemoUsersSeeder::COACH)->firstOrFail();
+        $samirCoach = Coach::firstOrCreate(['user_id' => $samir->id], ['kind' => CoachKind::User, 'name' => $samir->fullname]);
         DB::table('team_coaches')->insert([
-            'team_id' => $u17->id, 'season_start_year' => $season, 'user_id' => $samir->id, 'role' => 'head',
+            'team_id' => $u17->id, 'season_start_year' => $season, 'coach_id' => $samirCoach->id, 'role' => 'head',
             'created_at' => now(), 'updated_at' => now(),
         ]);
 

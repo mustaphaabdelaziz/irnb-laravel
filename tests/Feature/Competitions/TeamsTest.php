@@ -143,14 +143,17 @@ class TeamsTest extends TestCase
         $assistant = $this->coach();
         $coaches = [
             'season' => 2026,
-            'coaches' => [['user_id' => $coach->id, 'role' => 'head'], ['user_id' => $assistant->id, 'role' => 'assistant']],
+            'coaches' => [
+                ['coach_id' => $this->coachFor($coach)->id, 'role' => 'head'],
+                ['coach_id' => $this->coachFor($assistant)->id, 'role' => 'assistant'],
+            ],
         ];
         $this->actingAs($coach)->put(route('teams.coaches.update', $team), $coaches)->assertForbidden();
-        $this->assertNull($team->coachesFor(2026)->where('users.id', $assistant->id)->first());
+        $this->assertNull($team->coachesFor(2026)->where('coaches.user_id', $assistant->id)->first());
 
         $this->actingAs($this->admin())->put(route('teams.coaches.update', $team), $coaches)
             ->assertSessionHas('success', 'flash.team_coaches_saved');
-        $this->assertSame('assistant', $team->coachesFor(2026)->where('users.id', $assistant->id)->first()->pivot->role);
+        $this->assertSame('assistant', $team->coachesFor(2026)->where('coaches.user_id', $assistant->id)->first()->pivot->role);
     }
 
     #[Test]

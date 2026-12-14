@@ -2,10 +2,12 @@
 
 namespace Tests\Support;
 
+use App\Enums\CoachKind;
 use App\Enums\GameSide;
 use App\Enums\GameStatus;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Coach;
 use App\Models\Competition;
 use App\Models\Game;
 use App\Models\GameFormat;
@@ -102,8 +104,14 @@ trait CompetitionFixtures
         return User::factory()->create(['role_id' => $role->id]);
     }
 
+    /** The coach file linked to $user's login (created once). */
+    private function coachFor(User $user): Coach
+    {
+        return Coach::firstOrCreate(['user_id' => $user->id], ['kind' => CoachKind::User, 'name' => $user->fullname]);
+    }
+
     private function assignCoach(Team $team, User $user, int $season, string $role = 'head'): void
     {
-        $team->coaches()->attach($user->id, ['season_start_year' => $season, 'role' => $role]);
+        $team->coaches()->attach($this->coachFor($user)->id, ['season_start_year' => $season, 'role' => $role]);
     }
 }

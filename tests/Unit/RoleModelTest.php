@@ -30,7 +30,7 @@ class RoleModelTest extends TestCase
     public function all_permissions_covers_every_module_and_action(): void
     {
         $all = Role::allPermissions();
-        $this->assertCount(36, $all);
+        $this->assertCount(37, $all);
         $this->assertArrayHasKey('mail', $all);
         $this->assertArrayHasKey('missions', $all);
         $this->assertSame(['view', 'add', 'edit', 'delete'], $all['finance']);

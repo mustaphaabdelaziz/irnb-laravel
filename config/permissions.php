@@ -47,6 +47,7 @@ return [
         'venues' => 'venues',
         'activity-types' => 'activity_types',
         'suppliers' => 'suppliers',
+        'coaches' => 'coaches',
         'settings' => 'settings',
     ],
 

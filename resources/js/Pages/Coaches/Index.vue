@@ -8,7 +8,7 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import Modal from '@/Components/Modal.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
-import { Head, useForm, router } from '@inertiajs/vue3';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { computed, ref } from 'vue';
@@ -117,7 +117,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         <tr v-for="c in shown" :key="c.id" :class="{ 'opacity-60': !c.is_active }">
                             <td class="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                                {{ c.name }}
+                                <Link :href="route('coaches.show', c.id)" class="hover:underline">{{ c.name }}</Link>
                                 <span v-if="c.link_lost" class="ms-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{{ t('coach.link_lost') }}</span>
                             </td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ t('coach.kind.' + c.kind) }}</td>

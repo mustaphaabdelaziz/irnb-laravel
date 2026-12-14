@@ -462,7 +462,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::resource('opponents', OpponentController::class)->except(['show', 'create', 'edit']);
         Route::resource('venues', VenueController::class)->except(['show', 'create', 'edit']);
         Route::resource('suppliers', SupplierController::class)->except(['show', 'create', 'edit']);
-        Route::resource('coaches', CoachController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('coaches', CoachController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::resource('activity-types', ActivityTypeController::class)->except(['show', 'create', 'edit']);
         Route::resource('game-formats', GameFormatController::class)->except(['show', 'create', 'edit']);
 

@@ -7,7 +7,9 @@ use App\Models\BoardMember;
 use App\Models\BoardRole;
 use App\Models\Coach;
 use App\Models\Player;
+use App\Models\Team;
 use App\Models\User;
+use App\Services\Coaches\CoachSessions;
 use App\Services\Competitions\TeamAccess;
 use App\Support\CoachMoney;
 use App\Support\Season;
@@ -71,6 +73,39 @@ class CoachController extends Controller
             ],
             'canSeeMoney' => $money,
             'canEditMoney' => CoachMoney::canEdit($viewer),
+        ]);
+    }
+
+    /** One coach: weekly slots, teams this season, session lines of a date range (default: the season), unanswered past sessions. */
+    public function show(Request $request, Coach $coach, CoachSessions $sessions): Response
+    {
+        $data = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $season = Season::current();
+        $from = $data['from'] ?? $season->start()->toDateString();
+        $to = $data['to'] ?? $season->end()->toDateString();
+        if ($to < $from) {
+            [$from, $to] = [$to, $from];
+        }
+        $money = CoachMoney::canSee($request->user());
+        $rows = $sessions->inRange($coach, $from, $to, $money);
+
+        return Inertia::render('Coaches/Show', [
+            'coach' => [
+                'id' => $coach->id, 'name' => $coach->name, 'kind' => $coach->kind->value, 'phone' => $coach->phone,
+                'is_paid' => $coach->is_paid, 'is_active' => $coach->is_active, 'notes' => $coach->notes, 'link_lost' => $coach->hasLostLink(),
+                ...($money ? ['default_rate' => $coach->default_rate] : []),
+            ],
+            'slots' => $sessions->slots($coach, $money),
+            'teams' => $coach->teams()->wherePivot('season_start_year', $season->startYear)->orderBy('teams.name')->get()
+                ->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name, 'role' => $team->pivot->role])->values(),
+            'range' => ['from' => $from, 'to' => $to],
+            'sessions' => $rows,
+            'totals' => CoachSessions::totals($rows),
+            'unanswered' => $sessions->unanswered($coach),
+            'canSeeMoney' => $money,
         ]);
     }
 

@@ -87,6 +87,41 @@ class TeamCoachesMigrationTest extends TestCase
     }
 
     #[Test]
+    public function a_leftover_new_table_from_a_crashed_run_does_not_break_it(): void
+    {
+        $this->migration()->down();
+        $team = $this->team();
+        $samir = User::factory()->create(['firstname' => 'Samir', 'lastname' => 'Coach']);
+        DB::table('team_coaches')->insert(['team_id' => $team->id, 'season_start_year' => 2026, 'user_id' => $samir->id, 'role' => 'head', 'created_at' => now(), 'updated_at' => now()]);
+        Schema::create('team_coaches_new', fn ($table) => $table->id());
+
+        $this->migration()->up();
+
+        $this->assertFalse(Schema::hasTable('team_coaches_new'));
+        $this->assertSame(1, DB::table('team_coaches')->count());
+        $this->assertTrue(Schema::hasColumn('team_coaches', 'coach_id'));
+        $this->assertTrue(Schema::hasIndex('team_coaches', 'team_coaches_team_season_coach_unique', 'unique'));
+    }
+
+    #[Test]
+    public function rows_of_a_deleted_user_are_skipped(): void
+    {
+        $this->migration()->down();
+        $team = $this->team();
+        $samir = User::factory()->create();
+        DB::table('team_coaches')->insert([
+            ['team_id' => $team->id, 'season_start_year' => 2026, 'user_id' => $samir->id, 'role' => 'head', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        DB::statement('PRAGMA defer_foreign_keys = ON');
+        DB::table('team_coaches')->insert(['team_id' => $team->id, 'season_start_year' => 2026, 'user_id' => 99999, 'role' => 'assistant', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->migration()->up();
+
+        $this->assertSame(1, DB::table('team_coaches')->count());
+        $this->assertSame(1, Coach::count());
+    }
+
+    #[Test]
     public function the_unique_index_name_fits_mysql(): void
     {
         foreach (Schema::getIndexes('team_coaches') as $index) {

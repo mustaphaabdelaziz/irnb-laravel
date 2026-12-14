@@ -8,6 +8,7 @@ use App\Models\BoardRole;
 use App\Models\Coach;
 use App\Models\Player;
 use App\Models\User;
+use App\Services\Competitions\TeamAccess;
 use App\Support\Season;
 use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
@@ -65,12 +66,13 @@ class CoachController extends Controller
                     ->map(fn (User $user) => ['value' => $user->id, 'label' => $user->fullname])->values()->all(),
             ],
             'canSeeMoney' => $money,
-            'canEditMoney' => $viewer->hasPermission('finance', 'edit'),
+            'canEditMoney' => $this->editsMoney($viewer),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        abort_if(TeamAccess::isScoped($request->user()), 403);
         Coach::create($this->validated($request));
 
         return back()->with('success', 'flash.coach_created');
@@ -78,13 +80,15 @@ class CoachController extends Controller
 
     public function update(Request $request, Coach $coach): RedirectResponse
     {
+        abort_if(TeamAccess::isScoped($request->user()), 403);
         $coach->update($this->validated($request, $coach));
 
         return back()->with('success', 'flash.coach_updated');
     }
 
-    public function destroy(Coach $coach): RedirectResponse
+    public function destroy(Request $request, Coach $coach): RedirectResponse
     {
+        abort_if(TeamAccess::isScoped($request->user()), 403);
         if ($coach->isInUse()) {
             return back()->with('error', 'flash.coach_in_use');
         }
@@ -93,10 +97,16 @@ class CoachController extends Controller
         return back()->with('success', 'flash.coach_deleted');
     }
 
+    /** Money is edited only by someone who can both see and edit Finance. */
+    private function editsMoney(User $user): bool
+    {
+        return $user->hasPermission('finance', 'view') && $user->hasPermission('finance', 'edit');
+    }
+
     /** @return array<string, mixed> */
     private function validated(Request $request, ?Coach $coach = null): array
     {
-        $editsMoney = $request->user()->hasPermission('finance', 'edit');
+        $editsMoney = $this->editsMoney($request->user());
         if ($editsMoney) {
             $request->merge(['rib' => $request->filled('rib') ? preg_replace('/\s+/', '', (string) $request->input('rib')) : null]);
         }
@@ -123,14 +133,14 @@ class CoachController extends Controller
         }
 
         $data = $request->validate($rules);
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : ($coach?->is_active ?? true);
         if (isset($data['name'])) {
             $data['name'] = trim($data['name']);
         } else {
             $data['name'] = $coach?->name ?? '';
         }
         if ($editsMoney) {
-            $data['is_paid'] = $request->boolean('is_paid');
+            $data['is_paid'] = $request->has('is_paid') ? $request->boolean('is_paid') : ($coach?->is_paid ?? false);
             $data['withholding_rate'] = $data['withholding_rate'] ?? 0;
         } else {
             $data = array_diff_key($data, array_flip(self::MONEY));

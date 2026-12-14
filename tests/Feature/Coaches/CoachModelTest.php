@@ -100,11 +100,24 @@ class CoachModelTest extends TestCase
     {
         $category = $this->category();
         $keeper = $this->player($category);
-        $duplicate = $this->player($category);
+        $duplicate = $this->player($category, ['firstname' => 'Duplicata']);
         $coach = Coach::create(['kind' => CoachKind::Player, 'player_id' => $duplicate->id, 'name' => '']);
 
         app(PlayerMerger::class)->merge($keeper, $duplicate, [], User::factory()->admin()->create());
 
         $this->assertSame($keeper->id, $coach->fresh()->player_id);
+        $this->assertSame($keeper->fresh()->fullname, $coach->fresh()->name);
+    }
+
+    #[Test]
+    public function renaming_a_board_member_without_a_player_renames_its_coach(): void
+    {
+        $member = BoardMember::create(['name' => 'Old Name', 'role' => 'member']);
+        $coach = Coach::create(['kind' => CoachKind::BoardMember, 'board_member_id' => $member->id, 'name' => '']);
+        $this->assertSame('Old Name', $coach->fresh()->name);
+
+        $member->update(['name' => 'New Name']);
+
+        $this->assertSame('New Name', $coach->fresh()->name);
     }
 }

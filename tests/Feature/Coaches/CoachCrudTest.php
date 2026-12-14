@@ -120,6 +120,67 @@ class CoachCrudTest extends TestCase
     }
 
     #[Test]
+    public function a_scoped_coach_login_cannot_change_coach_files(): void
+    {
+        $login = $this->coach(['coaches' => ['view', 'add', 'edit', 'delete']]);
+        $coach = Coach::create(['kind' => CoachKind::External, 'name' => 'Walid']);
+
+        $this->actingAs($login)->get(route('coaches.index'))->assertOk();
+        $this->actingAs($login)->post(route('coaches.store'), ['kind' => 'external', 'name' => 'New'])->assertForbidden();
+        $this->actingAs($login)->put(route('coaches.update', $coach), ['kind' => 'external', 'name' => 'Changed'])->assertForbidden();
+        $this->actingAs($login)->delete(route('coaches.destroy', $coach))->assertForbidden();
+
+        $this->assertSame('Walid', $coach->fresh()->name);
+        $this->assertSame(1, Coach::where('kind', 'external')->count());
+    }
+
+    #[Test]
+    public function finance_edit_without_finance_view_leaves_money_alone(): void
+    {
+        $coach = Coach::create(['kind' => CoachKind::External, 'name' => 'Walid', 'is_paid' => true, 'default_rate' => 1000, 'withholding_rate' => 5]);
+        $user = $this->userWith(['coaches' => ['view', 'edit'], 'finance' => ['edit']]);
+
+        $this->actingAs($user)->put(route('coaches.update', $coach), [
+            'kind' => 'external', 'name' => 'Walid', 'is_paid' => false, 'default_rate' => 0, 'withholding_rate' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $coach->refresh();
+        $this->assertTrue($coach->is_paid);
+        $this->assertSame('1000.00', $coach->default_rate);
+        $this->assertSame('5.00', $coach->withholding_rate);
+        $this->actingAs($user)->get(route('coaches.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('canEditMoney', false));
+    }
+
+    #[Test]
+    public function finance_view_and_edit_updates_money_and_cleans_the_rib(): void
+    {
+        $coach = Coach::create(['kind' => CoachKind::External, 'name' => 'Walid', 'is_paid' => true, 'default_rate' => 1000]);
+        $user = $this->userWith(['coaches' => ['view', 'edit'], 'finance' => ['view', 'edit']]);
+
+        $this->actingAs($user)->put(route('coaches.update', $coach), [
+            'kind' => 'external', 'name' => 'Walid', 'is_paid' => true, 'default_rate' => 1200, 'withholding_rate' => 10, 'rib' => '0010 0000 0000 0000 1234',
+        ])->assertSessionHasNoErrors();
+
+        $coach->refresh();
+        $this->assertSame('1200.00', $coach->default_rate);
+        $this->assertSame('10.00', $coach->withholding_rate);
+        $this->assertSame('00100000000000001234', $coach->rib);
+    }
+
+    #[Test]
+    public function an_update_without_is_active_keeps_an_inactive_coach_inactive(): void
+    {
+        $coach = Coach::create(['kind' => CoachKind::External, 'name' => 'Walid', 'is_active' => false]);
+
+        $this->actingAs($this->userWith(['coaches' => ['view', 'edit']]))->put(route('coaches.update', $coach), [
+            'kind' => 'external', 'name' => 'Walid K',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertFalse($coach->fresh()->is_active);
+        $this->assertSame('Walid K', $coach->fresh()->name);
+    }
+    #[Test]
     public function a_coach_on_a_team_is_not_deleted(): void
     {
         $coach = Coach::create(['kind' => CoachKind::External, 'name' => 'Walid']);

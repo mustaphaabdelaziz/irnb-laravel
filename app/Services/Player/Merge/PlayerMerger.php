@@ -3,6 +3,7 @@
 namespace App\Services\Player\Merge;
 
 use App\Models\BoardMember;
+use App\Models\Coach;
 use App\Models\Player;
 use App\Models\PlayerDuplicateDecision;
 use App\Models\PlayerSubscription;
@@ -112,6 +113,7 @@ class PlayerMerger
             $this->registrations->refreshMirror($keeper);
             $keeper->refresh();
             BoardMember::where('player_id', $k)->update(['name' => $keeper->fullname]);
+            Coach::syncPlayerName($keeper);
             $this->debts->forPlayer($keeper);
 
             return $decision->fresh();

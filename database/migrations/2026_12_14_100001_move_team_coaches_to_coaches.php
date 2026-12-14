@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Coach fees P1: team coaches come from the coaches list. Each user who is a
  * team coach today gets one coach file (kind "user", volunteer, no price) and
- * every team_coaches row points at it. team_coaches has no child tables, so
- * it is rebuilt (SQLite) safely. Idempotent: does nothing once coach_id exists.
+ * every team_coaches row points at it. The new table is built and filled first,
+ * and only then replaces the old one (MySQL DDL is not transactional, so the
+ * old rows must never be dropped before their copy exists). team_coaches has
+ * no child tables. Idempotent: does nothing once coach_id exists.
  */
 return new class extends Migration
 {
@@ -19,7 +21,11 @@ return new class extends Migration
             return;
         }
 
-        $rows = DB::table('team_coaches')->orderBy('id')->get();
+        // Rows whose user is gone (a desktop DB that once ran with FKs off) are skipped.
+        $rows = DB::table('team_coaches')
+            ->join('users', 'users.id', '=', 'team_coaches.user_id')
+            ->orderBy('team_coaches.id')
+            ->get(['team_coaches.*']);
         $coachOf = [];
         foreach ($rows->pluck('user_id')->unique() as $userId) {
             $existing = DB::table('coaches')->where('user_id', $userId)->value('id');
@@ -42,10 +48,10 @@ return new class extends Migration
             ]);
         }
 
-        Schema::drop('team_coaches');
-        $this->createTable('coach_id', 'coaches', 'team_coaches_team_season_coach_unique');
+        Schema::dropIfExists('team_coaches_new');
+        $this->createTable('team_coaches_new', 'coach_id', 'coaches', 'team_coaches_team_season_coach_unique');
         foreach ($rows->chunk(500) as $chunk) {
-            DB::table('team_coaches')->insert($chunk->map(fn ($row) => [
+            DB::table('team_coaches_new')->insert($chunk->map(fn ($row) => [
                 'id' => $row->id,
                 'team_id' => $row->team_id,
                 'season_start_year' => $row->season_start_year,
@@ -55,6 +61,8 @@ return new class extends Migration
                 'updated_at' => $row->updated_at,
             ])->values()->all());
         }
+        Schema::drop('team_coaches');
+        Schema::rename('team_coaches_new', 'team_coaches');
     }
 
     /** Back to user accounts: rows whose coach has no login are dropped. */
@@ -70,10 +78,10 @@ return new class extends Migration
             ->orderBy('team_coaches.id')
             ->get(['team_coaches.*', 'coaches.user_id']);
 
-        Schema::drop('team_coaches');
-        $this->createTable('user_id', 'users', 'team_coaches_team_id_season_start_year_user_id_unique');
+        Schema::dropIfExists('team_coaches_new');
+        $this->createTable('team_coaches_new', 'user_id', 'users', 'team_coaches_team_id_season_start_year_user_id_unique');
         foreach ($rows->chunk(500) as $chunk) {
-            DB::table('team_coaches')->insert($chunk->map(fn ($row) => [
+            DB::table('team_coaches_new')->insert($chunk->map(fn ($row) => [
                 'id' => $row->id,
                 'team_id' => $row->team_id,
                 'season_start_year' => $row->season_start_year,
@@ -83,11 +91,13 @@ return new class extends Migration
                 'updated_at' => $row->updated_at,
             ])->values()->all());
         }
+        Schema::drop('team_coaches');
+        Schema::rename('team_coaches_new', 'team_coaches');
     }
 
-    private function createTable(string $personColumn, string $personTable, string $uniqueName): void
+    private function createTable(string $name, string $personColumn, string $personTable, string $uniqueName): void
     {
-        Schema::create('team_coaches', function (Blueprint $table) use ($personColumn, $personTable, $uniqueName) {
+        Schema::create($name, function (Blueprint $table) use ($personColumn, $personTable, $uniqueName) {
             $table->id();
             $table->foreignId('team_id')->constrained()->cascadeOnDelete();
             $table->unsignedSmallInteger('season_start_year');

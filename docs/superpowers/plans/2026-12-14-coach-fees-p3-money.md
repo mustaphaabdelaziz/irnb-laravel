@@ -1209,7 +1209,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - Route `POST /coaches/{coach}/payments`, named `coaches.payments.store`.
   - Activity `ActivityAction::COACH_PAID = 'coach_paid'`.
   - Flash keys `flash.coach_paid`, `flash.coach_payment_order_created`, `flash.coach_no_salary_category`.
-  - i18n `coach.pay.subject` (`… {name}`) and `coach.pay.subject_period` (`… {name} ({from}–{to})`).
+  - i18n `coach.pay_subject` (`… {name}`) and `coach.pay_subject_period` (`… {name} ({from}–{to})`).
 
 Withholding is worked in integer cents and basis points, half-up: `withheld = intdiv(grossCents × rateBasisPoints + 5000, 10000)`. With floats, `round(333.33 × 15 / 100, 2)` can come out as 49.99 instead of 50.00. The integer form is exact.
 
@@ -1444,7 +1444,7 @@ final class CoachPayments
     /** "Coach fees — name", with "(from–to)" when a period is given. */
     public static function subject(Coach $coach, ?string $from, ?string $to): string
     {
-        $key = $from && $to ? 'coach.pay.subject_period' : 'coach.pay.subject';
+        $key = $from && $to ? 'coach.pay_subject_period' : 'coach.pay_subject';
 
         return Str::limit(strtr(UiLang::get($key), ['{name}' => $coach->name, '{from}' => (string) $from, '{to}' => (string) $to]), 150, '');
     }
@@ -1610,13 +1610,13 @@ i18n (alphabetical; all three files):
 | key | en | fr | ar |
 |---|---|---|---|
 | `activity.action.coach_paid` | Coach paid | Entraîneur payé | دفع أتعاب مدرب |
-| `coach.pay.subject` | Coach fees — {name} | Honoraires d'entraîneur — {name} | أتعاب المدرب — {name} |
-| `coach.pay.subject_period` | Coach fees — {name} ({from}–{to}) | Honoraires d'entraîneur — {name} ({from}–{to}) | أتعاب المدرب — {name} ({from}–{to}) |
+| `coach.pay_subject` | Coach fees — {name} | Honoraires d'entraîneur — {name} | أتعاب المدرب — {name} |
+| `coach.pay_subject_period` | Coach fees — {name} ({from}–{to}) | Honoraires d'entraîneur — {name} ({from}–{to}) | أتعاب المدرب — {name} ({from}–{to}) |
 | `flash.coach_no_salary_category` | No expense category with code SAL: add it in the finance settings. | Aucune catégorie de dépense au code SAL : ajoutez-la dans les réglages finances. | لا توجد فئة مصاريف بالرمز SAL: أضفها في إعدادات المالية. |
 | `flash.coach_paid` | Payment recorded. | Paiement enregistré. | تم تسجيل الدفع. |
 | `flash.coach_payment_order_created` | Payment order created as a draft: approve and pay it on the payment orders page. | Ordre de paiement créé en brouillon : validez-le et payez-le dans les ordres de paiement. | تم إنشاء أمر دفع كمسودة: صادق عليه وادفعه من صفحة أوامر الدفع. |
 
-Check how activity labels are keyed (`grep -n "activity.action.coach_presence_saved" resources/js/i18n/en.json`) and follow the same form. `coach.pay` must not already be a message key: `grep -n '"coach.pay"' resources/js/i18n/en.json` must print nothing.
+Check how activity labels are keyed (`grep -n "activity.action.coach_presence_saved" resources/js/i18n/en.json`) and follow the same form. `coach.pay` is already a message ("Pay"), so these keys use the `coach.pay_subject` form, not `coach.pay.subject`.
 
 - [ ] **Step 5: Keep the coach link when a coach expense is edited**
 
@@ -1852,6 +1852,7 @@ Activity:
 - Add both to `ALL`.
 - Add both to `AREAS['money']`.
 - Do not add them to `QUALITY`.
+- `tests/Unit/ActivityRecorderTest.php` asserts the size of `ActivityAction::ALL` (148 after Task 4): raise it to 150.
 
 i18n (alphabetical; all three files):
 
@@ -2589,7 +2590,7 @@ function submit() {
 <template>
     <Modal :show="show" max-width="xl" @close="emit('close')">
         <form class="space-y-4 p-6" @submit.prevent="submit">
-            <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('coach.pay.title', { name: coach.name }) }}</h2>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('coach.pay_form.title', { name: coach.name }) }}</h2>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label class="text-sm text-slate-700 dark:text-slate-300">{{ t('coach.money.gross') }}
@@ -2607,7 +2608,7 @@ function submit() {
             </p>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <label class="text-sm text-slate-700 dark:text-slate-300">{{ t('coach.pay.date') }}
+                <label class="text-sm text-slate-700 dark:text-slate-300">{{ t('coach.pay_form.date') }}
                     <input v-model="form.payment_date" type="date" :class="input" />
                     <InputError :message="form.errors.payment_date" class="mt-1" />
                 </label>
@@ -2642,15 +2643,15 @@ function submit() {
                     <InputError :message="form.errors.payment_method" class="mt-1" />
                 </label>
             </div>
-            <p v-else class="text-xs text-slate-500 dark:text-slate-400">{{ t('coach.pay.order_hint') }}</p>
+            <p v-else class="text-xs text-slate-500 dark:text-slate-400">{{ t('coach.pay_form.order_hint') }}</p>
 
-            <label class="block text-sm text-slate-700 dark:text-slate-300">{{ t('coach.pay.note') }}
+            <label class="block text-sm text-slate-700 dark:text-slate-300">{{ t('coach.pay_form.note') }}
                 <input v-model="form.note" type="text" maxlength="500" :class="input" />
             </label>
 
             <div class="flex justify-end gap-2">
                 <button type="button" class="rounded-lg px-4 py-2 text-sm text-slate-700 ring-1 ring-slate-300 dark:text-slate-200 dark:ring-slate-700" @click="emit('close')">{{ t('cancel') }}</button>
-                <button type="submit" :disabled="form.processing" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">{{ t('coach.pay.submit') }}</button>
+                <button type="submit" :disabled="form.processing" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">{{ t('coach.pay_form.submit') }}</button>
             </div>
         </form>
     </Modal>
@@ -2757,7 +2758,7 @@ Template changes, following the layout above:
 
 Use the same card / table / badge classes the page already uses, light and dark (see `dark-mode-320` rules: `primary-300` on dark, never `primary-400`). On a phone (320 px) wrap the tables in `overflow-x-auto`, as the sessions table already is.
 
-i18n (alphabetical; all three files). First check that `coach.adjust` and `coach.pay` are not messages already (`grep -n '"coach.adjust"\|"coach.pay"' resources/js/i18n/en.json` prints nothing).
+i18n (alphabetical; all three files). First check that `coach.adjust` and `coach.pay_form` are not messages already. (`coach.pay` IS a message, "Pay": that is why the dialog keys are `coach.pay_form.*`.) The Pay button reuses the existing `coach.pay` message.
 
 | key | en | fr | ar |
 |---|---|---|---|
@@ -2766,12 +2767,11 @@ i18n (alphabetical; all three files). First check that `coach.adjust` and `coach
 | `coach.adjust.title` | Bonus or deduction | Prime ou retenue | منحة أو خصم |
 | `coach.money.no_adjustments` | No bonus or deduction in this period. | Aucune prime ni retenue sur cette période. | لا منح ولا خصومات في هذه الفترة. |
 | `coach.money.no_payments` | No payment in this period. | Aucun paiement sur cette période. | لا دفعات في هذه الفترة. |
-| `coach.pay.button` | Pay | Payer | دفع |
-| `coach.pay.date` | Payment date | Date du paiement | تاريخ الدفع |
-| `coach.pay.note` | Note | Note | ملاحظة |
-| `coach.pay.order_hint` | A draft payment order is created for the net amount. Approve and pay it on the payment orders page: it counts once paid. | Un ordre de paiement brouillon est créé pour le net. Validez-le et payez-le dans les ordres de paiement : il compte une fois payé. | يُنشأ أمر دفع كمسودة بالمبلغ الصافي. صادق عليه وادفعه من صفحة أوامر الدفع: يُحتسب بعد دفعه. |
-| `coach.pay.submit` | Record the payment | Enregistrer le paiement | تسجيل الدفع |
-| `coach.pay.title` | Pay {name} | Payer {name} | دفع أتعاب {name} |
+| `coach.pay_form.date` | Payment date | Date du paiement | تاريخ الدفع |
+| `coach.pay_form.note` | Note | Note | ملاحظة |
+| `coach.pay_form.order_hint` | A draft payment order is created for the net amount. Approve and pay it on the payment orders page: it counts once paid. | Un ordre de paiement brouillon est créé pour le net. Validez-le et payez-le dans les ordres de paiement : il compte une fois payé. | يُنشأ أمر دفع كمسودة بالمبلغ الصافي. صادق عليه وادفعه من صفحة أوامر الدفع: يُحتسب بعد دفعه. |
+| `coach.pay_form.submit` | Record the payment | Enregistrer le paiement | تسجيل الدفع |
+| `coach.pay_form.title` | Pay {name} | Payer {name} | دفع أتعاب {name} |
 | `coach.slip.print` | Slip | Bordereau | الوصل |
 | `coach.statement.print` | Print statement | Imprimer le relevé | طباعة الكشف |
 

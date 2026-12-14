@@ -24,17 +24,21 @@ use Illuminate\Validation\ValidationException;
  */
 final class PresenceRecorder
 {
-    public function __construct(private readonly CoachRates $rates) {}
+    public function __construct(private readonly CoachRates $rates, private readonly CoachLedger $ledgers) {}
 
     /** @param list<array{coach_id: int|string, role: string, presence?: ?string, replaces_coach_id?: int|string|null, rate?: mixed}> $lines */
-    public function save(TrainingSession $session, array $lines, ?User $user, bool $editsMoney): void
+    public function save(TrainingSession $session, array $lines, ?User $user, bool $editsMoney, bool $confirmPaid = false): void
     {
         $byCoach = collect($lines)->keyBy(fn (array $line) => (int) $line['coach_id']);
         $existing = $session->coachLines()->with('coach:id,name')->get()->keyBy('coach_id');
         $this->validate($session, $byCoach, $existing);
+        $paidChanged = $this->changesPaidLine($existing, $byCoach, $editsMoney);
+        if ($paidChanged && ! $confirmPaid) {
+            throw ValidationException::withMessages(['lines' => 'att.error.coach_paid_confirm']);
+        }
         $coaches = Coach::whereIn('id', $byCoach->keys())->get()->keyBy('id');
 
-        DB::transaction(function () use ($session, $byCoach, $existing, $coaches, $user, $editsMoney) {
+        DB::transaction(function () use ($session, $byCoach, $existing, $coaches, $user, $editsMoney, $paidChanged) {
             $changes = [];
             // Not Eloquent's except(): it drops models by primary key (line id), not by coach id.
             $removed = $existing->reject(fn (SessionCoach $line) => $byCoach->has($line->coach_id));
@@ -74,9 +78,42 @@ final class PresenceRecorder
                 $session->update(['state' => SessionState::Held]);
             }
             if ($changes !== []) {
-                ActivityRecorder::record($user, ActivityAction::COACH_PRESENCE_SAVED, $session, ['changes' => $changes]);
+                ActivityRecorder::record($user, ActivityAction::COACH_PRESENCE_SAVED, $session, ['changes' => $changes] + ($paidChanged ? ['paid_changed' => true] : []));
             }
         });
+    }
+
+    /**
+     * Would this save remove a paid / partly paid line, take it off present, or reprice it?
+     *
+     * @param  Collection<int, SessionCoach>  $existing
+     * @param  Collection<int, array<string, mixed>>  $byCoach
+     */
+    private function changesPaidLine(Collection $existing, Collection $byCoach, bool $editsMoney): bool
+    {
+        $touched = $existing->filter(function (SessionCoach $line) use ($byCoach, $editsMoney) {
+            if ($line->presence !== CoachPresence::Present || (float) $line->rate <= 0) {
+                return false;
+            }
+            $input = $byCoach->get($line->coach_id);
+            if ($input === null || ($input['presence'] ?? null) !== CoachPresence::Present->value) {
+                return true;
+            }
+            $sent = $input['rate'] ?? null;
+
+            return $editsMoney && $sent !== null && $sent !== '' && number_format((float) $sent, 2, '.', '') !== (string) $line->rate;
+        });
+        if ($touched->isEmpty()) {
+            return false;
+        }
+
+        return Coach::whereIn('id', $touched->pluck('coach_id'))->where('is_paid', true)->get()
+            ->contains(function (Coach $coach) use ($touched) {
+                $statuses = $this->ledgers->build($coach)['statuses'];
+
+                return $touched->where('coach_id', $coach->id)
+                    ->contains(fn (SessionCoach $line) => in_array($statuses['s'.$line->id] ?? null, [CoachLedger::PAID, CoachLedger::PARTIAL], true));
+            });
     }
 
     private function rate(TrainingSession $session, Coach $coach, SessionCoach $line, array $input, ?string $oldPresence, bool $editsMoney): ?string

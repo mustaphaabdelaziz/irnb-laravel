@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import InputError from '@/Components/InputError.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
@@ -19,7 +20,7 @@ const props = defineProps({
 const { t } = useI18n();
 const page = usePage();
 const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
-const error = computed(() => page.props.errors?.lines);
+const error = computed(() => (page.props.errors?.lines === 'att.error.coach_paid_confirm' ? null : page.props.errors?.lines));
 const input = 'rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900';
 
 const clone = (list) => list.map((l) => ({ ...l, rate: l.rate ?? '' }));
@@ -70,26 +71,51 @@ function replace(id) {
 }
 
 const saving = ref(false);
-// Resolves once saved; rejects on a validation error (shown in this block) or any other failure.
-function save() {
+const confirmOpen = ref(false);
+let waiting = null; // { resolve, reject } while the paid-item question is open
+function put(confirm) {
     return new Promise((resolve, reject) => {
         let saved = false;
+        let ask = false;
         router.put(route('attendance.sessions.coaches', props.sessionId), {
             lines: rows.value.map((r) => ({
                 coach_id: r.coach_id, role: r.role, presence: r.presence, replaces_coach_id: r.replaces_coach_id,
                 ...(props.canEditMoney && r.rate !== '' ? { rate: r.rate } : {}),
             })),
+            ...(confirm ? { confirm_paid: true } : {}),
         }, {
             preserveScroll: true,
             onStart: () => (saving.value = true),
             onSuccess: () => (saved = true),
+            onError: (errors) => (ask = errors.lines === 'att.error.coach_paid_confirm'),
             onFinish: () => {
                 saving.value = false;
                 if (saved) resolve();
-                else reject(new Error('coaches not saved'));
+                else reject(ask ? 'ask' : new Error('coaches not saved'));
             },
         });
     });
+}
+// Resolves once saved; rejects on a validation error (shown in this block), a refused question, or any other failure.
+function save() {
+    return put(false).catch((e) => {
+        if (e !== 'ask') throw e;
+        return new Promise((resolve, reject) => {
+            waiting = { resolve, reject };
+            confirmOpen.value = true;
+        });
+    });
+}
+function confirmPaid() {
+    confirmOpen.value = false;
+    const w = waiting;
+    waiting = null;
+    put(true).then(w.resolve, w.reject);
+}
+function cancelPaid() {
+    confirmOpen.value = false;
+    waiting?.reject(new Error('cancelled'));
+    waiting = null;
 }
 const saveBlock = () => save().catch(() => {});
 // The page's main Save saves unsaved coach answers first.
@@ -132,5 +158,6 @@ const chip = (on, tone) => (on
         <SearchableSelect v-if="editable" v-model="addPick" :options="free" :placeholder="t('att.add_coach')" @update:model-value="add" />
         <InputError :message="tr(error)" />
         <button v-if="editable" type="button" :disabled="saving || !unsaved" class="w-full rounded-lg px-4 py-2 text-sm font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 disabled:opacity-50 dark:text-primary-300 dark:ring-primary-500/30 dark:hover:bg-slate-800" @click="saveBlock">{{ t('coach.save_presence') }}</button>
+        <ConfirmModal :show="confirmOpen" :message="t('att.error.coach_paid_confirm')" :confirm-label="t('coach.paid_confirm.save')" @confirm="confirmPaid" @cancel="cancelPaid" />
     </div>
 </template>

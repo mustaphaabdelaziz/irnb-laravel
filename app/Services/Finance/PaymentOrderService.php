@@ -146,6 +146,9 @@ final class PaymentOrderService
                 'description' => $order->observation,
                 'status' => 'Paid',
                 'recorded_by_user_id' => $by->id,
+                // A coach's order pays the coach: its expense points at him, like a direct coach expense.
+                ...($order->beneficiary_type === 'coach' && $order->beneficiary_id !== null
+                    ? ['related_entity_type' => 'Coach', 'related_entity_id' => $order->beneficiary_id] : []),
             ]);
             ActivityRecorder::record($by, ActivityAction::TRANSACTION_RECORDED, $transaction, [
                 'amount' => (float) $transaction->amount, 'type' => 'expense',

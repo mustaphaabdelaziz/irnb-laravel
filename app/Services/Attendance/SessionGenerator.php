@@ -7,6 +7,7 @@ use App\Enums\SessionState;
 use App\Models\ClubClosure;
 use App\Models\TrainingSchedule;
 use App\Models\TrainingSession;
+use App\Services\Coaches\SlotCoaches;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,13 +21,17 @@ use Illuminate\Support\Facades\DB;
  * that already exist, including cancelled ones, and dates whose sessions were
  * moved away from are never regenerated. A slot the category already attends
  * through another category's joint pre-season session is left free too, and
- * so is a regular slot deleted for good (deleted_session_slots).
+ * so is a regular slot deleted for good (deleted_session_slots). A session it
+ * inserts gets its slot's coaches (SlotCoaches::copy); sessions that already
+ * exist are left alone.
  *
  * A generated month is marked (GenerationMarks) and skipped until one of its
  * inputs changes, so opening the calendar again only reads.
  */
 final class SessionGenerator
 {
+    public function __construct(private readonly SlotCoaches $slotCoaches = new SlotCoaches) {}
+
     /**
      * Tries for a generation transaction that hits a deadlock (two requests
      * generating overlapping months on MySQL). Laravel retries only at the
@@ -192,7 +197,18 @@ final class SessionGenerator
         }
 
         return DB::transaction(function () use ($rows, $categoryId, $first, $from, $to, $version) {
+            // insertOrIgnore returns no ids: the sessions it created are this category's
+            // generated sessions of the month above the highest id read before it.
+            $lastId = (int) DB::table('training_sessions')->max('id');
             $inserted = $rows === [] ? 0 : DB::table('training_sessions')->insertOrIgnore($rows);
+            if ($inserted > 0) {
+                $this->slotCoaches->copy(DB::table('training_sessions')
+                    ->where('id', '>', $lastId)
+                    ->where('category_id', $categoryId)
+                    ->whereBetween('date', [$from, $to])
+                    ->whereNotNull('schedule_id')
+                    ->pluck('id')->map(fn ($id) => (int) $id)->all());
+            }
 
             // insertOrIgnore returns no ids, and a prior call may have inserted
             // sessions but been interrupted before linking them: link every

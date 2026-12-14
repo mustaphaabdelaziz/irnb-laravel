@@ -28,7 +28,7 @@ class AttendanceSessionTest extends TestCase
     }
 
     #[Test]
-    public function an_unsaved_session_shows_the_expected_roster_as_present_with_the_last_coach(): void
+    public function an_unsaved_session_shows_the_expected_roster_as_present(): void
     {
         $u15 = $this->category();
         $a = $this->player($u15);
@@ -39,7 +39,7 @@ class AttendanceSessionTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Attendance/Session')
                 ->where('saved', false)
-                ->where('lastCoach', 'Karim')
+                ->missing('lastCoach')
                 ->has('rows', 1)
                 ->where('rows.0.player_id', $a->id)
                 ->where('rows.0.status', 'present')
@@ -59,7 +59,7 @@ class AttendanceSessionTest extends TestCase
         ])->assertSessionHasErrors(['marks.0.minutes', 'marks.1.reason']);
 
         $this->actingAs($admin)->put(route('attendance.sessions.marks', $session), [
-            'coach' => 'Karim', 'title' => 'Endurance',
+            'title' => 'Endurance',
             'marks' => [
                 ['player_id' => $a->id, 'status' => 'late', 'minutes' => 10],
                 ['player_id' => $b->id, 'status' => 'absent_excused', 'reason' => 'illness', 'note' => 'Flu'],

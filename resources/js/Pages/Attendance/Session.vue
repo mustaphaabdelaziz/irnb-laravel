@@ -12,6 +12,7 @@ import { useCan } from '@/Composables/useCan';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { groupsFor } from '@/lib/groupPicker';
 import { useAttendanceCodes } from '@/Composables/useAttendanceCodes';
+import SessionCoaches from './Partials/SessionCoaches.vue';
 
 const props = defineProps({
     session: { type: Object, required: true },
@@ -19,7 +20,12 @@ const props = defineProps({
     marksCount: { type: Number, default: 0 },
     rows: { type: Array, default: () => [] },
     candidates: { type: Array, default: () => [] },
-    lastCoach: { type: String, default: null },
+    coachLines: { type: Array, default: () => [] },
+    coachOptions: { type: Array, default: () => [] },
+    legacyCoach: { type: String, default: null },
+    future: { type: Boolean, default: false },
+    canSeeMoney: { type: Boolean, default: false },
+    canEditMoney: { type: Boolean, default: false },
     statuses: { type: Array, default: () => [] },
     reasons: { type: Array, default: () => [] },
     allCategories: { type: Array, default: () => [] },
@@ -45,7 +51,7 @@ const filledSheetHref = computed(() => route('attendance.sheets.session', { sess
 const dateLabel = computed(() => new Date(`${props.session.date}T00:00:00`).toLocaleDateString(locale.value === 'ar' ? 'ar' : locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 
 const rows = ref(props.rows.map((r) => ({ ...r, note: r.note ?? '' })));
-const log = reactive({ coach: props.session.coach ?? props.lastCoach ?? '', title: props.session.title ?? '', notes: props.session.notes ?? '' });
+const log = reactive({ title: props.session.title ?? '', notes: props.session.notes ?? '' });
 
 // Marks not yet saved: the table differs from the stored marks.
 const marksKey = (list) => JSON.stringify(list.map((r) => [r.player_id, r.status, r.minutes || null, r.reason || null, r.note || '']));
@@ -81,7 +87,19 @@ function addPlayer(p) {
 const removeRow = (row) => (rows.value = rows.value.filter((r) => r !== row));
 
 const saving = ref(false);
-function save() {
+const coachesBlock = ref(null);
+// One click saves both: coach answers not yet saved go first (a successful marks save remounts
+// the page and would drop them); if they fail, nothing else is sent and everything stays on screen.
+async function save() {
+    if (coachesBlock.value?.unsaved) {
+        saving.value = true;
+        try {
+            await coachesBlock.value.save();
+        } catch {
+            saving.value = false;
+            return;
+        }
+    }
     router.put(route('attendance.sessions.marks', props.session.id), {
         ...log,
         marks: rows.value.map(({ name, picture, category, ...mark }) => mark),
@@ -115,7 +133,7 @@ const submitDelete = () => {
 // ---- Edit: details any time; branch, group, roster, categories and kind until marks are first saved ----
 const handAdded = computed(() => props.session.kind !== 'regular');
 const showEdit = ref(false);
-const editForm = useForm({ title: '', date: '', start_time: '', end_time: '', coach: '', notes: '', branch_id: null, group_id: null, roster_status_ids: [], kind: 'extra', category_ids: [] });
+const editForm = useForm({ title: '', date: '', start_time: '', end_time: '', notes: '', branch_id: null, group_id: null, roster_status_ids: [], kind: 'extra', category_ids: [] });
 // The training groups of the chosen branch and the session's category; none = the field is not shown.
 const editGroups = computed(() => groupsFor(props.groups, editForm.branch_id, props.session.category_id));
 // The session's own categories stay listed until they are changed.
@@ -134,8 +152,8 @@ function openEdit() {
     const s = props.session;
     prefilledStatusKey = sortedKey(s.roster_status_ids ?? []);
     Object.assign(editForm, {
-        // Title, coach and notes come from the side panel, so text typed there is not lost.
-        title: log.title, date: s.date, start_time: s.start_time, end_time: s.end_time, coach: log.coach, notes: log.notes,
+        // Title and notes come from the side panel, so text typed there is not lost.
+        title: log.title, date: s.date, start_time: s.start_time, end_time: s.end_time, notes: log.notes,
         branch_id: s.branch_id, group_id: s.group_id ?? null, roster_status_ids: [...(s.roster_status_ids ?? [])], kind: s.kind, category_ids: s.categories.map((c) => c.id),
     });
     editForm.clearErrors();
@@ -144,7 +162,7 @@ function openEdit() {
 // Locked or unchanged roster fields are left out, so the server keeps them as they are.
 function editPayload(d) {
     const s = props.session;
-    const out = { title: d.title || null, date: d.date, start_time: d.start_time, end_time: d.end_time, coach: d.coach || null, notes: d.notes || null };
+    const out = { title: d.title || null, date: d.date, start_time: d.start_time, end_time: d.end_time, notes: d.notes || null };
     if (!props.saved) {
         // Only a real change is sent: the pre-filled set is the effective default, and sending it back would pin it.
         if (props.playerStatuses.length && sortedKey(d.roster_status_ids) !== prefilledStatusKey) out.roster_status_ids = d.roster_status_ids;
@@ -169,7 +187,7 @@ function submitEdit() {
         preserveScroll: true,
         preserveState: reshapesRoster ? 'errors' : true,
         onSuccess: () => {
-            if (!reshapesRoster) Object.assign(log, { title: editForm.title, coach: editForm.coach, notes: editForm.notes });
+            if (!reshapesRoster) Object.assign(log, { title: editForm.title, notes: editForm.notes });
             showEdit.value = false;
         },
     });
@@ -261,7 +279,8 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
             </section>
 
             <section class="h-fit space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-                <label data-help="att-coach" class="block text-sm">{{ t('att.coach') }}<input v-model="log.coach" type="text" maxlength="100" :disabled="!editable" :class="[input, 'mt-1 block w-full']" /></label>
+                <SessionCoaches ref="coachesBlock" :session-id="session.id" :lines="coachLines" :coach-options="coachOptions" :legacy-coach="legacyCoach" :editable="editable" :future="future" :can-see-money="canSeeMoney" :can-edit-money="canEditMoney" />
+                <hr class="border-slate-200 dark:border-slate-800" />
                 <label class="block text-sm">{{ t('att.title_goal') }}<input v-model="log.title" type="text" maxlength="150" :placeholder="t('att.title_placeholder')" :disabled="!editable" :class="[input, 'mt-1 block w-full']" /></label>
                 <label class="block text-sm">{{ t('att.notes') }}<textarea v-model="log.notes" rows="4" maxlength="2000" :disabled="!editable" :class="[input, 'mt-1 block w-full']"></textarea></label>
                 <InputError :message="tr(errors.marks)" />
@@ -318,7 +337,6 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
                     <label class="flex-1 text-sm">{{ t('att.start') }}<input v-model="editForm.start_time" type="time" :class="[input, 'mt-1 block w-full']" /></label>
                     <label class="flex-1 text-sm">{{ t('att.end') }}<input v-model="editForm.end_time" type="time" :class="[input, 'mt-1 block w-full']" /></label>
                 </div>
-                <label class="block text-sm">{{ t('att.coach') }}<input v-model="editForm.coach" type="text" maxlength="100" :class="[input, 'mt-1 block w-full']" /></label>
                 <label class="block text-sm">{{ t('att.notes') }}<textarea v-model="editForm.notes" rows="3" maxlength="2000" :class="[input, 'mt-1 block w-full']"></textarea></label>
 
                 <div v-if="!saved && (handAdded || playerStatuses.length)" class="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">

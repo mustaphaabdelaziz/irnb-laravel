@@ -203,6 +203,8 @@ return [
         'missions.print-traveler' => ['missions', 'view'],
         'missions.team-members' => ['missions', 'view'],
         'missions.register' => ['missions', 'edit'],
+        // "presence-sheet" is not a view verb: printing the coach sheet needs only coaches → view.
+        'coaches.presence-sheet' => ['coaches', 'view'],
     ],
 
     // Route names that need no permission once authenticated.

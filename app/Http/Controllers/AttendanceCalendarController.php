@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\SessionKind;
 use App\Models\Category;
+use App\Models\Coach;
 use App\Models\PlayerStatus;
 use App\Models\TrainingGroup;
 use App\Models\TrainingSchedule;
@@ -14,6 +15,7 @@ use App\Services\Attendance\PreseasonProgress;
 use App\Services\Attendance\SessionGenerator;
 use App\Support\AttendanceSettings;
 use App\Support\CategoryOwnership;
+use App\Support\UiLang;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
@@ -107,6 +109,9 @@ class AttendanceCalendarController extends Controller
             'rosterStatusIds' => Inertia::optional(fn () => AttendanceSettings::rosterStatusIds()),
             // The add-session dialog's Group select: optional too, fetched with the two above.
             'groups' => Inertia::optional(fn () => TrainingGroup::options()),
+            // The add-session dialog's coaches picker: optional too, fetched with the three above.
+            'coachOptions' => Inertia::optional(fn () => Coach::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'kind'])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => UiLang::get('coach.kind.'.$c->kind->value)])->values()),
             ...$props,
         ]);
     }

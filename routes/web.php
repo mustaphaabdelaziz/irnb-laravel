@@ -31,6 +31,8 @@ use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CoachController;
+use App\Http\Controllers\CoachLegacyNameController;
+use App\Http\Controllers\CoachPresenceSheetController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionSquadController;
 use App\Http\Controllers\CompetitionSuspensionController;
@@ -95,6 +97,7 @@ use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsCenterController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SessionCoachController;
 use App\Http\Controllers\SportingStatusController;
 use App\Http\Controllers\StorageLocationController;
 use App\Http\Controllers\SubscriptionController;
@@ -461,7 +464,10 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::resource('opponents', OpponentController::class)->except(['show', 'create', 'edit']);
         Route::resource('venues', VenueController::class)->except(['show', 'create', 'edit']);
         Route::resource('suppliers', SupplierController::class)->except(['show', 'create', 'edit']);
-        Route::resource('coaches', CoachController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::get('/coaches/legacy-names', [CoachLegacyNameController::class, 'index'])->name('coaches.legacy-names.index');
+        Route::post('/coaches/legacy-names', [CoachLegacyNameController::class, 'store'])->name('coaches.legacy-names.store');
+        Route::get('/coaches/presence-sheet', CoachPresenceSheetController::class)->name('coaches.presence-sheet');
+        Route::resource('coaches', CoachController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::resource('activity-types', ActivityTypeController::class)->except(['show', 'create', 'edit']);
         Route::resource('game-formats', GameFormatController::class)->except(['show', 'create', 'edit']);
 
@@ -568,6 +574,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::post('/attendance/sessions', [TrainingSessionController::class, 'store'])->name('attendance.sessions.store');
         Route::get('/attendance/sessions/{session}', [AttendanceController::class, 'show'])->name('attendance.sessions.show');
         Route::put('/attendance/sessions/{session}/marks', [AttendanceController::class, 'saveMarks'])->name('attendance.sessions.marks');
+        Route::put('/attendance/sessions/{session}/coaches', [SessionCoachController::class, 'update'])->name('attendance.sessions.coaches');
         Route::post('/attendance/sessions/{session}/cancel', [TrainingSessionController::class, 'cancel'])->name('attendance.sessions.cancel');
         Route::put('/attendance/sessions/{session}', [TrainingSessionController::class, 'update'])->name('attendance.sessions.update');
         Route::post('/attendance/sessions/{session}/reset', [TrainingSessionController::class, 'reset'])->name('attendance.sessions.reset');

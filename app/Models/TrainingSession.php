@@ -104,10 +104,18 @@ class TrainingSession extends Model
         return $this->hasMany(Attendance::class);
     }
 
-    /** Planned sessions nobody has marked yet: safe to delete and regenerate. */
+    /** The coaches of this session, answered or not. */
+    public function coachLines(): HasMany
+    {
+        return $this->hasMany(SessionCoach::class, 'training_session_id');
+    }
+
+    /** Planned sessions nobody has marked yet (no player mark, no coach answer): safe to delete and regenerate. */
     public function scopeUnmarkedPlanned(Builder $query): void
     {
-        $query->where('state', SessionState::Planned->value)->whereDoesntHave('attendances');
+        $query->where('state', SessionState::Planned->value)
+            ->whereDoesntHave('attendances')
+            ->whereDoesntHave('coachLines', fn (Builder $lines) => $lines->whereNotNull('presence'));
     }
 
     /** Sessions the category takes part in: its own and joint pre-season ones. */

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AbsenceReason;
+use App\Enums\CoachPresence;
 use App\Enums\SessionState;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Player;
+use App\Models\SessionCoach;
 use App\Models\TrainingSession;
 use App\Services\Attendance\AttendanceStatusCatalog;
 use App\Services\Attendance\BranchChoice;
@@ -140,7 +142,12 @@ class AttendanceSheetController extends Controller
                 'categories' => $categories->values()->all(),
                 // The training group whose members make the list; null = the whole category.
                 'group' => $session->group?->name,
-                'coach' => $session->coach,
+                // Who coaches it: present or not-yet-answered lines, head coaches first; else the old typed name.
+                'coach' => $session->coachLines()->with('coach:id,name')->get()
+                    ->reject(fn (SessionCoach $l) => $l->presence === CoachPresence::Absent)
+                    ->sortBy(fn (SessionCoach $l) => ($l->role->value === 'head' ? 0 : 1) * 1_000_000_000 + $l->id)
+                    ->map(fn (SessionCoach $l) => $l->coach->name)
+                    ->implode(', ') ?: $session->coach,
                 'title' => $session->title,
                 'notes' => $session->notes,
                 'cancelled' => $session->state === SessionState::Cancelled,

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CoachRole;
 use App\Enums\SessionKind;
 use App\Enums\SessionState;
 use App\Models\Branch;
+use App\Models\SessionCoach;
 use App\Models\TrainingGroup;
 use App\Models\TrainingSession;
 use App\Services\Activity\ActivityAction;
@@ -41,6 +43,10 @@ class TrainingSessionController extends Controller
             // The player statuses its roster is drawn from (the dialog pre-checks the settings' default).
             'roster_status_ids' => ['nullable', 'array', 'min:1'],
             'roster_status_ids.*' => ['integer', 'distinct', 'exists:player_statuses,id'],
+            // The coaches of a hand-added session (regular ones take their weekly slot's).
+            'coaches' => ['nullable', 'array'],
+            'coaches.*.coach_id' => ['required', 'integer', 'distinct', Rule::exists('coaches', 'id')->where('is_active', true)],
+            'coaches.*.role' => ['required', Rule::enum(CoachRole::class)],
             ...$this->slotRules(),
         ], ['roster_status_ids.min' => 'att.error.roster_statuses_required']);
         if (isset($data['roster_status_ids'])) {
@@ -60,8 +66,11 @@ class TrainingSessionController extends Controller
 
         try {
             $session = DB::transaction(function () use ($data, $categoryIds, $request) {
-                $session = TrainingSession::create(Arr::except($data, 'category_ids') + ['state' => SessionState::Planned]);
+                $session = TrainingSession::create(Arr::except($data, ['category_ids', 'coaches']) + ['state' => SessionState::Planned]);
                 $session->categories()->syncWithoutDetaching($categoryIds);
+                foreach ($data['coaches'] ?? [] as $row) {
+                    SessionCoach::create(['training_session_id' => $session->id, 'coach_id' => (int) $row['coach_id'], 'role' => $row['role']]);
+                }
                 ActivityRecorder::record($request->user(), ActivityAction::TRAINING_SESSION_CREATED, $session, ['kind' => $data['kind']]);
 
                 return $session;
@@ -75,8 +84,8 @@ class TrainingSessionController extends Controller
     }
 
     /**
-     * The session page's Edit dialog. Title, coach, notes, date and times can
-     * always change (a new date or start keeps the first original date in
+     * The session page's Edit dialog. Title, notes, date and times can
+     * always change (coaches are answered in their own block; a new date or start keeps the first original date in
      * `moved_from`, so the generator never recreates the old slot). Branch,
      * training group, roster statuses, categories and kind shape the roster,
      * which is frozen once marks are saved, so they change only before that;
@@ -92,7 +101,6 @@ class TrainingSessionController extends Controller
         }
         $data = $request->validate([
             'title' => ['sometimes', 'nullable', 'string', 'max:150'],
-            'coach' => ['sometimes', 'nullable', 'string', 'max:100'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             // Start and end travel together (end is checked against start).
@@ -175,7 +183,7 @@ class TrainingSessionController extends Controller
         $start = $data['start_time'] ?? $session->start_time;
         $this->assertSlotFree($branchId, $categoryIds, $date, $start, $session->id);
 
-        $attributes = Arr::only($data, ['title', 'coach', 'notes', 'date', 'start_time', 'end_time']) + [
+        $attributes = Arr::only($data, ['title', 'notes', 'date', 'start_time', 'end_time']) + [
             'branch_id' => $branchId,
             'group_id' => $groupId,
             'kind' => $kind,
@@ -266,6 +274,7 @@ class TrainingSessionController extends Controller
             }
 
             ActivityRecorder::record($request->user(), ActivityAction::TRAINING_SESSION_DELETED, $session, ['marks' => $session->attendances()->count()]);
+            $session->coachLines()->delete();
             $session->attendances()->delete();
             $session->delete(); // its deleting hook frees the slot's generation marks (reads the pivot first)
             DB::table('training_session_category')->where('training_session_id', $session->id)->delete();
@@ -274,12 +283,15 @@ class TrainingSessionController extends Controller
         return redirect()->route('attendance.index', $back)->with('success', 'flash.training_session_deleted');
     }
 
-    /** Erases every mark and makes the session planned again (a cancelled one too). */
+    /** Erases every mark and coach answer and makes the session planned again (a cancelled one too). */
     public function reset(Request $request, TrainingSession $session): RedirectResponse
     {
         DB::transaction(function () use ($session, $request) {
             ActivityRecorder::record($request->user(), ActivityAction::TRAINING_SESSION_RESET, $session, ['marks' => $session->attendances()->count()]);
             $session->attendances()->delete();
+            // Like the marks: answers and frozen prices go; a replacement line goes with its answer.
+            $session->coachLines()->whereNotNull('replaces_id')->delete();
+            $session->coachLines()->update(['presence' => null, 'rate' => null, 'recorded_by' => null, 'recorded_at' => null]);
             $session->update(['state' => SessionState::Planned, 'cancel_reason' => null]);
         });
 

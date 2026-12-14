@@ -44,12 +44,12 @@ Sous le dernier joueur, tapez « وليد » dans le champ « Rechercher un joue
 :::
 
 :::step Cliquez sur « Enregistrer »
-Dans le champ « Entraîneur », l'application a écrit l'entraîneur de la séance précédente. Corrigez-le s'il a changé. Cliquez sur « Enregistrer ». Le message « Présences enregistrées. » s'affiche, et la séance passe à l'état « Effectuée ». L'enregistrement demande le droit « Modifier » dans « Présence ».
+Dans le cadre « Entraîneurs », les entraîneurs de la séance viennent du planning hebdomadaire. Cliquez sur « Présent » ou « Absent » pour chacun, puis sur « Enregistrer les entraîneurs ». Cliquez ensuite sur « Enregistrer ». Le message « Présences enregistrées. » s'affiche, et la séance passe à l'état « Effectuée ». L'enregistrement demande le droit « Modifier » dans « Présence ».
 ::figure att-session-save ring=att-coach,att-save zoom=att-save
 :::
 
 Vous pouvez chercher n'importe quel joueur du club. S'il est d'une autre section, ses sections s'affichent à côté de son nom.
 
 :::tip
-Tout le monde était là ? Cliquez quand même sur « Enregistrer ». Avant l'enregistrement, tout le monde apparaît « Présent », mais rien n'est enregistré. La séance reste « Prévue » et n'entre pas dans les statistiques.
+Tout le monde était là ? Cliquez quand même sur « Enregistrer ». Avant l'enregistrement, tout le monde apparaît « Présent », mais rien n'est enregistré. Les présences des joueurs n'entrent pas dans les statistiques, et la séance reste « Prévue », sauf si un entraîneur est déjà enregistré « Présent ».
 :::

@@ -8,10 +8,11 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import Modal from '@/Components/Modal.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
-import { Head, useForm, router } from '@inertiajs/vue3';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { computed, ref } from 'vue';
+import { localToday } from '@/lib/localDate';
 
 const { t, locale } = useI18n();
 const { can } = useCan();
@@ -20,9 +21,15 @@ const props = defineProps({
     coaches: Array,
     // { players: ?[{ value, label, description }], boardMembers: [...], users: [...] }
     options: Object,
+    branches: { type: Array, default: () => [] },
     canSeeMoney: Boolean,
     canEditMoney: Boolean,
 });
+
+// ---- Monthly presence sheet ----
+const sheetMonth = ref(localToday().slice(0, 7));
+const sheetBranch = ref('');
+const sheetHref = computed(() => route('coaches.presence-sheet', { month: sheetMonth.value, ...(sheetBranch.value ? { branch_id: sheetBranch.value } : {}) }));
 
 const KINDS = ['external', 'player', 'board_member', 'user'];
 const blank = () => ({
@@ -84,7 +91,10 @@ const money = (value) => (value === null || value === undefined || value === '' 
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('coaches') }}</h1>
-                <PrimaryButton v-if="can('coaches', 'add')" data-help="coach-add" @click="open()">{{ t('coach.add') }}</PrimaryButton>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link v-if="can('coaches', 'add')" :href="route('coaches.legacy-names.index')" class="rounded-lg px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800">{{ t('coach.legacy.open') }}</Link>
+                    <PrimaryButton v-if="can('coaches', 'add')" data-help="coach-add" @click="open()">{{ t('coach.add') }}</PrimaryButton>
+                </div>
             </div>
         </template>
 
@@ -99,6 +109,14 @@ const money = (value) => (value === null || value === undefined || value === '' 
                 <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                     <input v-model="showInactive" type="checkbox" class="rounded" /> {{ t('coach.show_inactive') }}
                 </label>
+                <div class="ms-auto flex flex-wrap items-center gap-2">
+                    <input v-model="sheetMonth" type="month" :aria-label="t('coach.sheet.month')" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    <select v-if="branches.length" v-model="sheetBranch" :aria-label="t('branch')" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
+                        <option value="">{{ t('coach.sheet.all_branches') }}</option>
+                        <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
+                    </select>
+                    <IconButton :href="sheetHref" external target="_blank" icon="print" :label="t('coach.sheet.open')" />
+                </div>
             </div>
 
             <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
@@ -117,7 +135,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         <tr v-for="c in shown" :key="c.id" :class="{ 'opacity-60': !c.is_active }">
                             <td class="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                                {{ c.name }}
+                                <Link :href="route('coaches.show', c.id)" class="hover:underline">{{ c.name }}</Link>
                                 <span v-if="c.link_lost" class="ms-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{{ t('coach.link_lost') }}</span>
                             </td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ t('coach.kind.' + c.kind) }}</td>

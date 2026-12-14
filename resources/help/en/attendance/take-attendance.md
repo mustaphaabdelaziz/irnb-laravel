@@ -44,12 +44,12 @@ Under the last player, type “وليد” in the field “Search a player by na
 :::
 
 :::step Click “Save”
-In the “Coach” field, the app wrote the previous session's coach. Correct it if it changed. Click “Save”. The message “Attendance saved.” shows, and the session's state becomes “Held”. Saving needs the “Edit” permission for “Attendance”.
+In the “Coaches” box, the session's coaches come from the weekly plan. Click “Present” or “Absent” for each one, then “Save coaches”. Then click “Save”. The message “Attendance saved.” shows, and the session's state becomes “Held”. Saving needs the “Edit” permission for “Attendance”.
 ::figure att-session-save ring=att-coach,att-save zoom=att-save
 :::
 
 You can search for any player in the club. If they are from another branch, their branches show next to their name.
 
 :::tip
-Everyone came? Click “Save” anyway. Before saving, everyone shows as “Present”, but nothing is recorded. The session stays “Planned” and does not count in the statistics.
+Everyone came? Click “Save” anyway. Before saving, everyone shows as “Present”, but nothing is recorded. The players' attendance does not count in the statistics, and the session stays “Planned” unless a coach is already saved as “Present”.
 :::

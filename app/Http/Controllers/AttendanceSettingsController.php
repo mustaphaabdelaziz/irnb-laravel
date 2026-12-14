@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\CoachRole;
 use App\Enums\SessionKind;
 use App\Models\Attendance;
 use App\Models\AttendanceCustomStatus;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\ClubClosure;
+use App\Models\Coach;
 use App\Models\PlayerStatus;
 use App\Models\PreseasonTarget;
 use App\Models\TrainingGroup;
@@ -16,9 +18,12 @@ use App\Models\TrainingSchedule;
 use App\Models\TrainingSession;
 use App\Services\Attendance\AttendanceCode;
 use App\Services\Attendance\GroupBoard;
+use App\Services\Coaches\SlotCoaches;
 use App\Support\AttendanceSettings;
 use App\Support\CategoryOwnership;
+use App\Support\CoachMoney;
 use App\Support\Season;
+use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +34,9 @@ use Inertia\Response;
 
 class AttendanceSettingsController extends Controller
 {
-    public function index(GroupBoard $board): Response
+    public function index(Request $request, GroupBoard $board): Response
     {
+        $money = CoachMoney::canSee($request->user());
         $current = Season::current();
         $groups = $board->build(now()->toDateString());
 
@@ -38,8 +44,24 @@ class AttendanceSettingsController extends Controller
             'categories' => Category::orderBy('id')->get()
                 ->map(fn (Category $c) => ['id' => $c->id, 'name' => $c->localized_name, 'branch_id' => $c->branch_id, 'is_active' => $c->is_active])->values(),
             'branches' => Branch::orderBy('id')->get()->map(fn (Branch $b) => ['id' => $b->id, 'name' => $b->localized_name])->values(),
-            'schedules' => TrainingSchedule::orderBy('branch_id')->orderBy('category_id')->orderBy('weekday')->orderBy('start_time')
-                ->get(['id', 'branch_id', 'category_id', 'group_id', 'weekday', 'start_time', 'end_time', 'valid_from', 'valid_to']),
+            'schedules' => TrainingSchedule::with('coaches:id,name')
+                ->orderBy('branch_id')->orderBy('category_id')->orderBy('weekday')->orderBy('start_time')
+                ->get(['id', 'branch_id', 'category_id', 'group_id', 'weekday', 'start_time', 'end_time', 'valid_from', 'valid_to'])
+                ->map(fn (TrainingSchedule $s) => $s->only(['id', 'branch_id', 'category_id', 'group_id', 'weekday', 'start_time', 'end_time', 'valid_from', 'valid_to']) + [
+                    'coaches' => $s->coaches->map(fn (Coach $c) => [
+                        'coach_id' => $c->id,
+                        'role' => $c->pivot->role,
+                        ...($money ? ['rate' => $c->pivot->rate === null ? null : number_format((float) $c->pivot->rate, 2, '.', '')] : []),
+                    ])->values()->all(),
+                ])->values(),
+            // The slot coaches picker: active coaches, plus any coach already on a slot (for its name).
+            'coachOptions' => Coach::query()->where('is_active', true)
+                ->orWhereIn('id', DB::table('schedule_coaches')->select('coach_id'))
+                ->orderBy('name')->get(['id', 'name', 'kind', 'is_active'])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => UiLang::get('coach.kind.'.$c->kind->value), 'active' => $c->is_active])
+                ->values(),
+            'canSeeMoney' => $money,
+            'canEditMoney' => CoachMoney::canEdit($request->user()),
             'groups' => $groups['groups'],
             // Keyed by GroupBoard::key(). Empty, it reaches the page as [] (the Vue prop accepts both).
             'groupRosters' => $groups['rosters'],
@@ -121,18 +143,26 @@ class AttendanceSettingsController extends Controller
         return back()->with('success', 'flash.attendance_settings_saved');
     }
 
-    public function storeSchedule(Request $request): RedirectResponse
+    public function storeSchedule(Request $request, SlotCoaches $slotCoaches): RedirectResponse
     {
-        TrainingSchedule::create($this->validateSchedule($request));
+        $data = $this->validateSchedule($request);
+        $coaches = $this->scheduleCoaches($request, null);
+        DB::transaction(function () use ($data, $coaches, $slotCoaches, $request) {
+            $schedule = TrainingSchedule::create($data);
+            if ($coaches !== null) {
+                $slotCoaches->save($schedule, $coaches, CoachMoney::canEdit($request->user()));
+            }
+        });
 
         return back()->with('success', 'flash.training_schedule_saved');
     }
 
-    public function updateSchedule(Request $request, TrainingSchedule $schedule): RedirectResponse
+    public function updateSchedule(Request $request, TrainingSchedule $schedule, SlotCoaches $slotCoaches): RedirectResponse
     {
         $data = $this->validateSchedule($request, $schedule);
+        $coaches = $this->scheduleCoaches($request, $schedule);
         // One transaction: see purgeFuturePlanned().
-        DB::transaction(function () use ($schedule, $data) {
+        DB::transaction(function () use ($schedule, $data, $coaches, $slotCoaches, $request) {
             $schedule->update($data);
             // Sessions of this line nobody marked follow its group: past ones, and moved ones
             // the purge leaves alone. Saved sessions keep their group; their list is their marks.
@@ -141,6 +171,10 @@ class AttendanceSettingsController extends Controller
                 ->whereDoesntHave('attendances')
                 ->update(['group_id' => $schedule->group_id]);
             $this->purgeFuturePlanned($schedule);
+            // Moved future sessions the purge keeps get the new coaches; purged ones are regenerated with them.
+            if ($coaches !== null) {
+                $slotCoaches->save($schedule, $coaches, CoachMoney::canEdit($request->user()));
+            }
         });
 
         return back()->with('success', 'flash.training_schedule_saved');
@@ -249,6 +283,33 @@ class AttendanceSettingsController extends Controller
             'label_ar' => $s->label_ar, 'label_fr' => $s->label_fr, 'label_en' => $s->label_en,
             'behaviour' => $s->behaviour, 'is_active' => $s->is_active, 'used' => $used->has($s->key),
         ])->values()->all();
+    }
+
+    /**
+     * The slot's coaches as sent, or null when the request leaves them out
+     * (they stay as they are). A coach new to the slot must be active.
+     *
+     * @return list<array{coach_id: int|string, role: string, rate?: mixed}>|null
+     */
+    private function scheduleCoaches(Request $request, ?TrainingSchedule $schedule): ?array
+    {
+        if (! $request->has('coaches')) {
+            return null;
+        }
+        $rows = $request->validate([
+            'coaches' => ['array'],
+            'coaches.*.coach_id' => ['required', 'integer', 'distinct', 'exists:coaches,id'],
+            'coaches.*.role' => ['required', Rule::enum(CoachRole::class)],
+            'coaches.*.rate' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+        ])['coaches'] ?? [];
+
+        $kept = $schedule === null ? [] : $schedule->coaches()->pluck('coaches.id')->map(fn ($id) => (int) $id)->all();
+        $new = array_diff(array_map(fn (array $row) => (int) $row['coach_id'], $rows), $kept);
+        if ($new !== [] && Coach::whereIn('id', $new)->where('is_active', false)->exists()) {
+            throw ValidationException::withMessages(['coaches' => 'att.error.coach_inactive']);
+        }
+
+        return $rows;
     }
 
     private function validateSchedule(Request $request, ?TrainingSchedule $schedule = null): array

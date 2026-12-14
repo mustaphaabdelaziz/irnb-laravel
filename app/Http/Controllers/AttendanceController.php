@@ -7,16 +7,21 @@ use App\Enums\AttendanceStatus;
 use App\Http\Requests\SaveAttendanceMarksRequest;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Coach;
 use App\Models\Player;
 use App\Models\PlayerStatus;
+use App\Models\SessionCoach;
 use App\Models\TrainingGroup;
 use App\Models\TrainingSession;
 use App\Services\Attendance\AttendanceStatusCatalog;
 use App\Services\Attendance\MarkRecorder;
 use App\Services\Attendance\Roster;
 use App\Services\Player\RegistrationDisplay;
+use App\Support\CoachMoney;
+use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +29,7 @@ use Inertia\Response;
 class AttendanceController extends Controller
 {
     /** One session: its roster with marks (everyone present until first saved), its categories and its log. */
-    public function show(TrainingSession $session, Roster $roster, AttendanceStatusCatalog $catalog): Response
+    public function show(Request $request, TrainingSession $session, Roster $roster, AttendanceStatusCatalog $catalog): Response
     {
         $marks = $session->attendances()->get()->keyBy('player_id');
         // Loaded once up front: both forSession() and orderedCategories() read
@@ -41,7 +46,7 @@ class AttendanceController extends Controller
             'session' => [
                 'id' => $session->id, 'date' => $session->date, 'start_time' => $session->start_time, 'end_time' => $session->end_time,
                 'kind' => $session->kind->value, 'state' => $session->state->value, 'cancel_reason' => $session->cancel_reason,
-                'moved_from' => $session->moved_from, 'coach' => $session->coach, 'title' => $session->title, 'notes' => $session->notes,
+                'moved_from' => $session->moved_from, 'title' => $session->title, 'notes' => $session->notes,
                 'category' => $categories->implode(' · '),
                 // The training group whose members make the list; null = the whole category.
                 'group' => $session->group?->name,
@@ -72,10 +77,18 @@ class AttendanceController extends Controller
                 ];
             })->values(),
             'candidates' => $this->candidates($session, $players),
-            'lastCoach' => TrainingSession::where('category_id', $session->category_id)
-                ->where('branch_id', $session->branch_id)
-                ->whereKeyNot($session->id)->whereNotNull('coach')
-                ->orderByDesc('date')->value('coach'),
+            // The coaches block: lines with presence; prices only with Finance → view.
+            'coachLines' => $this->coachLines($session, CoachMoney::canSee($request->user())),
+            'coachOptions' => Coach::query()->where('is_active', true)
+                ->orWhereIn('id', $session->coachLines()->select('coach_id'))
+                ->orderBy('name')->get(['id', 'name', 'kind', 'is_paid'])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => UiLang::get('coach.kind.'.$c->kind->value), 'is_paid' => $c->is_paid])
+                ->values(),
+            // The coach name typed before coach lines existed (read-only history).
+            'legacyCoach' => $session->coach,
+            'future' => $session->date > now()->toDateString(),
+            'canSeeMoney' => CoachMoney::canSee($request->user()),
+            'canEditMoney' => CoachMoney::canEdit($request->user()),
             // The buttons: every active status, plus a hidden custom one still used in this session.
             'statuses' => $catalog->shown($marks->pluck('status')),
             'reasons' => AbsenceReason::values(),
@@ -90,11 +103,28 @@ class AttendanceController extends Controller
         ]);
     }
 
+    /** @return list<array<string, mixed>> */
+    private function coachLines(TrainingSession $session, bool $money): array
+    {
+        $lines = $session->coachLines()->with('coach:id,name,is_paid')->orderBy('id')->get();
+        $coachOfLine = $lines->pluck('coach_id', 'id');
+
+        return $lines->map(fn (SessionCoach $l) => [
+            'coach_id' => $l->coach_id,
+            'name' => $l->coach->name,
+            'role' => $l->role->value,
+            'presence' => $l->presence?->value,
+            'replaces_coach_id' => $l->replaces_id === null ? null : $coachOfLine->get($l->replaces_id),
+            'is_paid' => $l->coach->is_paid,
+            ...($money ? ['rate' => $l->rate] : []),
+        ])->values()->all();
+    }
+
     public function saveMarks(SaveAttendanceMarksRequest $request, TrainingSession $session, MarkRecorder $recorder): RedirectResponse
     {
         $data = $request->validated();
         $recorder->save($session, $data['marks'], $request->user(), [
-            'coach' => $data['coach'] ?? null, 'title' => $data['title'] ?? null, 'notes' => $data['notes'] ?? null,
+            'title' => $data['title'] ?? null, 'notes' => $data['notes'] ?? null,
         ]);
 
         return back()->with('success', 'flash.attendance_saved');

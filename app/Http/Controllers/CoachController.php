@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\CoachKind;
 use App\Models\BoardMember;
 use App\Models\BoardRole;
+use App\Models\Branch;
 use App\Models\Coach;
 use App\Models\Player;
+use App\Models\Team;
 use App\Models\User;
+use App\Services\Coaches\CoachSessions;
 use App\Services\Competitions\TeamAccess;
+use App\Support\CoachMoney;
 use App\Support\Season;
 use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
@@ -29,12 +33,15 @@ class CoachController extends Controller
     public function index(Request $request): Response
     {
         $viewer = $request->user();
-        $money = $viewer->hasPermission('finance', 'view');
+        $money = CoachMoney::canSee($viewer);
         $teams = DB::table('team_coaches')->join('teams', 'teams.id', '=', 'team_coaches.team_id')
             ->where('team_coaches.season_start_year', Season::current()->startYear)
             ->orderBy('teams.name')->get(['team_coaches.coach_id', 'teams.name'])
             ->groupBy('coach_id');
-        $inUse = DB::table('team_coaches')->distinct()->pluck('coach_id')->map(fn ($id) => (int) $id)->flip();
+        $inUse = DB::table('team_coaches')->select('coach_id')
+            ->union(DB::table('schedule_coaches')->select('coach_id'))
+            ->union(DB::table('session_coaches')->select('coach_id'))
+            ->pluck('coach_id')->map(fn ($id) => (int) $id)->flip();
 
         return Inertia::render('Coaches/Index', [
             'coaches' => Coach::query()->orderBy('name')->get()->map(fn (Coach $coach) => [
@@ -65,8 +72,43 @@ class CoachController extends Controller
                     ->get(['id', 'name', 'firstname', 'lastname'])
                     ->map(fn (User $user) => ['value' => $user->id, 'label' => $user->fullname])->values()->all(),
             ],
+            // The presence sheet's branch choice.
+            'branches' => Branch::query()->orderBy('id')->get()->map(fn (Branch $b) => ['id' => $b->id, 'name' => $b->localized_name])->values(),
             'canSeeMoney' => $money,
-            'canEditMoney' => $this->editsMoney($viewer),
+            'canEditMoney' => CoachMoney::canEdit($viewer),
+        ]);
+    }
+
+    /** One coach: weekly slots, teams this season, session lines of a date range (default: the season), unanswered past sessions. */
+    public function show(Request $request, Coach $coach, CoachSessions $sessions): Response
+    {
+        $data = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $season = Season::current();
+        $from = $data['from'] ?? $season->start()->toDateString();
+        $to = $data['to'] ?? $season->end()->toDateString();
+        if ($to < $from) {
+            [$from, $to] = [$to, $from];
+        }
+        $money = CoachMoney::canSee($request->user());
+        $rows = $sessions->inRange($coach, $from, $to, $money);
+
+        return Inertia::render('Coaches/Show', [
+            'coach' => [
+                'id' => $coach->id, 'name' => $coach->name, 'kind' => $coach->kind->value, 'phone' => $coach->phone,
+                'is_paid' => $coach->is_paid, 'is_active' => $coach->is_active, 'notes' => $coach->notes, 'link_lost' => $coach->hasLostLink(),
+                ...($money ? ['default_rate' => $coach->default_rate] : []),
+            ],
+            'slots' => $sessions->slots($coach, $money),
+            'teams' => $coach->teams()->wherePivot('season_start_year', $season->startYear)->orderBy('teams.name')->get()
+                ->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name, 'role' => $team->pivot->role])->values(),
+            'range' => ['from' => $from, 'to' => $to],
+            'sessions' => $rows,
+            'totals' => CoachSessions::totals($rows),
+            'unanswered' => $sessions->unanswered($coach),
+            'canSeeMoney' => $money,
         ]);
     }
 
@@ -97,16 +139,10 @@ class CoachController extends Controller
         return back()->with('success', 'flash.coach_deleted');
     }
 
-    /** Money is edited only by someone who can both see and edit Finance. */
-    private function editsMoney(User $user): bool
-    {
-        return $user->hasPermission('finance', 'view') && $user->hasPermission('finance', 'edit');
-    }
-
     /** @return array<string, mixed> */
     private function validated(Request $request, ?Coach $coach = null): array
     {
-        $editsMoney = $this->editsMoney($request->user());
+        $editsMoney = CoachMoney::canEdit($request->user());
         if ($editsMoney) {
             $request->merge(['rib' => $request->filled('rib') ? preg_replace('/\s+/', '', (string) $request->input('rib')) : null]);
         }

@@ -6,6 +6,7 @@ use App\Models\Concerns\SerializesClubDates;
 use App\Services\Attendance\GenerationMarks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /** One weekly training slot of a branch and category, valid over a date range. */
 class TrainingSchedule extends Model
@@ -40,6 +41,12 @@ class TrainingSchedule extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(TrainingGroup::class, 'group_id');
+    }
+
+    /** The coaches of this slot; each generated session copies them (App\Services\Coaches\SlotCoaches). */
+    public function coaches(): BelongsToMany
+    {
+        return $this->belongsToMany(Coach::class, 'schedule_coaches')->withPivot(['role', 'rate'])->withTimestamps();
     }
 
     public function category(): BelongsTo

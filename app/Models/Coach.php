@@ -6,6 +6,7 @@ use App\Enums\CoachKind;
 use App\Models\Concerns\SerializesClubDates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -66,10 +67,23 @@ class Coach extends Model
             ->withPivot(['season_start_year', 'role'])->withTimestamps();
     }
 
-    /** Assigned to a team in any season: deactivate instead of deleting. */
+    /** The weekly slots this coach is on (pivot role, rate). */
+    public function schedules(): BelongsToMany
+    {
+        return $this->belongsToMany(TrainingSchedule::class, 'schedule_coaches')->withPivot(['role', 'rate'])->withTimestamps();
+    }
+
+    public function sessionLines(): HasMany
+    {
+        return $this->hasMany(SessionCoach::class);
+    }
+
+    /** On a team (any season), a weekly slot or a session: deactivate instead of deleting. */
     public function isInUse(): bool
     {
-        return DB::table('team_coaches')->where('coach_id', $this->id)->exists();
+        return DB::table('team_coaches')->where('coach_id', $this->id)->exists()
+            || DB::table('schedule_coaches')->where('coach_id', $this->id)->exists()
+            || DB::table('session_coaches')->where('coach_id', $this->id)->exists();
     }
 
     /** A linked kind whose person was deleted: the stored name is all that is left. */

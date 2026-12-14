@@ -637,6 +637,7 @@
     "att.error.coach_future": "La présence des entraîneurs se note le jour de la séance ou après.",
     "att.error.coach_inactive": "Cet entraîneur est désactivé.",
     "att.error.coach_paid_confirm": "Cette séance est déjà payée à l'entraîneur. La modifier change son solde.",
+    "att.error.coach_lines_finance_only": "Seul un utilisateur des Finances peut faire cette modification des entraîneurs de la séance.",
     "att.error.coach_replacement": "Un remplaçant suppose un entraîneur absent de cette séance.",
     "att.error.code_format": "1 à 3 lettres, sans chiffres ni espaces.",
     "att.error.code_hidden": "Ce code est masqué : il ne reste que sur un pointage qui l'a déjà.",

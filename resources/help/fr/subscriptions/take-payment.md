@@ -1,7 +1,7 @@
 ---
 title: Comment enregistrer un paiement
 summary: Enregistrez ce que le joueur a payé, pour un abonnement ou pour plusieurs abonnements ensemble sur un seul reçu.
-module: players
+module: transactions
 pages: [players.show]
 keywords: [paiement, payer, ajouter un paiement, règlement, encaisser, reçu, caisse, abonnement, dette]
 related: [players/find-player, subscriptions/fix-payment, subscriptions/previous-debt, subscriptions/receipts]

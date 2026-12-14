@@ -3,7 +3,7 @@
 // ReportCategoriesMirrorTest fails when the two drift apart.
 export const REPORT_CATEGORY_MODULES = {
     "players": ["players", "documents"],
-    "finance": ["finance", "subscriptions", "transactions", "reports"],
+    "finance": ["finance", "subscriptions", "transactions"],
     "equipment": ["equipment", "inventory"],
     "competitions": ["games"],
     "attendance": ["attendance"]

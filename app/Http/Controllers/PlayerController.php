@@ -22,6 +22,7 @@ use App\Models\SportingStatus;
 use App\Models\Subscription;
 use App\Models\TrainingGroup;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Models\WebsiteConfig;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
@@ -49,6 +50,7 @@ use App\Support\Export;
 use App\Support\FiscalPeriod;
 use App\Support\ListFilter;
 use App\Support\Media;
+use App\Support\Money;
 use App\Support\Season;
 use App\Support\TransactionTitle;
 use App\Support\UiLang;
@@ -72,9 +74,12 @@ class PlayerController extends Controller
         // One branch selected: that registration's. Otherwise any active one's.
         [$missingSql, $missingBindings] = DocumentChecklist::missingCountSql(null, null, $this->selectedBranch($request));
 
+        // Debts are money: only with Finance → view (docs/superpowers/specs/2026-12-14-money-gate-design.md).
+        $money = Money::canSee($request->user());
+
         $query = Player::query()
             ->select('players.*')
-            ->selectRaw('players.outstanding_debt as total_debt')
+            ->when($money, fn ($query) => $query->selectRaw('players.outstanding_debt as total_debt'))
             ->selectRaw("{$missingSql} as missing_documents_count", $missingBindings)
             // Only the lookups the rows show, without their timestamps and
             // descriptions: serialising those (on the club clock) for every row
@@ -104,8 +109,11 @@ class PlayerController extends Controller
         // The rows never show the age, and working it out (a date difference
         // on the club clock) was ~0.2 ms a row.
         $display = RegistrationDisplay::make();
-        $players->getCollection()->each(function (Player $player) use ($display, $shownBranch) {
+        $players->getCollection()->each(function (Player $player) use ($display, $shownBranch, $money) {
             $player->setAppends(['fullname']);
+            if (! $money) {
+                $player->makeHidden('outstanding_debt');
+            }
             if ($shownBranch !== null) {
                 $display->overlay($player, $shownBranch)->unsetRelation('registrations');
             }
@@ -176,7 +184,9 @@ class PlayerController extends Controller
             'players' => $players,
             // A closure like the lookups below: the strip is unfiltered, so a
             // filter reload should not pay to recompute it.
-            'strip' => fn (): array => app(ModuleStats::class)->players(),
+            'strip' => fn (): array => app(ModuleStats::class)->players($money),
+            // The debt column, card line and header show only with Finance → view.
+            'canSeeMoney' => $money,
             'categories' => fn () => Category::with('branch:id,name,name_ar,name_fr,name_en')->orderBy('name')->get(['id', 'name', 'name_ar', 'name_fr', 'name_en', 'branch_id']),
             'branches' => fn () => Branch::orderBy('name')->get(),
             // positions feeds the bulk-edit field picker as well as the filter.
@@ -222,6 +232,15 @@ class PlayerController extends Controller
 
     public function show(Request $request, Player $player): Response
     {
+        // Debts, subscriptions and payments are money: none of them is loaded or
+        // sent without Finance → view, unless the viewer holds a money module
+        // that owns them (Subscriptions or Transactions), which keeps its own
+        // money as before (docs/superpowers/specs/2026-12-14-money-gate-design.md).
+        $user = $request->user();
+        $money = Money::canSee($user)
+            || (bool) $user?->hasPermission('subscriptions', 'view')
+            || (bool) $user?->hasPermission('transactions', 'view');
+
         $player->load([
             'category',
             'wilaya',
@@ -237,11 +256,21 @@ class PlayerController extends Controller
             'registrations.sportingStatus',
             'emergencyContacts',
             'achievements',
-            'playerSubscriptions.subscription',
-            'playerSubscriptions.transaction',
-            'playerSubscriptions.payments',
-            'equipmentRentals.equipmentItem.catalog',
+            // Only what the equipment card shows: an item's unit price and a
+            // catalog's purchase price are money and never needed here.
+            'equipmentRentals.equipmentItem:id,catalog_id,unique_identifier',
+            'equipmentRentals.equipmentItem.catalog:id,name',
         ]);
+
+        if ($money) {
+            $player->load([
+                'playerSubscriptions.subscription',
+                'playerSubscriptions.transaction',
+                'playerSubscriptions.payments',
+            ]);
+        } else {
+            $player->makeHidden('outstanding_debt');
+        }
 
         // Only students carry an education section; a worker's past school years
         // stay stored but are not sent, so the page has nothing to show.
@@ -258,18 +287,6 @@ class PlayerController extends Controller
         // Each branch's past statuses, as `status_history` on its registration.
         app(StatusHistory::class)->attachTo($player->registrations);
 
-        $transactions = Transaction::query()
-            ->with([...Transaction::FINANCE_ACCOUNT_LABEL, ...TransactionTitle::RELATIONS])
-            ->where('related_entity_type', 'Player')
-            ->where('related_entity_id', $player->id)
-            ->where('archived', false)
-            ->orderByDesc('transaction_date')
-            ->get()
-            ->each(fn (Transaction $transaction) => TransactionTitle::decorate($transaction));
-
-        $financeAccounts = FinanceAccount::selectable()->get();
-        $registers = new DefaultRegisterResolver($financeAccounts);
-
         return Inertia::render('Players/Show', [
             'player' => $player,
             // The choices of a hand-typed history line, inactive ones included: the past may use them.
@@ -278,11 +295,9 @@ class PlayerController extends Controller
             'mainBranchId' => RegistrationDisplay::make()->main($player)?->branch_id,
             // The training group of each branch card today, by branch id ({} when none).
             'playerGroups' => (object) $this->groupsByBranch($player),
-            'transactions' => $transactions,
-            'availableSubscriptions' => $this->availableSubscriptions($player, $registers),
-            'totalDebt' => $player->calculateTotalDebt(),
-            'financeAccounts' => $financeAccounts,
-            'defaultFinanceAccountId' => $registers->forPlayer($player)?->id,
+            // The money block (debt, subscriptions, payments): absent without Finance → view.
+            'canSeeMoney' => $money,
+            ...($money ? $this->moneyProps($player, $user) : []),
             'certificateThresholds' => CertificateThresholds::all(),
             // Default school year for a new grade: the club's season, not the browser's clock.
             'currentSchoolYear' => Season::current()->startYear,
@@ -297,6 +312,39 @@ class PlayerController extends Controller
                 ? app(AttendanceStatusCatalog::class)->codes()
                 : null,
         ]);
+    }
+
+    /**
+     * The player page's money: payment history, payable subscriptions, debt and
+     * the registers (with their balances). Only for a viewer with Finance → view.
+     *
+     * @return array<string, mixed>
+     */
+    private function moneyProps(Player $player, ?User $user): array
+    {
+        $transactions = Transaction::query()
+            ->with([...Transaction::FINANCE_ACCOUNT_LABEL, ...TransactionTitle::RELATIONS])
+            ->where('related_entity_type', 'Player')
+            ->where('related_entity_id', $player->id)
+            ->where('archived', false)
+            ->orderByDesc('transaction_date')
+            ->get()
+            ->each(fn (Transaction $transaction) => TransactionTitle::decorate($transaction));
+
+        $financeAccounts = FinanceAccount::selectable()->get();
+        $registers = new DefaultRegisterResolver($financeAccounts);
+
+        // Registers carry their live balance: only for someone who may take a
+        // payment here, or who sees the club's money anyway.
+        $registersVisible = Money::canSee($user) || (bool) $user?->hasPermission('transactions', 'add');
+
+        return [
+            'transactions' => $transactions,
+            'availableSubscriptions' => $this->availableSubscriptions($player, $registers),
+            'totalDebt' => $player->calculateTotalDebt(),
+            'financeAccounts' => $registersVisible ? $financeAccounts : [],
+            'defaultFinanceAccountId' => $registers->forPlayer($player)?->id,
+        ];
     }
 
     /**
@@ -494,9 +542,13 @@ class PlayerController extends Controller
             ->with('success', 'flash.player_created');
     }
 
-    public function edit(Player $player): Response
+    public function edit(Request $request, Player $player): Response
     {
         $player->load(['emergencyContacts', 'branches', 'otherPositions', 'registrations.branch']);
+        // The form never shows the debt; without Finance → view it is not sent either.
+        if (! Money::canSee($request->user())) {
+            $player->makeHidden('outstanding_debt');
+        }
         $geo = $this->algeriaGeo();
 
         return Inertia::render('Players/Edit', [
@@ -747,8 +799,10 @@ class PlayerController extends Controller
         $shownBranch = $this->selectedBranch($request);
         $this->withShownRegistration($query, $shownBranch);
         $display = RegistrationDisplay::make();
+        // The debt column only with Finance → view.
+        $money = Money::canSee($request->user());
 
-        $rows = $query->orderBy('lastname')->orderBy('firstname')->get()->map(function (Player $p) use ($display, $shownBranch) {
+        $rows = $query->orderBy('lastname')->orderBy('firstname')->get()->map(function (Player $p) use ($display, $shownBranch, $money) {
             $display->overlay($p, $shownBranch);
 
             return [
@@ -761,7 +815,7 @@ class PlayerController extends Controller
                 $p->status?->localized_name,
                 $p->is_student ? UiLang::get('student', 'student') : UiLang::get('worker', 'worker'),
                 $p->join_year !== null ? (int) $p->join_year : null,
-                (float) $p->outstanding_debt,
+                ...($money ? [(float) $p->outstanding_debt] : []),
                 collect($p->phones ?? [])->implode(' / '),
                 $p->branches->map(fn (Branch $b) => $b->localized_name)->implode(' / '),
                 $p->memberJob?->localized_name,
@@ -770,7 +824,8 @@ class PlayerController extends Controller
 
         $headers = array_map(fn (string $key) => UiLang::get($key), [
             'col.membership_id', 'col.wilaya', 'col.main_position', 'col.other_positions',
-            'col.full_name', 'col.category', 'col.status', 'col.player_type', 'col.join_year', 'col.debt',
+            'col.full_name', 'col.category', 'col.status', 'col.player_type', 'col.join_year',
+            ...($money ? ['col.debt'] : []),
             'col.phones', 'col.branches', 'col.job',
         ]);
 

@@ -83,7 +83,8 @@ final class ReportRegistry
         'players.list' => ['players', 'players.index', 'players', 'print', false],
         'finance.overview' => ['finance', 'finance.index', 'finance', 'money', false],
         'finance.transactions' => ['finance', 'transactions.index', 'transactions', 'transactions', false],
-        'finance.season_pdf' => ['finance', 'reports.financial', 'reports', 'document', true],
+        // The season P&L is all money: Finance → view (ReportController::financialSummary).
+        'finance.season_pdf' => ['finance', 'reports.financial', 'finance', 'document', true],
         'equipment.inventory_page' => ['equipment', 'equipment.inventory', 'equipment', 'equipment', false],
         'equipment.stocktake_page' => ['equipment', 'inventory.index', 'inventory', 'clipboard', false],
         'competitions.match_stats' => ['competitions', 'games.stats', 'games', 'clipboard', false],

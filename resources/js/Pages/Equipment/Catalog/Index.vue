@@ -28,6 +28,8 @@ const props = defineProps({
     filters: Object,
     // Managed in Settings > Equipment Categories.
     equipmentCategories: { type: Array, default: () => [] },
+    // Finance → view: the server sends no price without it.
+    canSeeMoney: { type: Boolean, default: false },
 });
 
 const search = ref(props.filters?.search || '');
@@ -154,7 +156,7 @@ function submitImport() {
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('category') }}</th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('brand') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('price') }}</th>
+                                <th v-if="canSeeMoney" class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('price') }}</th>
                                 <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('items') }}</th>
                                 <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
                             </tr>
@@ -180,7 +182,7 @@ function submitImport() {
                                 </td>
                                 <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ cat.category }}</td>
                                 <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ cat.brand || '-' }}</td>
-                                <td class="px-4 py-3 text-end text-sm">{{ formatMoney(cat.purchase_price) }}</td>
+                                <td v-if="canSeeMoney" class="px-4 py-3 text-end text-sm">{{ formatMoney(cat.purchase_price) }}</td>
                                 <!-- Units is the figure that means something; a lot row can hold 100 dossards. -->
                                 <td class="px-4 py-3 text-end text-sm">
                                     <span class="font-semibold">{{ cat.units_total ?? 0 }}</span>
@@ -198,7 +200,7 @@ function submitImport() {
                                 </td>
                             </tr>
                             <tr v-if="!catalogs.data?.length">
-                                <td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
+                                <td :colspan="canSeeMoney ? 7 : 6" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
                             </tr>
                         </tbody>
                     </table>

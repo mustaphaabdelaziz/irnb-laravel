@@ -21,18 +21,25 @@ use Illuminate\Validation\ValidationException;
  * makes it held. A line's price is frozen when it becomes present
  * (CoachRates); after that it changes only by hand with Finance edit. A
  * volunteer's price is always 0.
+ *
+ * Touching a paid line asks for a confirmation, but only of a user who sees
+ * money (Finance → view): anyone else is refused with a neutral message that
+ * does not say the line is paid (money gate, D3).
  */
 final class PresenceRecorder
 {
     public function __construct(private readonly CoachRates $rates, private readonly CoachLedger $ledgers) {}
 
     /** @param list<array{coach_id: int|string, role: string, presence?: ?string, replaces_coach_id?: int|string|null, rate?: mixed}> $lines */
-    public function save(TrainingSession $session, array $lines, ?User $user, bool $editsMoney, bool $confirmPaid = false): void
+    public function save(TrainingSession $session, array $lines, ?User $user, bool $editsMoney, bool $confirmPaid = false, bool $seesMoney = true): void
     {
         $byCoach = collect($lines)->keyBy(fn (array $line) => (int) $line['coach_id']);
         $existing = $session->coachLines()->with('coach:id,name')->get()->keyBy('coach_id');
         $this->validate($session, $byCoach, $existing);
         $paidChanged = $this->changesPaidLine($existing, $byCoach, $editsMoney);
+        if ($paidChanged && ! $seesMoney) {
+            throw ValidationException::withMessages(['lines' => 'att.error.coach_lines_finance_only']);
+        }
         if ($paidChanged && ! $confirmPaid) {
             throw ValidationException::withMessages(['lines' => 'att.error.coach_paid_confirm']);
         }

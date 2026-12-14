@@ -1,7 +1,7 @@
 ---
 title: Comment corriger un paiement ou accorder une remise
 summary: Corrigez le montant d'un paiement mal saisi, ou retirez un pourcentage ou un montant de l'abonnement d'un joueur.
-module: players
+module: transactions
 pages: [players.show]
 keywords: [corriger un paiement, modifier un paiement, erreur de montant, remise, réduction, pourcentage, net à payer, annuler un paiement]
 related: [subscriptions/take-payment, subscriptions/previous-debt, subscriptions/receipts]

@@ -3,6 +3,7 @@
 namespace App\Reports;
 
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -120,6 +121,18 @@ abstract class Report
     public function landscape(): bool
     {
         return count($this->columns()) > 7;
+    }
+
+    /**
+     * Whether the viewer sees money (Finance → view). Without it a report
+     * outside the money modules drops its money columns, tiles and charts,
+     * on screen and in every download alike.
+     */
+    protected function seesMoney(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && Money::canSee($user);
     }
 
     public function allows(User $user): bool

@@ -74,7 +74,7 @@ const cellLink = 'rounded px-1 tabular-nums hover:bg-primary-50 hover:text-prima
                                 <td class="whitespace-nowrap px-4 py-3 text-end text-sm">
                                     <Link :href="detailUrl(row.user.id, { area: 'money', action: 'payment_recorded' })" :class="cellLink" class="inline-flex flex-col items-end">
                                         <span :class="row.payments.count ? 'font-semibold text-slate-900 dark:text-slate-100' : 'text-slate-300 dark:text-slate-600'">{{ row.payments.count }}</span>
-                                        <span v-if="row.payments.count" class="text-xs text-slate-500 dark:text-slate-400">{{ formatMoney(row.payments.amount) }}</span>
+                                        <span v-if="row.payments.count && row.payments.amount != null" class="text-xs text-slate-500 dark:text-slate-400">{{ formatMoney(row.payments.amount) }}</span>
                                     </Link>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-end text-sm font-semibold text-slate-900 dark:text-slate-100">

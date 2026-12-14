@@ -63,9 +63,12 @@ class EquipmentInventory extends Report
         ];
     }
 
+    /** Money columns, dropped without Finance → view. */
+    private const MONEY_COLUMNS = ['unit_price', 'value'];
+
     public function columns(): array
     {
-        return [
+        $columns = [
             new Column('catalog', 'col.catalog'),
             new Column('category', 'col.category'),
             new Column('designation', 'col.designation'),
@@ -79,6 +82,9 @@ class EquipmentInventory extends Report
             new Column('value', 'reports.col.value', Column::MONEY),
             new Column('purchase_date', 'reports.col.purchase_date', Column::DATE),
         ];
+
+        return $this->seesMoney() ? $columns
+            : array_values(array_filter($columns, fn (Column $c) => ! in_array($c->key, self::MONEY_COLUMNS, true)));
     }
 
     public function sortable(): array
@@ -109,7 +115,7 @@ class EquipmentInventory extends Report
     {
         $price = $record->unit_price ?? $record->catalog_price;
 
-        return [
+        $row = [
             'catalog' => $record->catalog_name,
             'category' => $record->catalog_category,
             'designation' => $record->designation,
@@ -125,6 +131,8 @@ class EquipmentInventory extends Report
             'value' => in_array($record->status, self::NO_VALUE, true) ? 0.0 : round((int) $record->quantity * (float) ($price ?? 0), 2),
             'purchase_date' => $record->purchase_date ? substr((string) $record->purchase_date, 0, 10) : null,
         ];
+
+        return $this->seesMoney() ? $row : array_diff_key($row, array_flip(self::MONEY_COLUMNS));
     }
 
     public function totals(ReportFilters $filters): array
@@ -136,7 +144,7 @@ class EquipmentInventory extends Report
     {
         $lots = $this->base($filters)->count();
         $units = (int) $this->base($filters)->sum('equipment_items.quantity');
-        $value = (float) $this->base($filters)->toBase()
+        $value = ! $this->seesMoney() ? null : (float) $this->base($filters)->toBase()
             ->whereNotIn('equipment_items.status', self::NO_VALUE)
             ->selectRaw('COALESCE(SUM(equipment_items.quantity * COALESCE(equipment_items.unit_price, equipment_catalogs.purchase_price, 0)), 0) as v')
             ->value('v');
@@ -148,13 +156,17 @@ class EquipmentInventory extends Report
             ->selectRaw('type, COALESCE(SUM(quantity - returned_quantity), 0) as units')
             ->pluck('units', 'type');
 
-        return [
+        $tiles = [
             ['label' => 'reports.kpi.lots', 'value' => $lots, 'format' => 'number'],
             ['label' => 'reports.kpi.units', 'value' => $units, 'format' => 'number'],
             ['label' => 'reports.kpi.units_rented', 'value' => (int) ($out['rental'] ?? 0), 'format' => 'number'],
             ['label' => 'reports.kpi.units_assigned', 'value' => (int) ($out['assignment'] ?? 0), 'format' => 'number'],
-            ['label' => 'reports.kpi.asset_value', 'value' => round($value, 2), 'format' => 'money'],
         ];
+        if ($value !== null) {
+            $tiles[] = ['label' => 'reports.kpi.asset_value', 'value' => round($value, 2), 'format' => 'money'];
+        }
+
+        return $tiles;
     }
 
     public function charts(ReportFilters $filters): array

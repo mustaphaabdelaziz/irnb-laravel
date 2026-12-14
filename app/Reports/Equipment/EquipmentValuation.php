@@ -4,11 +4,13 @@ namespace App\Reports\Equipment;
 
 use App\Models\Branch;
 use App\Models\EquipmentItem;
+use App\Models\User;
 use App\Reports\Column;
 use App\Reports\Filter;
 use App\Reports\Report;
 use App\Reports\ReportFilters;
 use App\Services\Equipment\EquipmentStockService;
+use App\Support\Money;
 use App\Support\UiLang;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +46,12 @@ class EquipmentValuation extends Report
     public function icon(): string
     {
         return 'money';
+    }
+
+    /** All money: listed and opened only with Finance → view too. */
+    public function allows(User $user): bool
+    {
+        return parent::allows($user) && Money::canSee($user);
     }
 
     public function filters(): array

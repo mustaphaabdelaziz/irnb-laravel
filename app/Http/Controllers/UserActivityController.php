@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityPeriod;
 use App\Services\Activity\ActivityReport;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +24,8 @@ class UserActivityController extends Controller
 
         return Inertia::render('Users/Activity/Index', [
             'period' => $period->toArray(),
-            'rows' => ActivityReport::comparison($period),
+            // Payment amounts are money: only with Finance → view.
+            'rows' => ActivityReport::comparison($period, Money::canSee($request->user())),
             'areas' => array_keys(ActivityAction::AREAS),
             'charts' => ActivityReport::charts($period),
         ]);
@@ -49,7 +51,8 @@ class UserActivityController extends Controller
             'user' => ['id' => $user->id, 'name' => $user->fullname],
             'mine' => $mine,
             'period' => $period->toArray(),
-            'summary' => ActivityReport::summary($user->id, $period),
+            // Amounts only with Finance → view (the VIEWER's right, also on My activity).
+            'summary' => ActivityReport::summary($user->id, $period, Money::canSee($request->user())),
             'charts' => ActivityReport::charts($period, $user->id),
             'areas' => ActivityAction::AREAS,
             'action' => $action,

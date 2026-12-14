@@ -637,6 +637,7 @@
     "att.error.coach_future": "يُسجَّل حضور المدرب يوم الحصة أو بعده.",
     "att.error.coach_inactive": "هذا المدرب غير نشط.",
     "att.error.coach_paid_confirm": "هذه الحصة مدفوعة للمدرب. تعديلها يغيّر رصيده.",
+    "att.error.coach_lines_finance_only": "هذا التعديل على مدربي الحصة لا يقوم به إلا مستخدم المالية.",
     "att.error.coach_replacement": "التعويض يتطلب مدربًا غائبًا عن هذه الحصة.",
     "att.error.code_format": "من حرف إلى 3 أحرف، دون أرقام أو مسافات.",
     "att.error.code_hidden": "هذا الرمز مخفي: لا يمكن اختياره إلا لتسجيل يحمله مسبقًا.",

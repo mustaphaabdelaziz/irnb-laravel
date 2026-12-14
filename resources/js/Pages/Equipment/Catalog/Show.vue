@@ -38,6 +38,9 @@ const props = defineProps({
     storageLocations: { type: Array, default: () => [] },
     branches: { type: Array, default: () => [] },
     financeAccounts: { type: Array, default: () => [] },
+    // Finance → view (D4): without it the server sends no price, no register
+    // and refuses the expense, so the price and expense fields are hidden.
+    canSeeMoney: { type: Boolean, default: false },
     players: { type: Array, default: () => [] },
 });
 
@@ -390,7 +393,7 @@ function submitImport() {
                         <p class="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">{{ t('brand') }}</p>
                         <p class="mt-1 text-sm text-slate-900 dark:text-slate-100">{{ catalog.brand || '-' }}</p>
                     </div>
-                    <div>
+                    <div v-if="canSeeMoney">
                         <p class="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">{{ t('price') }}</p>
                         <p class="mt-1 text-sm text-slate-900 dark:text-slate-100">{{ formatMoney(catalog.purchase_price) }}</p>
                     </div>
@@ -683,7 +686,7 @@ function submitImport() {
                         />
                         <p v-if="importForm.errors.file" class="text-sm text-rose-600 dark:text-rose-400">{{ importForm.errors.file }}</p>
 
-                        <label data-help="eq-units-import-expense" class="flex items-start gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 p-3">
+                        <label v-if="canSeeMoney" data-help="eq-units-import-expense" class="flex items-start gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 p-3">
                             <input type="checkbox" v-model="importForm.record_expense"
                                 class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-primary-600 focus:ring-primary-500" />
                             <span>
@@ -692,7 +695,7 @@ function submitImport() {
                             </span>
                         </label>
 
-                        <div v-if="importForm.record_expense" data-help="eq-units-import-caisse">
+                        <div v-if="canSeeMoney && importForm.record_expense" data-help="eq-units-import-caisse">
                             <InputLabel :value="t('source_register')" />
                             <select v-model="importForm.finance_account_id" required class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                                 <option value="" disabled>{{ t('select_cash_register') }}</option>
@@ -752,7 +755,7 @@ function submitImport() {
                                 <p v-if="isSerialized" class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('equipment.receive_numbered_hint', { max: MAX_NUMBERED_UNITS }) }}</p>
                                 <InputError :message="receiveForm.errors.quantity" class="mt-1" />
                             </div>
-                            <div data-help="eq-rcv-price">
+                            <div v-if="canSeeMoney" data-help="eq-rcv-price">
                                 <InputLabel :value="t('equipment.unit_price')" />
                                 <TextInput v-model="receiveForm.unit_price" type="number" step="0.01" min="0" class="mt-1 w-full" />
                                 <InputError :message="receiveForm.errors.unit_price" class="mt-1" />
@@ -795,7 +798,7 @@ function submitImport() {
                             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('equipment.branch_hint') }}</p>
                         </div>
 
-                        <label data-help="eq-rcv-expense" class="flex items-start gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 p-3">
+                        <label v-if="canSeeMoney" data-help="eq-rcv-expense" class="flex items-start gap-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 p-3">
                             <input type="checkbox" v-model="receiveForm.record_expense"
                                 class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-primary-600 focus:ring-primary-500" />
                             <span>
@@ -804,7 +807,7 @@ function submitImport() {
                             </span>
                         </label>
 
-                        <div v-if="receiveForm.record_expense" data-help="eq-rcv-caisse">
+                        <div v-if="canSeeMoney && receiveForm.record_expense" data-help="eq-rcv-caisse">
                             <InputLabel :value="t('source_register')" />
                             <select v-model="receiveForm.finance_account_id" required class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                                 <option value="" disabled>{{ t('select_cash_register') }}</option>
@@ -821,6 +824,8 @@ function submitImport() {
                             <InputLabel :value="t('equipment.received_via')" />
                             <select v-model="receiveForm.received_via" required class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                                 <option value="" disabled>{{ t('equipment.choose_source') }}</option>
+                                <!-- With Finance → view a purchase is the "record as expense" box; without it, a plain source. -->
+                                <option v-if="!canSeeMoney" value="purchase">{{ t('purchase') }}</option>
                                 <option value="donation">{{ t('donation') }}</option>
                                 <option value="opening_balance">{{ t('opening_balance') }}</option>
                                 <option value="adjustment">{{ t('adjustment') }}</option>

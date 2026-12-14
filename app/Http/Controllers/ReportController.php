@@ -14,6 +14,7 @@ use App\Services\Player\RegistrationDisplay;
 use App\Support\FiscalPeriod;
 use App\Support\LegacyFinanceCategory;
 use App\Support\Media;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
@@ -61,6 +62,9 @@ class ReportController extends Controller
 
     public function financialSummary(Request $request): Response
     {
+        // The season P&L is all money: Finance → view, whatever the route guard says.
+        abort_unless(Money::canSee($request->user()), 403);
+
         $year = (int) ($request->query('year') ?: FiscalPeriod::currentKey());
 
         $base = Transaction::query()->where('archived', false)->where('fiscal_year', $year);

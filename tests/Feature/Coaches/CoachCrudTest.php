@@ -49,7 +49,8 @@ class CoachCrudTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Coaches/Index')
                 ->where('coaches.0.name', 'Walid Karboua')
-                ->where('coaches.0.is_paid', true)
+                // Paid / volunteer is a money status too (money gate, D3).
+                ->missing('coaches.0.is_paid')
                 ->where('coaches.0.in_use', true)
                 ->where('coaches.0.teams', ['Seniors'])
                 ->missing('coaches.0.default_rate')
@@ -57,7 +58,7 @@ class CoachCrudTest extends TestCase
                 ->where('canSeeMoney', false));
 
         $this->actingAs($this->userWith(['coaches' => ['view'], 'finance' => ['view']]))->get(route('coaches.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('coaches.0.default_rate', '1000.00')->where('canSeeMoney', true));
+            ->assertInertia(fn (Assert $page) => $page->where('coaches.0.default_rate', '1000.00')->where('coaches.0.is_paid', true)->where('canSeeMoney', true));
     }
 
     #[Test]

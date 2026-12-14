@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Attendance\InjurySpells;
 use App\Services\Player\DocumentChecklist;
 use App\Services\Player\RegistrationDisplay;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -52,11 +53,11 @@ final class PlayerFlags
      * Every badge for a list of players, in one pass, as one team sees them: the
      * licence of the team's branch and that sport's debts. The team is the one
      * given, else the game's or competition's. With none, the main licence and
-     * every charge. The owed amount is only given to viewers with finance/view;
-     * everyone else just sees "unpaid".
+     * every charge. "unpaid" and the owed amount are money: only viewers with
+     * Finance → view get those two keys (money gate, D3).
      *
      * @param  list<int>  $playerIds
-     * @return array<int, array{injured: bool, suspended: bool, suspension: ?array, no_licence: bool, documents_missing: bool, documents: list<string>, unpaid: bool, debt: ?float}>
+     * @return array<int, array{injured: bool, suspended: bool, suspension: ?array, no_licence: bool, documents_missing: bool, documents: list<string>, unpaid?: bool, debt?: ?float}>
      */
     public function for(array $playerIds, ?User $viewer = null, ?Game $game = null, ?Competition $competition = null, ?Team $team = null): array
     {
@@ -70,7 +71,8 @@ final class PlayerFlags
         $injured = $this->injured();
         $suspended = $this->suspensions->forPlayers($ids, $game, $competition);
         $branchId = $team === null ? null : (int) $team->branch_id;
-        $owed = $this->owedFor($ids, $branchId);
+        $seeMoney = Money::canSee($viewer);
+        $owed = $seeMoney ? $this->owedFor($ids, $branchId) : [];
         $types = DocumentType::query()->where('is_active', true)->where('required_for_matches', true)
             ->orderBy('sort_order')->orderBy('id')->get();
 
@@ -79,14 +81,12 @@ final class PlayerFlags
             [$sql, $bindings] = DocumentChecklist::missingTypeSql($type, null, $branchId);
             $query->selectRaw("{$sql} as doc_{$type->id}", $bindings);
         }
-        $seeMoney = (bool) $viewer?->hasPermission('finance', 'view');
 
         $flags = [];
         foreach ($query->get() as $player) {
             $documents = $types->filter(fn (DocumentType $t) => (int) $player->{'doc_'.$t->id} === 1)
                 ->map(fn (DocumentType $t) => (string) ($t->localized_name ?? $t->name))->values()->all();
             $licence = $members !== null ? $members->licence($player) : $display->values($player)['licence_number'];
-            $debt = round($owed[$player->id] ?? 0.0, 2);
             $flags[$player->id] = [
                 'injured' => isset($injured[$player->id]),
                 'suspended' => isset($suspended[$player->id]),
@@ -94,9 +94,11 @@ final class PlayerFlags
                 'no_licence' => trim((string) $licence) === '',
                 'documents_missing' => $documents !== [],
                 'documents' => $documents,
-                'unpaid' => $debt > 0,
-                'debt' => $seeMoney && $debt > 0 ? $debt : null,
             ];
+            if ($seeMoney) {
+                $debt = round($owed[$player->id] ?? 0.0, 2);
+                $flags[$player->id] += ['unpaid' => $debt > 0, 'debt' => $debt > 0 ? $debt : null];
+            }
         }
 
         return $flags;

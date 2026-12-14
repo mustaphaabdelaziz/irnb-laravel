@@ -1,7 +1,7 @@
 ---
 title: How do I correct a payment or give a discount
 summary: Correct the amount of a payment entered wrongly, or take a percentage or an amount off a player's subscription.
-module: players
+module: transactions
 pages: [players.show]
 keywords: [correct payment, edit payment, wrong amount, discount, reduction, percentage, net owed, cancel payment, mistake]
 related: [subscriptions/take-payment, subscriptions/previous-debt, subscriptions/receipts]

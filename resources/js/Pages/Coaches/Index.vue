@@ -53,7 +53,8 @@ const kinds = computed(() => KINDS.filter((k) => k !== 'player' || props.options
 const shown = computed(() => {
     const q = query.value.trim().toLowerCase();
     return props.coaches.filter((c) => (showInactive.value || c.is_active)
-        && (pay.value === 'all' || (pay.value === 'paid') === c.is_paid)
+        // Paid / volunteer is money: filtered only with Finance → view (no is_paid without it).
+        && (!props.canSeeMoney || pay.value === 'all' || (pay.value === 'paid') === c.is_paid)
         && (branchFilter.value === '' || c.branch_ids.includes(Number(branchFilter.value)))
         && (!q || [c.name, c.phone, ...c.teams, ...c.branch_names].some((v) => (v || '').toLowerCase().includes(q))));
 });
@@ -109,7 +110,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
         <div class="mx-auto max-w-6xl space-y-4">
             <div class="flex flex-wrap items-center gap-3">
                 <TextInput v-model="query" class="w-full sm:w-72" :placeholder="t('coach.filter_placeholder')" />
-                <select v-model="pay" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
+                <select v-if="canSeeMoney" v-model="pay" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
                     <option value="all">{{ t('all') }}</option>
                     <option value="paid">{{ t('coach.paid') }}</option>
                     <option value="volunteer">{{ t('coach.volunteer') }}</option>
@@ -140,7 +141,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
                             <th v-if="multiBranch" class="px-4 py-3 text-start">{{ t('branches') }}</th>
                             <th class="px-4 py-3 text-start">{{ t('phone') }}</th>
                             <th class="px-4 py-3 text-start">{{ t('coach.teams') }}</th>
-                            <th class="px-4 py-3 text-start">{{ t('coach.pay') }}</th>
+                            <th v-if="canSeeMoney" class="px-4 py-3 text-start">{{ t('coach.pay') }}</th>
                             <th v-if="canSeeMoney" class="px-4 py-3 text-end">{{ t('coach.field.default_rate') }}</th>
                             <th class="px-4 py-3 text-end">{{ t('actions') }}</th>
                         </tr>
@@ -155,7 +156,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
                             <td v-if="multiBranch" class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.branch_names.join(listSep) || '—' }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><bdi dir="ltr">{{ c.phone }}</bdi></td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.teams.join(listSep) || '—' }}</td>
-                            <td class="px-4 py-3">
+                            <td v-if="canSeeMoney" class="px-4 py-3">
                                 <span :class="c.is_paid ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="rounded px-1.5 py-0.5 text-xs font-medium">
                                     {{ c.is_paid ? t('coach.paid') : t('coach.volunteer') }}
                                 </span>
@@ -169,7 +170,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
                             </td>
                         </tr>
                         <tr v-if="!shown.length">
-                            <td :colspan="6 + (canSeeMoney ? 1 : 0) + (multiBranch ? 1 : 0)" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
+                            <td :colspan="5 + (canSeeMoney ? 2 : 0) + (multiBranch ? 1 : 0)" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
                         </tr>
                     </tbody>
                 </table>

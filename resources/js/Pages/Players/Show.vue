@@ -41,7 +41,10 @@ const props = defineProps({
     mainBranchId: { type: Number, default: null },
     playerGroups: { type: [Object, Array], default: () => ({}) }, // branch id => { id, name }: the training group today
     playerStatuses: { type: Array, default: () => [] },
-    totalDebt: Number,
+    // Finance → view. Without it the server sends no debt, subscriptions,
+    // payments or registers, and the page hides the whole money block.
+    canSeeMoney: { type: Boolean, default: false },
+    totalDebt: { type: Number, default: 0 },
     transactions: { type: Array, default: () => [] },
     availableSubscriptions: { type: Array, default: () => [] },
     financeAccounts: { type: Array, default: () => [] },
@@ -529,14 +532,14 @@ function formatPlainDate(val) {
                     </div>
                 </div>
 
-                <!-- Debt summary -->
+                <!-- Debt summary (Finance → view only) -->
                 <div class="space-y-4">
-                    <div data-help="player-debt" class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+                    <div v-if="canSeeMoney" data-help="player-debt" class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                         <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('outstanding_debt') }}</p>
                         <p class="mt-2 text-3xl font-bold" :class="totalDebt > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'">
                             {{ formatMoney(totalDebt) }} <span class="text-base font-normal text-slate-400 dark:text-slate-400">{{ currencyLabel }}</span>
                         </p>
-                        <div class="mt-4">
+                        <div v-if="can('transactions', 'add')" class="mt-4">
                             <IconButton icon="money" :label="t('add_payment')" variant="primary" data-help="player-add-payment" @click="showPaymentModal = true" />
                         </div>
                     </div>
@@ -569,13 +572,13 @@ function formatPlainDate(val) {
                 />
             </div>
 
-            <!-- Subscriptions -->
-            <div data-help="player-subscriptions-card" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+            <!-- Subscriptions (Finance → view only; changes need Subscriptions → edit) -->
+            <div v-if="canSeeMoney" data-help="player-subscriptions-card" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                 <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('subscriptions') }}</h3>
                     <div class="flex items-center gap-2">
                         <IconButton v-if="can('subscriptions', 'edit')" icon="money" :label="t('assign_subscription')" variant="primary" size="sm" @click="showAssignSubModal = true" />
-                        <IconButton icon="plus" :label="t('add_previous_debt')" size="sm" data-help="player-add-previous-debt" @click="showAddDebtModal = true" />
+                        <IconButton v-if="can('subscriptions', 'edit')" icon="plus" :label="t('add_previous_debt')" size="sm" data-help="player-add-previous-debt" @click="showAddDebtModal = true" />
                     </div>
                 </div>
                 <div v-if="!subscriptions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_data') }}</div>
@@ -613,7 +616,7 @@ function formatPlainDate(val) {
                                     <Badge :label="t(paymentStatus(sub))" :color="paymentStatusColor(paymentStatus(sub))" />
                                 </td>
                                 <td class="px-4 py-3 text-end whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1">
+                                    <div v-if="can('subscriptions', 'edit')" class="inline-flex items-center gap-1">
                                         <IconButton icon="pencil" :label="t('edit')" plain size="sm" :data-help="subIndex === 0 ? 'player-sub-edit' : undefined" @click="openSubEdit(sub)" />
                                         <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" @click="askRemoveSub(sub)" />
                                     </div>
@@ -624,8 +627,8 @@ function formatPlainDate(val) {
                 </div>
             </div>
 
-            <!-- Transaction history -->
-            <div data-help="player-history" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+            <!-- Transaction history (Finance → view only; changes need Transactions rights) -->
+            <div v-if="canSeeMoney" data-help="player-history" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                 <div class="border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('transaction_history') }}</h3>
                 </div>
@@ -655,8 +658,8 @@ function formatPlainDate(val) {
                                 <td class="px-4 py-3 text-end whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1">
                                         <IconButton v-if="tx.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', tx.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only :data-help="txIndex === 0 ? 'player-history-ticket' : undefined" />
-                                        <IconButton icon="pencil" :label="t('edit')" plain size="sm" :data-help="txIndex === 0 ? 'player-history-edit' : undefined" @click="openEdit(tx)" />
-                                        <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" @click="askRemove(tx)" />
+                                        <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" :data-help="txIndex === 0 ? 'player-history-edit' : undefined" @click="openEdit(tx)" />
+                                        <IconButton v-if="can('transactions', 'delete')" icon="trash" :label="t('remove')" variant="danger" plain size="sm" @click="askRemove(tx)" />
                                     </div>
                                 </td>
                             </tr>
@@ -707,6 +710,8 @@ function formatPlainDate(val) {
             </div>
         </Modal>
 
+        <!-- The money modals: only with Finance → view -->
+        <template v-if="canSeeMoney">
         <Modal :show="showPaymentModal" @close="showPaymentModal = false" max-width="md">
             <form @submit.prevent="submitPayment" class="p-6">
                 <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('add_payment') }}</h3>
@@ -978,6 +983,7 @@ function formatPlainDate(val) {
                 </div>
             </form>
         </Modal>
+        </template>
 
         <ConfirmModal
             :show="showDeleteModal"

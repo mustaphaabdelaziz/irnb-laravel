@@ -62,7 +62,8 @@ class SessionCoachPaidWarningTest extends TestCase
     public function changing_a_paid_line_asks_first_and_changes_nothing(): void
     {
         [$session, $coach, $line] = $this->paidSession();
-        $marker = $this->userWith(['attendance' => ['view', 'edit']]);
+        // Finance → view sees money, so it is asked; without it the change is refused neutrally (MoneyGate tests).
+        $marker = $this->userWith(['attendance' => ['view', 'edit'], 'finance' => ['view']]);
 
         $this->saveLines($marker, $session, [['coach_id' => $coach->id, 'role' => 'head', 'presence' => 'absent']])
             ->assertSessionHasErrors(['lines' => 'att.error.coach_paid_confirm']);

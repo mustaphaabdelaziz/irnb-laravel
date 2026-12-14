@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\CategoryOwnership;
+use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ActivityRequest extends FormRequest
@@ -52,10 +53,18 @@ class ActivityRequest extends FormRequest
         });
     }
 
-    /** The activity's own columns, counts defaulted to 0. @return array<string, mixed> */
+    /**
+     * The activity's own columns, counts defaulted to 0. The cost is money:
+     * without Finance → view it is ignored, so an edit keeps the stored one.
+     *
+     * @return array<string, mixed>
+     */
     public function activityData(): array
     {
         $data = collect($this->validated())->except(['category_ids', 'player_ids', 'board_member_ids'])->all();
+        if (! Money::canSee($this->user())) {
+            unset($data['cost']);
+        }
         $data['beneficiaries_count'] = (int) ($data['beneficiaries_count'] ?? 0);
         $data['external_volunteers_count'] = (int) ($data['external_volunteers_count'] ?? 0);
 

@@ -12,6 +12,7 @@ use App\Services\Player\Merge\MergeClashes;
 use App\Services\Player\Merge\MergePreview;
 use App\Services\Player\Merge\PlayerMerger;
 use App\Services\Player\Merge\PreMergeBackup;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -38,14 +39,27 @@ class PlayerMergeController extends Controller
         [$keeper, $duplicate] = $this->sides($players, isset($data['keeper']) ? (int) $data['keeper'] : null);
         [$a, $b] = PlayerDuplicateDecision::orderedPair($keeper->id, $duplicate->id);
 
+        // Money gate: the payment count, and which side's subscription wins (the
+        // paid one), stay with Finance → view. The merge itself still applies them.
+        $money = Money::canSee($request->user());
+        $counts = $preview->counts($duplicate->id);
+        $found = $clashes->find($keeper->id, $duplicate->id);
+        if (! $money) {
+            unset($counts['transactions']);
+            $found = array_map(
+                fn (array $clash) => $clash['kind'] === 'subscription' ? [...$clash, 'winner' => null] : $clash,
+                $found,
+            );
+        }
+
         return Inertia::render('Players/MergeDuplicates', [
             'a' => $a,
             'b' => $b,
             'keeper' => PlayerDuplicateDecision::snapshot($keeper),
             'duplicate' => PlayerDuplicateDecision::snapshot($duplicate),
             'fields' => $fields->diff($keeper, $duplicate),
-            'counts' => (object) $preview->counts($duplicate->id),
-            'clashes' => $clashes->find($keeper->id, $duplicate->id),
+            'counts' => (object) $counts,
+            'clashes' => $found,
             'pair' => $finder->scorePair($a, $b),
             'viewOnly' => (bool) ($data['view'] ?? false),
         ]);

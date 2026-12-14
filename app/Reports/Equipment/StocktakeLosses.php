@@ -62,13 +62,13 @@ class StocktakeLosses extends Report
             new Column('expected', 'reports.col.expected_units', Column::NUMBER, true),
             new Column('found', 'col.found', Column::NUMBER, true),
             new Column('missing', 'reports.col.missing_units', Column::NUMBER, true),
-            new Column('missing_value', 'reports.col.missing_value', Column::MONEY, true),
+            ...($this->seesMoney() ? [new Column('missing_value', 'reports.col.missing_value', Column::MONEY, true)] : []),
         ];
     }
 
     public function sortable(): array
     {
-        return ['date' => 'date', 'missing' => 'missing', 'missing_value' => 'missing_value'];
+        return ['date' => 'date', 'missing' => 'missing', ...($this->seesMoney() ? ['missing_value' => 'missing_value'] : [])];
     }
 
     public function defaultSort(): array
@@ -83,7 +83,10 @@ class StocktakeLosses extends Report
 
     public function rows(ReportFilters $filters): Collection
     {
-        return $this->memo[serialize($filters->values())] ??= $this->compute($filters);
+        $rows = $this->memo[serialize($filters->values())] ??= $this->compute($filters);
+
+        // What the missing units were worth is money: Finance → view only.
+        return $this->seesMoney() ? $rows : $rows->map(fn (array $r) => array_diff_key($r, ['missing_value' => true]));
     }
 
     public function totals(ReportFilters $filters): array
@@ -94,7 +97,7 @@ class StocktakeLosses extends Report
             'expected' => (int) $rows->sum('expected'),
             'found' => (int) $rows->sum('found'),
             'missing' => (int) $rows->sum('missing'),
-            'missing_value' => round($rows->sum('missing_value'), 2),
+            ...($this->seesMoney() ? ['missing_value' => round($rows->sum('missing_value'), 2)] : []),
         ];
     }
 
@@ -105,12 +108,17 @@ class StocktakeLosses extends Report
         return [
             ['label' => 'reports.kpi.sessions', 'value' => $this->rows($filters)->count(), 'format' => 'number'],
             ['label' => 'reports.col.missing_units', 'value' => $t['missing'], 'format' => 'number'],
-            ['label' => 'reports.col.missing_value', 'value' => $t['missing_value'], 'format' => 'money'],
+            ...($this->seesMoney() ? [['label' => 'reports.col.missing_value', 'value' => $t['missing_value'], 'format' => 'money']] : []),
         ];
     }
 
     public function charts(ReportFilters $filters): array
     {
+        // Its one chart is the missing value: nothing to draw without money.
+        if (! $this->seesMoney()) {
+            return [];
+        }
+
         return [
             ['type' => 'bar', 'title' => 'reports.chart.missing_value_by_session', 'unit' => 'money', 'stats' => $this->rows($filters)
                 ->sortBy('date')->map(fn (array $r) => ['key' => $r['reference'], 'label' => $r['reference'], 'count' => $r['missing_value']])->values()->all()],

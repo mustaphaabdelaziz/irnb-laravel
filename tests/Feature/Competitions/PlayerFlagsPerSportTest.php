@@ -228,7 +228,7 @@ class PlayerFlagsPerSportTest extends TestCase
     }
 
     #[Test]
-    public function the_amount_stays_hidden_without_finance_view(): void
+    public function unpaid_and_the_amount_stay_hidden_without_finance_view(): void
     {
         $player = $this->bothActive();
         $this->charge($player, $this->subscription([$this->foot->id]), 1000);
@@ -236,8 +236,9 @@ class PlayerFlagsPerSportTest extends TestCase
 
         $flags = $this->flags($player, $this->footTeam, $viewer);
 
-        $this->assertTrue($flags['unpaid']);
-        $this->assertNull($flags['debt']);
+        // Money gate (D3): the "unpaid" status is money too.
+        $this->assertArrayNotHasKey('unpaid', $flags);
+        $this->assertArrayNotHasKey('debt', $flags);
     }
 
     #[Test]

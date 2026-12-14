@@ -44,7 +44,7 @@ Under the last player, type “وليد” in the field “Search a player by na
 :::
 
 :::step Click “Save”
-In the “Coaches” box, the session's coaches come from the weekly plan. Click “Present” or “Absent” for each one, then “Save coaches”. Then click “Save”. The message “Attendance saved.” shows, and the session's state becomes “Held”. Saving needs the “Edit” permission for “Attendance”.
+In the “Coaches” box, the session's coaches come from the weekly plan. Click “Present” or “Absent” for each one. Then click “Save”: one Save also saves the coaches' answers. The message “Attendance saved.” shows, and the session's state becomes “Held”. Saving needs the “Edit” permission for “Attendance”.
 ::figure att-session-save ring=att-coach,att-save zoom=att-save
 :::
 

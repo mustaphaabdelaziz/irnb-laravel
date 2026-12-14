@@ -2,10 +2,13 @@
 
 namespace App\Reports\Attendance;
 
+use App\Enums\CoachPresence;
 use App\Enums\SessionKind;
 use App\Enums\SessionState;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Coach;
+use App\Models\SessionCoach;
 use App\Models\TrainingSession;
 use App\Reports\Column;
 use App\Reports\Filter;
@@ -19,7 +22,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Training sessions of a period: held, cancelled or still planned, with the
- * coach as written on the session and how many players were marked. A
+ * coaches of the session (its coach lines; for an old session without lines,
+ * the name typed on it) and how many players were marked. A
  * scheduled session says nothing about attendance until it is marked.
  */
 class SessionsOverview extends Report
@@ -56,8 +60,7 @@ class SessionsOverview extends Report
                 fn (string $s) => ['value' => $s, 'label' => UiLang::get('att.state.'.$s)], SessionState::values())),
             Filter::multi('kind', 'col.type', array_map(
                 fn (string $k) => ['value' => $k, 'label' => UiLang::get('att.kind.'.$k)], SessionKind::values())),
-            Filter::multi('coach', 'reports.col.coach', TrainingSession::query()->whereNotNull('coach')->where('coach', '!=', '')
-                ->distinct()->orderBy('coach')->pluck('coach')->map(fn (string $c) => ['value' => $c, 'label' => $c])->all()),
+            Filter::multi('coach', 'reports.col.coach', $this->coachOptions()),
         ];
     }
 
@@ -77,7 +80,7 @@ class SessionsOverview extends Report
 
     public function sortable(): array
     {
-        return ['date' => 'training_sessions.date', 'coach' => 'training_sessions.coach', 'marked' => 'attendances_count'];
+        return ['date' => 'training_sessions.date', 'marked' => 'attendances_count'];
     }
 
     public function defaultSort(): array
@@ -87,7 +90,7 @@ class SessionsOverview extends Report
 
     public function rows(ReportFilters $filters): Builder
     {
-        return $this->base($filters)->with(['branch', 'category', 'categories'])->withCount('attendances');
+        return $this->base($filters)->with(['branch', 'category', 'categories', 'coachLines.coach:id,name'])->withCount('attendances');
     }
 
     /** @param TrainingSession $record */
@@ -102,7 +105,10 @@ class SessionsOverview extends Report
             'category' => $categories->map(fn (Category $c) => $c->localized_name)->implode(', '),
             'kind' => $record->kind ? UiLang::get('att.kind.'.$record->kind->value) : null,
             'state' => $record->state ? UiLang::get('att.state.'.$record->state->value) : null,
-            'coach' => $record->coach,
+            'coach' => $record->coachLines->isNotEmpty()
+                ? $record->coachLines->reject(fn (SessionCoach $l) => $l->presence === CoachPresence::Absent)
+                    ->map(fn (SessionCoach $l) => $l->coach?->name)->filter()->implode(', ')
+                : $record->coach,
             'marked' => (int) $record->attendances_count,
         ];
     }
@@ -121,12 +127,23 @@ class SessionsOverview extends Report
 
     public function charts(ReportFilters $filters): array
     {
-        $byCoach = $this->base($filters)->toBase()->where('training_sessions.state', SessionState::Held->value)
-            ->groupBy('training_sessions.coach')->selectRaw('training_sessions.coach as c, COUNT(*) as n')->orderByDesc('n')->get();
+        $held = $this->base($filters)->where('training_sessions.state', SessionState::Held->value);
+        $byCoach = DB::table('session_coaches')
+            ->join('coaches', 'coaches.id', '=', 'session_coaches.coach_id')
+            ->whereIn('session_coaches.training_session_id', (clone $held)->select('training_sessions.id'))
+            ->where('session_coaches.presence', CoachPresence::Present->value)
+            ->groupBy('coaches.id', 'coaches.name')
+            ->selectRaw('coaches.id as id, coaches.name as c, COUNT(*) as n')->get()
+            ->map(fn ($r) => ['key' => 'c'.$r->id, 'label' => $r->c, 'count' => (int) $r->n]);
+        // Old sessions with no coach line: counted under the typed name.
+        $byName = (clone $held)->toBase()
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('session_coaches')->whereColumn('session_coaches.training_session_id', 'training_sessions.id'))
+            ->groupBy('training_sessions.coach')->selectRaw('training_sessions.coach as c, COUNT(*) as n')->get()
+            ->map(fn ($r) => ['key' => 'n:'.($r->c ?? 'none'), 'label' => $r->c ?: UiLang::get('reports.none'), 'count' => (int) $r->n]);
 
         return [
-            ['type' => 'bar', 'title' => 'reports.chart.held_by_coach', 'unit' => 'reports.kpi.sessions', 'stats' => $byCoach
-                ->map(fn ($r) => ['key' => (string) ($r->c ?? 'none'), 'label' => $r->c ?: UiLang::get('reports.none'), 'count' => (int) $r->n])->all()],
+            ['type' => 'bar', 'title' => 'reports.chart.held_by_coach', 'unit' => 'reports.kpi.sessions',
+                'stats' => $byCoach->concat($byName)->sortByDesc('count')->values()->all()],
         ];
     }
 
@@ -149,12 +166,38 @@ class SessionsOverview extends Report
             $query->where(fn (Builder $q) => $q->whereIn('training_sessions.category_id', $ids)
                 ->orWhereIn('training_sessions.id', DB::table('training_session_category')->whereIn('category_id', $ids)->select('training_session_id')));
         }
-        foreach (['state', 'kind', 'coach'] as $column) {
+        foreach (['state', 'kind'] as $column) {
             if ($filters->filled($column)) {
                 $query->whereIn('training_sessions.'.$column, $filters->get($column));
             }
         }
+        // A coach (c{id}: any line of the session) or a typed name (n:{name}: sessions without coach lines).
+        if ($filters->filled('coach')) {
+            $values = array_map('strval', (array) $filters->get('coach'));
+            $ids = array_values(array_map(fn (string $v) => (int) substr($v, 1), array_filter($values, fn (string $v) => str_starts_with($v, 'c'))));
+            $names = array_values(array_map(fn (string $v) => substr($v, 2), array_filter($values, fn (string $v) => str_starts_with($v, 'n:'))));
+            $query->where(function (Builder $q) use ($ids, $names) {
+                if ($ids !== []) {
+                    $q->orWhereIn('training_sessions.id', DB::table('session_coaches')->whereIn('coach_id', $ids)->select('training_session_id'));
+                }
+                if ($names !== []) {
+                    $q->orWhere(fn (Builder $n) => $n->whereIn('training_sessions.coach', $names)->whereDoesntHave('coachLines'));
+                }
+            });
+        }
 
         return $query;
+    }
+
+    /** @return list<array{value: string, label: string}> coaches with any session line, then names typed on sessions without lines */
+    private function coachOptions(): array
+    {
+        $coaches = Coach::query()->whereIn('id', DB::table('session_coaches')->select('coach_id'))->orderBy('name')->get(['id', 'name'])
+            ->map(fn (Coach $c) => ['value' => 'c'.$c->id, 'label' => $c->name]);
+        $names = TrainingSession::query()->whereNotNull('coach')->where('coach', '!=', '')->whereDoesntHave('coachLines')
+            ->distinct()->orderBy('coach')->pluck('coach')
+            ->map(fn (string $n) => ['value' => 'n:'.$n, 'label' => $n]);
+
+        return $coaches->concat($names)->values()->all();
     }
 }

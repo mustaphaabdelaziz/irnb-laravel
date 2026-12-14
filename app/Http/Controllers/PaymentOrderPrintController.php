@@ -52,7 +52,7 @@ class PaymentOrderPrintController extends Controller
     }
 
     /** The UI label key of a payment method (same map as resources/js/lib/statusLabels.js). */
-    private static function methodKey(string $method): string
+    public static function methodKey(string $method): string
     {
         return ['bank' => 'bank_transfer', 'cash' => 'cash', 'ccp' => 'ccp', 'baridimob' => 'baridimob', 'cheque' => 'cheque'][$method] ?? 'other';
     }

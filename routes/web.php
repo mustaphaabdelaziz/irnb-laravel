@@ -35,6 +35,7 @@ use App\Http\Controllers\CoachController;
 use App\Http\Controllers\CoachLegacyNameController;
 use App\Http\Controllers\CoachPaymentController;
 use App\Http\Controllers\CoachPresenceSheetController;
+use App\Http\Controllers\CoachPrintController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionSquadController;
 use App\Http\Controllers\CompetitionSuspensionController;
@@ -471,6 +472,8 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::get('/coaches/presence-sheet', CoachPresenceSheetController::class)->name('coaches.presence-sheet');
         Route::post('/coaches/{coach}/payments', [CoachPaymentController::class, 'store'])->name('coaches.payments.store');
         Route::post('/coaches/{coach}/adjustments', [CoachAdjustmentController::class, 'store'])->name('coaches.adjustments.store');
+        Route::get('/coaches/{coach}/statement', [CoachPrintController::class, 'statement'])->name('coaches.statement');
+        Route::get('/coaches/{coach}/payments/{payment}/slip', [CoachPrintController::class, 'slip'])->name('coaches.payments.slip');
         Route::delete('/coaches/{coach}/adjustments/{adjustment}', [CoachAdjustmentController::class, 'destroy'])->name('coaches.adjustments.destroy');
         Route::resource('coaches', CoachController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::resource('activity-types', ActivityTypeController::class)->except(['show', 'create', 'edit']);

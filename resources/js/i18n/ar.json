@@ -1411,6 +1411,7 @@
     "po.cancel_order": "إلغاء الأمر",
     "po.cancel_reason": "سبب الإلغاء",
     "po.choose_beneficiary": "اختر المستفيد",
+    "po.coach_hint": "لدفع أتعاب مدرب، استعمل زر «دفع» في صفحة المدرب.",
     "po.create_from_expense": "إنشاء أمر بالدفع",
     "po.draft_hint": "مسودة: يمكن تعديلها. بعد المصادقة يُقفل الأمر.",
     "po.expense_cancelled": "النفقة ملغاة",

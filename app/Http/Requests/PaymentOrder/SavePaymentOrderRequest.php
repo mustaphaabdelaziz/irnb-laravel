@@ -33,6 +33,9 @@ class SavePaymentOrderRequest extends FormRequest
         };
         $order = $this->route('paymentOrder');
         $current = $order instanceof PaymentOrder ? $order->finance_account_id : null;
+        // Coach orders are made only by Pay on the coach page, which records the coach
+        // payment with them: here a coach is kept on an order that already pays him, never chosen.
+        $coachOrder = $order instanceof PaymentOrder && $order->beneficiary_type === 'coach' ? $order : null;
 
         return [
             'order_date' => ['required', 'date'],
@@ -48,8 +51,20 @@ class SavePaymentOrderRequest extends FormRequest
                         ->when($current, fn ($query, $id) => $query->orWhere('id', $id)))),
             ],
             'payment_method' => ['nullable', Rule::in(PaymentOrder::METHODS)],
-            'beneficiary_type' => ['nullable', Rule::in(PaymentOrder::BENEFICIARY_TYPES)],
-            'beneficiary_id' => ['nullable', 'required_with:beneficiary_type', 'integer', ...($table ? [Rule::exists($table, 'id')] : [])],
+            'beneficiary_type' => ['nullable', Rule::in(PaymentOrder::BENEFICIARY_TYPES), function (string $attribute, mixed $value, Closure $fail) use ($coachOrder) {
+                if ($value === 'coach' && $coachOrder === null) {
+                    $fail(__('validation.coach_order_from_coach_page'));
+                }
+            }],
+            'beneficiary_id' => [
+                'nullable', 'required_with:beneficiary_type', 'integer',
+                ...($table === 'coaches' ? [Rule::exists('coaches', 'id')->where('is_paid', true)] : ($table ? [Rule::exists($table, 'id')] : [])),
+                function (string $attribute, mixed $value, Closure $fail) use ($coachOrder) {
+                    if ($this->input('beneficiary_type') === 'coach' && $coachOrder !== null && (int) $value !== (int) $coachOrder->beneficiary_id) {
+                        $fail(__('validation.coach_payment_payee_locked'));
+                    }
+                },
+            ],
             'beneficiary_bank' => ['nullable', 'string', 'max:150'],
             'beneficiary_rib' => ['nullable', 'string', 'regex:/^\d{10,30}$/'],
             'payment_reference' => ['nullable', 'string', 'max:100'],

@@ -1411,6 +1411,7 @@
     "po.cancel_order": "Cancel order",
     "po.cancel_reason": "Reason for cancelling",
     "po.choose_beneficiary": "Choose the beneficiary",
+    "po.coach_hint": "To pay a coach, use Pay on the coach's page.",
     "po.create_from_expense": "Create payment order",
     "po.draft_hint": "Draft: can be edited. Once approved, the order is locked.",
     "po.expense_cancelled": "Expense cancelled",

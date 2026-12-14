@@ -28,6 +28,8 @@ const props = defineProps({
 const { accountLabel } = useFinanceAccountLabel();
 const { formatMoney } = useFormatMoney();
 const isEdit = !!props.order;
+// Coach orders are made by Pay on the coach's page; here a coach order only keeps its coach.
+const isCoachOrder = props.order?.beneficiary_type === 'coach';
 const day = (value) => (value ? String(value).slice(0, 10) : '');
 
 const form = useForm({
@@ -125,8 +127,10 @@ function submit() {
                         <option value="supplier">{{ t('po.beneficiary_type.supplier') }}</option>
                         <option value="user">{{ t('po.beneficiary_type.user') }}</option>
                         <option value="board_member">{{ t('po.beneficiary_type.board_member') }}</option>
-                        <option value="coach">{{ t('po.beneficiary_type.coach') }}</option>
+                        <option v-if="isCoachOrder" value="coach">{{ t('po.beneficiary_type.coach') }}</option>
                     </select>
+                    <InputError :message="form.errors.beneficiary_type" class="mt-1" />
+                    <p v-if="!isCoachOrder" class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('po.coach_hint') }}</p>
                 </div>
                 <div class="sm:col-span-2">
                     <SearchableSelect v-model="form.beneficiary_id" :options="beneficiaryOptions" :placeholder="t('po.choose_beneficiary')" />

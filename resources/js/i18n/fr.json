@@ -1411,6 +1411,7 @@
     "po.cancel_order": "Annuler l'ordre",
     "po.cancel_reason": "Motif d'annulation",
     "po.choose_beneficiary": "Choisir le bénéficiaire",
+    "po.coach_hint": "Pour payer un entraîneur, utilisez « Payer » sur la page de l'entraîneur.",
     "po.create_from_expense": "Créer l'ordre de paiement",
     "po.draft_hint": "Brouillon : modifiable. Une fois approuvé, l'ordre est verrouillé.",
     "po.expense_cancelled": "Dépense annulée",

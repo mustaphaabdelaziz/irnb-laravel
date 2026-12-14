@@ -26,6 +26,7 @@ export function useNavigation() {
                 { label: t('players'), href: '/players', icon: 'players', prefix: '/players', module: 'players' },
                 { label: t('subscriptions'), href: '/subscriptions', icon: 'subscriptions', prefix: '/subscriptions', module: 'subscriptions' },
                 { label: t('attendance'), href: '/attendance', icon: 'calendar', prefix: '/attendance', module: 'attendance' },
+                { label: t('coaches'), href: '/coaches', icon: 'members', prefix: '/coaches', module: 'coaches' },
             ] },
             { key: 'competitions', label: t('nav.competitions'), icon: 'flag', items: [
                 { label: t('games'), href: '/games', icon: 'calendar', prefix: '/games', match: /^\/games(?!\/stats)/, module: 'games' },

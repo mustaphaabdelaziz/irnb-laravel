@@ -84,7 +84,10 @@ const money = (value) => (value === null || value === undefined || value === '' 
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('coaches') }}</h1>
-                <PrimaryButton v-if="can('coaches', 'add')" data-help="coach-add" @click="open()">{{ t('coach.add') }}</PrimaryButton>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link v-if="can('coaches', 'add')" :href="route('coaches.legacy-names.index')" class="rounded-lg px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800">{{ t('coach.legacy.open') }}</Link>
+                    <PrimaryButton v-if="can('coaches', 'add')" data-help="coach-add" @click="open()">{{ t('coach.add') }}</PrimaryButton>
+                </div>
             </div>
         </template>
 

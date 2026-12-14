@@ -197,6 +197,7 @@
     "coach.legacy.title": "ربط أسماء المدربين القديمة",
     "coach.legacy_name": "مكتوب سابقًا: {name}",
     "coach.link_lost": "الرابط محذوف",
+    "coach.locked_by_payment": "مقفل: مرتبط بحساب المدرب. لتغييره، ألغِ العملية وادفع من جديد من صفحة المدرب.",
     "coach.method.expense": "مصروف مباشر",
     "coach.method.payment_order": "أمر دفع",
     "coach.money.adjustments": "المنح والخصومات",

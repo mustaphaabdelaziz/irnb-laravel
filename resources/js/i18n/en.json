@@ -197,6 +197,7 @@
     "coach.legacy.title": "Link old coach names",
     "coach.legacy_name": "Typed before: {name}",
     "coach.link_lost": "link removed",
+    "coach.locked_by_payment": "Locked: linked to the coach's account. To change it, cancel and pay again from the coach's page.",
     "coach.method.expense": "Direct expense",
     "coach.method.payment_order": "Payment order",
     "coach.money.adjustments": "Bonuses and deductions",

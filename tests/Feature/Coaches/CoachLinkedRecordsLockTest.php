@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\AttendanceFixtures;
 use Tests\Support\CoachMoneyFixtures;
@@ -127,6 +128,19 @@ class CoachLinkedRecordsLockTest extends TestCase
 
         $tx->refresh();
         $this->assertSame(['4000.00', null], [$tx->amount, $tx->related_entity_type]);
+    }
+
+    #[Test]
+    public function the_edit_page_says_whether_a_coach_payment_locks_the_expense(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $tx = Transaction::findOrFail($this->pay($admin)->transaction_id);
+        $other = $this->expense('2026-12-01', '300');
+
+        $this->actingAs($admin)->get(route('transactions.edit', $tx))
+            ->assertInertia(fn (Assert $page) => $page->component('Transactions/Edit')->where('coachLocked', true));
+        $this->actingAs($admin)->get(route('transactions.edit', $other))
+            ->assertInertia(fn (Assert $page) => $page->where('coachLocked', false));
     }
 
     #[Test]

@@ -23,6 +23,8 @@ const props = defineProps({
     lockedAccount: { type: Object, default: null },
     suppliers: { type: Array, default: () => [] },
     boardMeetings: { type: Array, default: () => [] },
+    // A coach payment counts through this expense: its amount and type cannot change.
+    coachLocked: { type: Boolean, default: false },
 });
 
 const isEdit = !!props.transaction;
@@ -116,7 +118,7 @@ function submit() {
             <div class="grid gap-4 sm:grid-cols-2">
                 <div data-help="txf-type">
                     <InputLabel :value="t('type')" />
-                    <select v-model="form.transaction_type" @change="onTypeChange" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm" required>
+                    <select v-model="form.transaction_type" @change="onTypeChange" :disabled="coachLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
                         <option value="income">{{ t('income') }}</option>
                         <option value="expense">{{ t('expense') }}</option>
                     </select>
@@ -135,8 +137,9 @@ function submit() {
             <div class="grid gap-4 sm:grid-cols-2">
                 <div data-help="txf-amount">
                     <InputLabel :value="t('amount')" />
-                    <TextInput v-model="form.amount" type="number" step="0.01" min="0" class="mt-1 w-full" required />
+                    <TextInput v-model="form.amount" type="number" step="0.01" min="0" :disabled="coachLocked" class="mt-1 w-full" required />
                     <InputError :message="form.errors.amount" class="mt-1" />
+                    <p v-if="coachLocked" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t('coach.locked_by_payment') }}</p>
                 </div>
                 <div data-help="txf-date">
                     <InputLabel :value="t('date')" />

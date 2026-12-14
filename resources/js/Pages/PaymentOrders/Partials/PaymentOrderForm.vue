@@ -98,7 +98,7 @@ function submit() {
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div class="sm:col-span-2"><InputLabel :value="t('po.subject')" /><TextInput v-model="form.subject" maxlength="150" required class="mt-1 w-full" /><InputError :message="form.errors.subject" class="mt-1" /></div>
                 <div><InputLabel :value="t('date')" /><TextInput v-model="form.order_date" type="date" required class="mt-1 w-full" /><InputError :message="form.errors.order_date" class="mt-1" /></div>
-                <div><InputLabel :value="t('amount')" /><TextInput v-model="form.amount" type="number" step="0.01" min="0.01" required class="mt-1 w-full" /><InputError :message="form.errors.amount" class="mt-1" /></div>
+                <div><InputLabel :value="t('amount')" /><TextInput v-model="form.amount" type="number" step="0.01" min="0.01" required :disabled="isCoachOrder" class="mt-1 w-full" /><InputError :message="form.errors.amount" class="mt-1" /><p v-if="isCoachOrder" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t('coach.locked_by_payment') }}</p></div>
                 <div>
                     <InputLabel :value="t('category')" />
                     <select v-model="form.finance_category_id" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm dark:border-slate-700 dark:bg-slate-900">
@@ -123,7 +123,7 @@ function submit() {
             <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ t('po.beneficiary') }}</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                    <select v-model="form.beneficiary_type" class="w-full rounded-lg border-slate-300 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    <select v-model="form.beneficiary_type" :disabled="isCoachOrder" class="w-full rounded-lg border-slate-300 shadow-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900">
                         <option value="supplier">{{ t('po.beneficiary_type.supplier') }}</option>
                         <option value="user">{{ t('po.beneficiary_type.user') }}</option>
                         <option value="board_member">{{ t('po.beneficiary_type.board_member') }}</option>
@@ -133,9 +133,10 @@ function submit() {
                     <p v-if="!isCoachOrder" class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('po.coach_hint') }}</p>
                 </div>
                 <div class="sm:col-span-2">
-                    <SearchableSelect v-model="form.beneficiary_id" :options="beneficiaryOptions" :placeholder="t('po.choose_beneficiary')" />
+                    <SearchableSelect v-model="form.beneficiary_id" :options="beneficiaryOptions" :placeholder="t('po.choose_beneficiary')" :disabled="isCoachOrder" />
                     <InputError :message="form.errors.beneficiary_id" class="mt-1" />
                 </div>
+                <p v-if="isCoachOrder" class="text-xs text-amber-700 dark:text-amber-300 sm:col-span-3">{{ t('coach.locked_by_payment') }}</p>
                 <div><InputLabel :value="t('supplier.field.bank_name')" /><TextInput v-model="form.beneficiary_bank" class="mt-1 w-full" /></div>
                 <div class="sm:col-span-2"><InputLabel :value="t('supplier.field.rib')" /><TextInput v-model="form.beneficiary_rib" dir="ltr" class="mt-1 w-full font-mono" /><InputError :message="form.errors.beneficiary_rib" class="mt-1" /></div>
                 <div v-if="purchaseOrderOptions.length || form.errors.purchase_order_id" class="sm:col-span-3">

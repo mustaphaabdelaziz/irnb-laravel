@@ -197,6 +197,7 @@
     "coach.legacy.title": "Relier les anciens noms d'entraîneurs",
     "coach.legacy_name": "Saisi avant : {name}",
     "coach.link_lost": "lien supprimé",
+    "coach.locked_by_payment": "Verrouillé : lié au compte de l'entraîneur. Pour le changer, annulez et payez à nouveau depuis la page de l'entraîneur.",
     "coach.method.expense": "Dépense directe",
     "coach.method.payment_order": "Ordre de paiement",
     "coach.money.adjustments": "Primes et retenues",

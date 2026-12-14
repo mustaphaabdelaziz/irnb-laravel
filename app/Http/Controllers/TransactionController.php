@@ -256,6 +256,8 @@ class TransactionController extends Controller
 
         return Inertia::render('Transactions/Edit', [
             'transaction' => $transaction,
+            // A coach payment counts through it: amount and type are locked (see assertCoachPaymentKept).
+            'coachLocked' => CoachPayment::locksTransaction($transaction),
             ...$this->formOptions($transaction),
         ]);
     }

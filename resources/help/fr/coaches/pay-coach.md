@@ -30,7 +30,7 @@ La fenêtre « Payer كمال بوزيد » s'ouvre. Le « Brut » est déjà re
 :::
 
 :::step Cliquez sur « Enregistrer le paiement »
-Le paiement apparaît sous « Paiements ». Pour un ordre de paiement, il reste « En attente de l'ordre de paiement » jusqu'au paiement. L'état des séances passe à « Payé » ou « Payé en partie ».
+Le paiement apparaît sous « Paiements ». Pour une « Dépense directe », l'état des séances passe tout de suite à « Payé » ou « Payé en partie », et le solde change. Pour un « Ordre de paiement », le paiement reste « En attente de l'ordre de paiement » : ni l'état ni le solde ne changent avant que l'ordre soit payé.
 :::
 
 :::step Ajoutez une prime ou une retenue

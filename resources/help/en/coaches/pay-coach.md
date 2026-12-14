@@ -30,7 +30,7 @@ The “Pay كمال بوزيد” window opens. “Gross” is already filled wi
 :::
 
 :::step Click “Record the payment”
-The payment appears under “Payments”. A payment order stays “Awaiting the payment order” until it is paid. The sessions' status becomes “Paid” or “Partly paid”.
+The payment appears under “Payments”. For a “Direct expense”, the sessions' status becomes “Paid” or “Partly paid” and the balance changes at once. For a “Payment order”, the payment stays “Awaiting the payment order”: neither the status nor the balance changes until the order is paid.
 :::
 
 :::step Add a bonus or a deduction

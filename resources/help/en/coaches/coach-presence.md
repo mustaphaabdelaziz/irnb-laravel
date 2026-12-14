@@ -18,7 +18,8 @@ On the “Attendance” page, click the button with three lines, each with a sma
 :::
 
 :::step Add the coach to the weekly slot
-In the “Weekly schedule” card, in the “Coaches” area, pick the coach with “Add a coach”. Change the role between “Head coach” and “Assistant”. Then click “Add” for a new slot. New sessions copy the slot's coaches.
+In the “Weekly schedule” card, in the “Coaches” area, pick the coach with “Add a coach”. Change the role between “Head coach” and “Assistant”. New sessions copy the slot's coaches.
+New slot? Once its fields are filled, click “Add” under the fields. Existing slot? Click the pencil button on its row, then save.
 :::
 
 :::step Set a price for this slot if needed
@@ -34,7 +35,7 @@ Click “Present” or “Absent” next to the name. “Not saved” stays on s
 :::
 
 :::step Replace the absent coach
-After “Absent”, click “Replaced by” and pick the replacement coach. The replacement is added as present, with “Replaces كمال بوزيد” under the name. The replacement earns their own price, and zero for a volunteer. Only an absent coach can be replaced.
+Click “Replaced by” next to the absent coach and pick the replacement coach. The replacement is added as present, with “Replaces كمال بوزيد” under the name. The replacement earns their own price, and zero for a volunteer. Only an absent coach can be replaced.
 :::
 
 :::step Click “Save”

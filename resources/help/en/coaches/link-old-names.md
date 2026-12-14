@@ -29,7 +29,7 @@ For a paid coach, if you have the finance right, the “Price per session (blank
 :::
 
 :::step Click “Link”
-The coach is added as “Present” on the held sessions with this name. The row becomes “Linked to كمال بوزيد”, with the number of sessions.
+The coach is added as “Present” only on the held sessions with this name that have no coach line yet. A session that already has a coach does not change. The row becomes “Linked to كمال بوزيد”, with the number of sessions.
 :::
 
 :::step Or click “Skip”

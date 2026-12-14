@@ -29,7 +29,7 @@ Pour un entraîneur rémunéré, si vous avez le droit sur la finance, le champ 
 :::
 
 :::step Cliquez sur « Relier »
-L'entraîneur est ajouté « Présent » aux séances tenues qui portent ce nom. La ligne devient « Relié à كمال بوزيد », avec le nombre de séances.
+L'entraîneur est ajouté « Présent » aux séances tenues qui portent ce nom et n'ont pas encore de ligne d'entraîneur. Une séance qui a déjà un entraîneur ne change pas. La ligne devient « Relié à كمال بوزيد », avec le nombre de séances.
 :::
 
 :::step Ou cliquez sur « Ignorer »

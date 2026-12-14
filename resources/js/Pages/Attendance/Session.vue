@@ -87,7 +87,19 @@ function addPlayer(p) {
 const removeRow = (row) => (rows.value = rows.value.filter((r) => r !== row));
 
 const saving = ref(false);
-function save() {
+const coachesBlock = ref(null);
+// One click saves both: coach answers not yet saved go first (a successful marks save remounts
+// the page and would drop them); if they fail, nothing else is sent and everything stays on screen.
+async function save() {
+    if (coachesBlock.value?.unsaved) {
+        saving.value = true;
+        try {
+            await coachesBlock.value.save();
+        } catch {
+            saving.value = false;
+            return;
+        }
+    }
     router.put(route('attendance.sessions.marks', props.session.id), {
         ...log,
         marks: rows.value.map(({ name, picture, category, ...mark }) => mark),
@@ -267,7 +279,7 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
             </section>
 
             <section class="h-fit space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-                <SessionCoaches :session-id="session.id" :lines="coachLines" :coach-options="coachOptions" :legacy-coach="legacyCoach" :editable="editable" :future="future" :can-see-money="canSeeMoney" :can-edit-money="canEditMoney" />
+                <SessionCoaches ref="coachesBlock" :session-id="session.id" :lines="coachLines" :coach-options="coachOptions" :legacy-coach="legacyCoach" :editable="editable" :future="future" :can-see-money="canSeeMoney" :can-edit-money="canEditMoney" />
                 <hr class="border-slate-200 dark:border-slate-800" />
                 <label class="block text-sm">{{ t('att.title_goal') }}<input v-model="log.title" type="text" maxlength="150" :placeholder="t('att.title_placeholder')" :disabled="!editable" :class="[input, 'mt-1 block w-full']" /></label>
                 <label class="block text-sm">{{ t('att.notes') }}<textarea v-model="log.notes" rows="4" maxlength="2000" :disabled="!editable" :class="[input, 'mt-1 block w-full']"></textarea></label>

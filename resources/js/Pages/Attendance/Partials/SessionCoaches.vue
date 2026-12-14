@@ -24,9 +24,12 @@ const input = 'rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg
 
 const clone = (list) => list.map((l) => ({ ...l, rate: l.rate ?? '' }));
 const rows = ref(clone(props.lines));
-watch(() => props.lines, (list) => (rows.value = clone(list)));
 const key = (list) => JSON.stringify(list.map((l) => [l.coach_id, l.role, l.presence ?? null, l.replaces_coach_id ?? null, l.rate === '' || l.rate == null ? null : Number(l.rate)]));
-const unsaved = computed(() => key(rows.value) !== key(clone(props.lines)));
+const serverKey = computed(() => key(clone(props.lines)));
+// Only a real change of the saved lines resets the rows: a reload that brings the same
+// lines (a marks validation error, the Edit dialog) keeps the coach answers not yet saved.
+watch(serverKey, () => (rows.value = clone(props.lines)));
+const unsaved = computed(() => key(rows.value) !== serverKey.value);
 
 const option = (id) => props.coachOptions.find((o) => o.value === id);
 const nameOf = (id) => rows.value.find((r) => r.coach_id === id)?.name ?? '';
@@ -67,14 +70,30 @@ function replace(id) {
 }
 
 const saving = ref(false);
+// Resolves once saved; rejects on a validation error (shown in this block) or any other failure.
 function save() {
-    router.put(route('attendance.sessions.coaches', props.sessionId), {
-        lines: rows.value.map((r) => ({
-            coach_id: r.coach_id, role: r.role, presence: r.presence, replaces_coach_id: r.replaces_coach_id,
-            ...(props.canEditMoney && r.rate !== '' ? { rate: r.rate } : {}),
-        })),
-    }, { preserveScroll: true, onStart: () => (saving.value = true), onFinish: () => (saving.value = false) });
+    return new Promise((resolve, reject) => {
+        let saved = false;
+        router.put(route('attendance.sessions.coaches', props.sessionId), {
+            lines: rows.value.map((r) => ({
+                coach_id: r.coach_id, role: r.role, presence: r.presence, replaces_coach_id: r.replaces_coach_id,
+                ...(props.canEditMoney && r.rate !== '' ? { rate: r.rate } : {}),
+            })),
+        }, {
+            preserveScroll: true,
+            onStart: () => (saving.value = true),
+            onSuccess: () => (saved = true),
+            onFinish: () => {
+                saving.value = false;
+                if (saved) resolve();
+                else reject(new Error('coaches not saved'));
+            },
+        });
+    });
 }
+const saveBlock = () => save().catch(() => {});
+// The page's main Save saves unsaved coach answers first.
+defineExpose({ unsaved, save });
 
 const chip = (on, tone) => (on
     ? (tone === 'present' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white')
@@ -112,6 +131,6 @@ const chip = (on, tone) => (on
         </ul>
         <SearchableSelect v-if="editable" v-model="addPick" :options="free" :placeholder="t('att.add_coach')" @update:model-value="add" />
         <InputError :message="tr(error)" />
-        <button v-if="editable" type="button" :disabled="saving || !unsaved" class="w-full rounded-lg px-4 py-2 text-sm font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 disabled:opacity-50 dark:text-primary-300 dark:ring-primary-500/30 dark:hover:bg-slate-800" @click="save">{{ t('coach.save_presence') }}</button>
+        <button v-if="editable" type="button" :disabled="saving || !unsaved" class="w-full rounded-lg px-4 py-2 text-sm font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 disabled:opacity-50 dark:text-primary-300 dark:ring-primary-500/30 dark:hover:bg-slate-800" @click="saveBlock">{{ t('coach.save_presence') }}</button>
     </div>
 </template>

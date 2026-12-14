@@ -30,8 +30,8 @@ class PermissionMapTest extends TestCase
     #[Test]
     public function overrides_win_and_unguarded_returns_null(): void
     {
-        $this->assertSame(['players', 'add'], PermissionMap::resolve('players.transactions.store'));
-        $this->assertSame(['reports', 'view'], PermissionMap::resolve('reports.financial'));
+        $this->assertSame(['transactions', 'add'], PermissionMap::resolve('players.transactions.store'));
+        $this->assertSame(['finance', 'view'], PermissionMap::resolve('reports.financial'));
         $this->assertNull(PermissionMap::resolve('dashboard'));
         $this->assertNull(PermissionMap::resolve('profile.edit'));
         $this->assertNull(PermissionMap::resolve(null));

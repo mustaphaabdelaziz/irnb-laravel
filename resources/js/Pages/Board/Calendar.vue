@@ -11,6 +11,8 @@ import { localDateKey, localToday } from '@/lib/localDate';
 const props = defineProps({
     month: { type: String, required: true }, // YYYY-MM
     events: { type: Array, default: () => [] },
+    // Unpaid subscription due dates are money: sent (and in the legend) only with Finance → view.
+    showSubscriptions: { type: Boolean, default: false },
 });
 const { t, locale } = useI18n();
 const { can } = useCan();
@@ -107,7 +109,7 @@ function submit() {
                 <div class="flex items-center gap-3 text-xs text-slate-400">
                     <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-primary-500"></span>{{ t('meetings') }}</span>
                     <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-500"></span>{{ t('tasks') }}</span>
-                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>{{ t('subscriptions') }}</span>
+                    <span v-if="showSubscriptions" class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>{{ t('subscriptions') }}</span>
                 </div>
             </div>
 

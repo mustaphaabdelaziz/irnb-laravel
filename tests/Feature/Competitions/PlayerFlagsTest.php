@@ -51,7 +51,7 @@ class PlayerFlagsTest extends TestCase
     }
 
     #[Test]
-    public function the_debt_amount_is_hidden_without_finance_view_and_the_call_up_carries_flags(): void
+    public function unpaid_and_the_debt_are_dropped_without_finance_view_and_the_call_up_carries_flags(): void
     {
         $team = $this->team();
         $p = $this->player($this->categoryOf($team));
@@ -60,11 +60,15 @@ class PlayerFlagsTest extends TestCase
         $game = $this->game($team);
         $viewer = User::factory()->create(['role_id' => Role::factory()->create(['permissions' => ['games' => ['view']]])->id]);
 
-        $this->assertNull(app(PlayerFlags::class)->for([$p->id], $viewer)[$p->id]['debt']);
+        // Money gate (D3): neither the amount nor the "unpaid" status without Finance → view.
+        $flags = app(PlayerFlags::class)->for([$p->id], $viewer)[$p->id];
+        $this->assertArrayNotHasKey('unpaid', $flags);
+        $this->assertArrayNotHasKey('debt', $flags);
 
         $this->actingAs($viewer)->get(route('games.show', $game))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('candidates.0.flags.unpaid', true)
-                ->where('candidates.0.flags.debt', null));
+                ->has('candidates.0.flags.injured')
+                ->missing('candidates.0.flags.unpaid')
+                ->missing('candidates.0.flags.debt'));
     }
 }

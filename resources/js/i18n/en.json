@@ -637,6 +637,7 @@
     "att.error.coach_future": "Coach presence is recorded on the session day or after.",
     "att.error.coach_inactive": "This coach is inactive.",
     "att.error.coach_paid_confirm": "This coach has already been paid for this session. Changing it changes the coach's balance.",
+    "att.error.coach_lines_finance_only": "Only a Finance user can make this change to the session's coaches.",
     "att.error.coach_replacement": "A replacement needs an absent coach of this session.",
     "att.error.code_format": "1 to 3 letters, no digits or spaces.",
     "att.error.code_hidden": "This code is hidden: it only stays on a mark that already has it.",

@@ -1,7 +1,7 @@
 ---
 title: كيف أصحح دفعة أو أمنح تخفيضاً
 summary: صحّح مبلغ دفعة سُجّلت خطأ، أو أنقص من اشتراك لاعب نسبة أو مبلغًا.
-module: players
+module: transactions
 pages: [players.show]
 keywords: [تصحيح دفعة, تعديل دفعة, خطأ في المبلغ, تخفيض, خصم, نسبة, الصافي المستحق, إلغاء دفعة]
 related: [subscriptions/take-payment, subscriptions/previous-debt, subscriptions/receipts]

@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Player;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +30,16 @@ final class ActivityReport
         ActivityAction::TRANSFER_RECORDED,
     ];
 
+    /**
+     * Property keys that are money or a money status, at any depth (a coach
+     * presence save nests rate_from / rate_to in `changes`). Without Finance →
+     * view they never leave the server (money gate).
+     */
+    public const MONEY_KEYS = [
+        'amount', 'gross', 'net', 'withheld', 'withholding', 'rate', 'rate_from', 'rate_to',
+        'price', 'unit_price', 'purchase_price', 'cost', 'discount', 'balance', 'total', 'paid_changed',
+    ];
+
     /** Which subject model a quality kind is read from: its `archived` flag. */
     private const QUALITY_SUBJECTS = [
         'cancelled' => Transaction::class,
@@ -38,11 +49,11 @@ final class ActivityReport
     /**
      * One row per user with at least one event in the period, plus every
      * active user with none (all zeros), ranked by payments, then total
-     * events, then name.
+     * events, then name. The payments' amount only with $money (Finance → view).
      *
-     * @return list<array{user: array{id: int, name: string}, areas: array<string, int>, payments: array{count: int, amount: float}, total: int}>
+     * @return list<array{user: array{id: int, name: string}, areas: array<string, int>, payments: array{count: int, amount?: float}, total: int}>
      */
-    public static function comparison(ActivityPeriod $period): array
+    public static function comparison(ActivityPeriod $period, bool $money = true): array
     {
         $counts = self::inPeriod($period)
             ->whereNotNull('user_id')
@@ -52,7 +63,7 @@ final class ActivityReport
             ->get();
 
         $amounts = [];
-        foreach (self::inPeriod($period)
+        foreach (! $money ? [] : self::inPeriod($period)
             ->whereNotNull('user_id')
             ->where('action', ActivityAction::PAYMENT_RECORDED)
             ->get(['user_id', 'properties']) as $row) {
@@ -84,13 +95,13 @@ final class ActivityReport
                     ->where('approved', true)))
             ->get(['id', 'name']);
 
-        $rows = $users->map(function (User $user) use ($stats, $amounts, $blank) {
+        $rows = $users->map(function (User $user) use ($stats, $amounts, $blank, $money) {
             $stat = $stats[$user->id] ?? ['areas' => $blank, 'payments' => 0, 'total' => 0];
 
             return [
                 'user' => ['id' => (int) $user->id, 'name' => (string) $user->name],
                 'areas' => $stat['areas'],
-                'payments' => ['count' => $stat['payments'], 'amount' => round($amounts[$user->id] ?? 0.0, 2)],
+                'payments' => ['count' => $stat['payments']] + ($money ? ['amount' => round($amounts[$user->id] ?? 0.0, 2)] : []),
                 'total' => $stat['total'],
             ];
         })->all();
@@ -104,11 +115,12 @@ final class ActivityReport
 
     /**
      * Every action the user performed in the period (count > 0), in the
-     * action-code order, with summed amounts and "later cancelled/archived".
+     * action-code order, with summed amounts (only with $money: Finance → view)
+     * and "later cancelled/archived".
      *
-     * @return list<array{action: string, area: string, count: int, amount: ?float, quality: ?array{kind: string, count: int}}>
+     * @return list<array{action: string, area: string, count: int, amount?: ?float, quality: ?array{kind: string, count: int}}>
      */
-    public static function summary(int $userId, ActivityPeriod $period): array
+    public static function summary(int $userId, ActivityPeriod $period, bool $money = true): array
     {
         $counts = self::inPeriod($period)
             ->where('user_id', $userId)
@@ -118,7 +130,7 @@ final class ActivityReport
             ->pluck('aggregate', 'action');
 
         $amounts = [];
-        foreach (self::inPeriod($period)
+        foreach (! $money ? [] : self::inPeriod($period)
             ->where('user_id', $userId)
             ->whereIn('action', self::AMOUNT_ACTIONS)
             ->get(['action', 'properties']) as $row) {
@@ -141,7 +153,7 @@ final class ActivityReport
                 'action' => $action,
                 'area' => $areaOf[$action],
                 'count' => $count,
-                'amount' => in_array($action, self::AMOUNT_ACTIONS, true) ? round($amounts[$action] ?? 0.0, 2) : null,
+                ...($money ? ['amount' => in_array($action, self::AMOUNT_ACTIONS, true) ? round($amounts[$action] ?? 0.0, 2) : null] : []),
                 'quality' => $kind === null ? null : ['kind' => $kind, 'count' => $quality[$action] ?? 0],
             ];
         }
@@ -154,7 +166,8 @@ final class ActivityReport
      * its subject resolved (one query per subject type on the page).
      *
      * With a $viewer, subjects from modules they cannot view are neutral
-     * (see ActivitySubjectLink::for()).
+     * (see ActivitySubjectLink::for()), and a viewer without Finance → view
+     * gets the properties without their money keys (MONEY_KEYS).
      *
      * @return LengthAwarePaginator<int, array{id: int, occurred_at: string, properties: array, subject: array{label: string, url: ?string, deleted: bool, neutral?: true}}>
      */
@@ -170,11 +183,12 @@ final class ActivityReport
             ->paginate($perPage, ['*'], 'page', $page);
 
         ActivitySubjectLink::preload($paginator->getCollection());
+        $money = $viewer === null || Money::canSee($viewer);
 
         return $paginator->through(fn (ActivityLog $log) => [
             'id' => $log->id,
             'occurred_at' => $log->occurred_at->toIso8601String(),
-            'properties' => $log->properties ?? [],
+            'properties' => $money ? ($log->properties ?? []) : self::withoutMoney($log->properties ?? []),
             'subject' => ActivitySubjectLink::for($log, $viewer),
             // Done by an admin while logged in as this user.
             'impersonator' => $log->impersonator?->name,
@@ -297,6 +311,25 @@ final class ActivityReport
         }
 
         return $index;
+    }
+
+    /**
+     * The properties without any money key, at any depth.
+     *
+     * @param  array<mixed>  $properties
+     * @return array<mixed>
+     */
+    public static function withoutMoney(array $properties): array
+    {
+        $clean = [];
+        foreach ($properties as $key => $value) {
+            if (is_string($key) && in_array($key, self::MONEY_KEYS, true)) {
+                continue;
+            }
+            $clean[$key] = is_array($value) ? self::withoutMoney($value) : $value;
+        }
+
+        return $clean;
     }
 
     /** The `amount` inside a raw JSON properties column; int or float, anything else counts 0. */

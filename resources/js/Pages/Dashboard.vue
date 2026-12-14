@@ -12,6 +12,7 @@ import OperationsTab from '@/Pages/Dashboard/Partials/OperationsTab.vue';
 import OverviewTab from '@/Pages/Dashboard/Partials/OverviewTab.vue';
 import '@/lib/registerCharts';
 import { visitOutcome } from '@/lib/visitOutcome';
+import { useCan } from '@/Composables/useCan';
 
 /**
  * The dashboard shell.
@@ -33,6 +34,8 @@ const props = defineProps({
     // Status names and colours for the attendance card; null without attendance/view.
     attendanceCodes: { type: Object, default: null },
 });
+
+const { can: canDo } = useCan();
 
 const { t, locale } = useI18n();
 
@@ -166,7 +169,7 @@ const heroTiles = computed(() => props.hero.map((tile) => ({
                         @loading="(v) => (loadingTab = v)"
                         @failed="(tab) => (tabError = tab)"
                     />
-                    <IconButton :href="route('reports.financial')" external target="_blank" rel="noopener noreferrer" icon="document" :label="t('export.format.pdf')" />
+                    <IconButton v-if="canDo('finance', 'view')" :href="route('reports.financial')" external target="_blank" rel="noopener noreferrer" icon="document" :label="t('export.format.pdf')" />
                 </div>
             </div>
         </template>

@@ -23,8 +23,13 @@ use Illuminate\Support\Facades\DB;
  */
 class ModuleStats
 {
-    /** @return list<array<string, mixed>> */
-    public function players(): array
+    /**
+     * $money = the viewer holds Finance → view (App\Support\Money). Without
+     * it the debt tiles are not even computed.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function players(bool $money = true): array
     {
         $row = DB::table('players')
             ->where('archived', false)
@@ -32,8 +37,7 @@ class ModuleStats
                 // Active = not "Left the club", like the players list default;
                 // the debt figures still count everyone who owes.
                 'COUNT(CASE WHEN status_id IS NULL OR status_id NOT IN (SELECT id FROM player_statuses WHERE code = ?) THEN 1 END) as total, '
-                .'COUNT(CASE WHEN outstanding_debt > 0 THEN 1 END) as with_debt, '
-                .'SUM(outstanding_debt) as debt_total, '
+                .($money ? 'COUNT(CASE WHEN outstanding_debt > 0 THEN 1 END) as with_debt, SUM(outstanding_debt) as debt_total, ' : '')
                 .'COUNT(CASE WHEN created_at >= ? THEN 1 END) as joined_this_month',
                 ['left', CarbonImmutable::now()->startOfMonth()->toDateTimeString()],
             )
@@ -41,8 +45,10 @@ class ModuleStats
 
         return [
             $this->tile('players_active', (int) ($row->total ?? 0)),
-            $this->tile('players_with_debt', (int) ($row->with_debt ?? 0)),
-            $this->tile('players_debt_total', round((float) ($row->debt_total ?? 0), 2), 'money'),
+            ...($money ? [
+                $this->tile('players_with_debt', (int) ($row->with_debt ?? 0)),
+                $this->tile('players_debt_total', round((float) ($row->debt_total ?? 0), 2), 'money'),
+            ] : []),
             $this->tile('players_new', (int) ($row->joined_this_month ?? 0)),
             $this->tile('players_left', $this->playersLeftThisSeason()),
         ];
@@ -89,8 +95,13 @@ class ModuleStats
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    public function equipment(): array
+    /**
+     * $money = the viewer holds Finance → view. Without it the stock value
+     * is not computed.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function equipment(bool $money = true): array
     {
         $outstanding = DB::table('equipment_rentals')
             ->whereNull('return_date')
@@ -103,7 +114,7 @@ class ModuleStats
             ->selectRaw(
                 'COUNT(DISTINCT equipment_items.catalog_id) as catalogs, '
                 .'SUM(equipment_items.quantity) as units, '
-                .'SUM(equipment_items.quantity * COALESCE(equipment_items.unit_price, 0)) as value, '
+                .($money ? 'SUM(equipment_items.quantity * COALESCE(equipment_items.unit_price, 0)) as value, ' : '')
                 .'SUM(COALESCE(r.on_loan_qty, 0)) as on_loan'
             )
             ->first();
@@ -111,7 +122,7 @@ class ModuleStats
         return [
             $this->tile('equip_catalogs', (int) ($row->catalogs ?? 0)),
             $this->tile('equip_units', (int) ($row->units ?? 0)),
-            $this->tile('equip_value', round((float) ($row->value ?? 0), 2), 'money'),
+            ...($money ? [$this->tile('equip_value', round((float) ($row->value ?? 0), 2), 'money')] : []),
             $this->tile('equip_on_loan', (int) ($row->on_loan ?? 0)),
         ];
     }

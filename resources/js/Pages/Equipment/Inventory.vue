@@ -21,6 +21,8 @@ const props = defineProps({
     conditionBreakdown: Array,
     categoryBreakdown: Array,
     overdueRentals: Array,
+    // Finance → view: the server sends no asset value without it.
+    canSeeMoney: { type: Boolean, default: false },
 });
 
 // Club-wide stock belongs to no branch, so it is shown as its own row rather
@@ -57,7 +59,7 @@ const hasBranchValues = computed(
             </div>
 
             <!-- Asset value: the roll-up the lot model and branch pivot make possible. -->
-            <div v-if="hasBranchValues || totalValue > 0" data-help="eq-inv-value" class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+            <div v-if="canSeeMoney && (hasBranchValues || totalValue > 0)" data-help="eq-inv-value" class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('equipment.asset_value') }}</h3>
                     <p class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ formatMoney(totalValue) }}</p>

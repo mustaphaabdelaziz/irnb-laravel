@@ -60,7 +60,17 @@ return [
         // "stats" is not a view verb: reading the club statistics needs games/view only.
         'games.stats' => ['games', 'view'],
 
-        'players.transactions.store' => ['players', 'add'],
+        // Money on the player page follows the money modules (owner decision D2,
+        // docs/superpowers/specs/2026-12-14-money-gate-design.md): payments
+        // (subscription, donation, «دفع دين») need Transactions; assigning,
+        // editing (discount, owed amount) or removing an obligation, and
+        // previous debts, need Subscriptions → edit.
+        'players.transactions.store' => ['transactions', 'add'],
+        'players.transactions.update' => ['transactions', 'edit'],
+        'players.transactions.destroy' => ['transactions', 'delete'],
+        'players.subscriptions.store' => ['subscriptions', 'edit'],
+        'players.subscriptions.update' => ['subscriptions', 'edit'],
+        'players.subscriptions.destroy' => ['subscriptions', 'edit'],
 
         // Permanent deletion. Without these the action name falls through
         // deriveAction()'s default and is gated as 'edit', so a user with only
@@ -73,11 +83,9 @@ return [
         // jobs.destroy needs — without this override, "merge" falls through
         // deriveAction()'s default and is only gated as 'edit'.
         'jobs.merge' => ['jobs', 'delete'],
-        'players.transactions.update' => ['players', 'edit'],
         // Status history lines are part of editing a player, whatever the verb.
         'players.status-changes.store' => ['players', 'edit'],
         'players.status-changes.destroy' => ['players', 'edit'],
-        'players.transactions.destroy' => ['players', 'delete'],
         'players.card' => ['players', 'view'],
         // "academic-report" is not a view verb, so without this printing would need edit rights.
         'players.academic-report' => ['players', 'view'],
@@ -153,7 +161,7 @@ return [
         'purchase-orders.cancel' => ['purchase_orders', 'edit'],
         'purchase-orders.payment-order.store' => ['purchase_orders', 'edit'],
         'purchase-orders.print' => ['purchase_orders', 'view'],
-        'reports.financial' => ['reports', 'view'],
+        'reports.financial' => ['finance', 'view'],
         'finance.index' => ['finance', 'view'],
         'finance.settings' => ['finance', 'edit'],
         'inventory.report' => ['inventory', 'view'],

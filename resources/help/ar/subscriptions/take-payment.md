@@ -1,7 +1,7 @@
 ---
 title: كيف أسجّل دفعة
 summary: سجّل ما دفعه اللاعب، لاشتراك واحد أو لعدة اشتراكات معًا في وصل واحد.
-module: players
+module: transactions
 pages: [players.show]
 keywords: [دفعة, دفع, إضافة دفعة, تسديد, استلام المال, وصل, صندوق, اشتراك, دين]
 related: [players/find-player, subscriptions/fix-payment, subscriptions/previous-debt, subscriptions/receipts]

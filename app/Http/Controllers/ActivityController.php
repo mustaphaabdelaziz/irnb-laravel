@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Player;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +61,8 @@ class ActivityController extends Controller
                 + DB::table('activity_board_member')->whereIn('activity_id', $filteredIds())->count(),
         ];
 
+        // The cost is money: sent only with Finance → view.
+        $money = Money::canSee($request->user());
         $activities = $query
             ->with([
                 'type:id,name',
@@ -69,7 +72,10 @@ class ActivityController extends Controller
             ->withCount(['players', 'boardMembers'])
             ->orderByDesc('starts_on')->orderByDesc('id')
             ->paginate(20)->withQueryString()
-            ->through(function (Activity $activity) {
+            ->through(function (Activity $activity) use ($money) {
+                if (! $money) {
+                    $activity->makeHidden('cost');
+                }
                 $cover = $activity->cover;
                 $activity->unsetRelation('cover');
                 $activity->setAttribute('cover', $cover ? ['thumb_url' => $cover->thumb_url] : null);
@@ -86,9 +92,9 @@ class ActivityController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Activities/Form', ['activity' => null] + $this->formOptions());
+        return Inertia::render('Activities/Form', ['activity' => null] + $this->formOptions($request));
     }
 
     public function store(ActivityRequest $request): RedirectResponse
@@ -105,7 +111,7 @@ class ActivityController extends Controller
         return redirect()->route('activities.show', $activity)->with('success', 'flash.activity_created');
     }
 
-    public function show(Activity $activity): Response
+    public function show(Request $request, Activity $activity): Response
     {
         $activity->load([
             'type:id,name',
@@ -118,7 +124,7 @@ class ActivityController extends Controller
             'files',
         ]);
 
-        $data = $activity->toArray();
+        $data = $this->visible($request, $activity);
         $data['responsible'] = $activity->responsible ? ['id' => $activity->responsible->id, 'name' => $activity->responsible->name] : null;
         $data['players'] = $activity->players->map(fn (Player $p) => ['id' => $p->id, 'name' => $p->fullname, 'membership_id' => $p->membership_id])->values();
         $data['board_members'] = $activity->boardMembers->map(fn (BoardMember $m) => ['id' => $m->id, 'name' => $m->name])->values();
@@ -128,14 +134,14 @@ class ActivityController extends Controller
         ]);
     }
 
-    public function edit(Activity $activity): Response
+    public function edit(Request $request, Activity $activity): Response
     {
-        $data = $activity->toArray();
+        $data = $this->visible($request, $activity);
         $data['category_ids'] = $activity->categories()->pluck('categories.id')->all();
         $data['player_ids'] = $activity->players()->pluck('players.id')->all();
         $data['board_member_ids'] = $activity->boardMembers()->pluck('board_members.id')->all();
 
-        return Inertia::render('Activities/Form', ['activity' => $data] + $this->formOptions($activity));
+        return Inertia::render('Activities/Form', ['activity' => $data] + $this->formOptions($request, $activity));
     }
 
     public function update(ActivityRequest $request, Activity $activity): RedirectResponse
@@ -170,7 +176,7 @@ class ActivityController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function formOptions(?Activity $activity = null): array
+    private function formOptions(Request $request, ?Activity $activity = null): array
     {
         $linked = $activity?->players()->pluck('players.id')->all() ?? [];
         $linkedMembers = $activity
@@ -192,7 +198,20 @@ class ActivityController extends Controller
                 ->orderBy('sort_order')->get()
                 ->map(fn (BoardMember $m) => ['value' => $m->id, 'label' => $m->name])
                 ->values(),
+            // The cost field: only with Finance → view (without it the stored cost is kept).
+            'canSeeMoney' => Money::canSee($request->user()),
         ];
+    }
+
+    /** The activity's columns; the cost only with Finance → view. @return array<string, mixed> */
+    private function visible(Request $request, Activity $activity): array
+    {
+        $data = $activity->toArray();
+        if (! Money::canSee($request->user())) {
+            unset($data['cost']);
+        }
+
+        return $data;
     }
 
     private function date(mixed $value): ?string

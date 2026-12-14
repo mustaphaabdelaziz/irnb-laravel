@@ -57,14 +57,15 @@ class CoachController extends Controller
                 'player_id' => $coach->player_id,
                 'board_member_id' => $coach->board_member_id,
                 'user_id' => $coach->user_id,
-                'is_paid' => $coach->is_paid,
                 'is_active' => $coach->is_active,
                 'notes' => $coach->notes,
                 'link_lost' => $coach->hasLostLink(),
                 'in_use' => isset($inUse[$coach->id]),
                 'teams' => ($teams[$coach->id] ?? collect())->pluck('name')->values()->all(),
                 ...self::branchProps($coach),
+                // Paid / volunteer is a money status too (D3): no tag, no filter without Finance → view.
                 ...($money ? [
+                    'is_paid' => $coach->is_paid,
                     'default_rate' => $coach->default_rate,
                     'withholding_rate' => $coach->withholding_rate,
                     'bank_name' => $coach->bank_name,
@@ -123,9 +124,9 @@ class CoachController extends Controller
         return Inertia::render('Coaches/Show', [
             'coach' => [
                 'id' => $coach->id, 'name' => $coach->name, 'kind' => $coach->kind->value, 'phone' => $coach->phone,
-                'is_paid' => $coach->is_paid, 'is_active' => $coach->is_active, 'notes' => $coach->notes, 'link_lost' => $coach->hasLostLink(),
+                'is_active' => $coach->is_active, 'notes' => $coach->notes, 'link_lost' => $coach->hasLostLink(),
                 ...self::branchProps($coach->loadMissing('branches:id,name,name_ar,name_fr,name_en')),
-                ...($money ? ['default_rate' => $coach->default_rate, 'withholding_rate' => $coach->withholding_rate] : []),
+                ...($money ? ['is_paid' => $coach->is_paid, 'default_rate' => $coach->default_rate, 'withholding_rate' => $coach->withholding_rate] : []),
             ],
             'slots' => $sessions->slots($coach, $money),
             'teams' => $coach->teams()->wherePivot('season_start_year', $season->startYear)->orderBy('teams.name')->get()

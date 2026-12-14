@@ -22,6 +22,7 @@ use App\Services\Equipment\SerialNumberService;
 use App\Support\Export;
 use App\Support\Import\ImportColumns;
 use App\Support\Import\ImportRowError;
+use App\Support\Money;
 use App\Support\NameNormalizer;
 use App\Support\Spreadsheet;
 use App\Support\UiLang;
@@ -93,7 +94,8 @@ class EquipmentItemController extends Controller
                 // The price records what the unit is worth. It no longer
                 // spends money: purchases go through receive-stock, where
                 // recording the expense is an explicit choice.
-                'unit_price' => $validated['purchase_price'] ?? null,
+                // Without Finance → view the price is ignored (D4).
+                'unit_price' => Money::canSee($request->user()) ? ($validated['purchase_price'] ?? null) : null,
             ]);
 
             // Assigns unique_identifier and saves (with collision retry).
@@ -283,8 +285,11 @@ class EquipmentItemController extends Controller
         return back()->with('success', 'flash.equipment_found');
     }
 
-    public function inventory(): Response
+    public function inventory(Request $request): Response
     {
+        // Asset value is money: computed and sent only with Finance → view.
+        $money = Money::canSee($request->user());
+
         // Units, not rows: one lot row can hold 100 dossards.
         $statusQuantities = EquipmentItem::query()
             ->selectRaw('status, SUM(quantity) as c')
@@ -355,7 +360,7 @@ class EquipmentItemController extends Controller
 
         // Asset value: quantity x what a unit cost, falling back to the
         // catalog's reference value when a lot has no price of its own.
-        $totalValue = (float) DB::table('equipment_items')
+        $totalValue = ! $money ? null : (float) DB::table('equipment_items')
             ->join('equipment_catalogs', 'equipment_catalogs.id', '=', 'equipment_items.catalog_id')
             ->whereNotIn('equipment_items.status', ['Lost', 'Retired'])
             ->selectRaw('COALESCE(SUM(equipment_items.quantity *
@@ -364,7 +369,7 @@ class EquipmentItemController extends Controller
 
         // Value per branch. Club-wide lots have no branch row, so they are
         // reported separately rather than silently dropped by the join.
-        $valueByBranch = DB::table('branch_equipment_item')
+        $valueByBranch = ! $money ? collect() : DB::table('branch_equipment_item')
             ->join('branches', 'branches.id', '=', 'branch_equipment_item.branch_id')
             ->join('equipment_items', 'equipment_items.id', '=', 'branch_equipment_item.equipment_item_id')
             ->join('equipment_catalogs', 'equipment_catalogs.id', '=', 'equipment_items.catalog_id')
@@ -387,7 +392,7 @@ class EquipmentItemController extends Controller
             ->sortBy('branch', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
 
-        $clubWide = DB::table('equipment_items')
+        $clubWide = ! $money ? null : DB::table('equipment_items')
             ->join('equipment_catalogs', 'equipment_catalogs.id', '=', 'equipment_items.catalog_id')
             ->whereNotIn('equipment_items.status', ['Lost', 'Retired'])
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('branch_equipment_item')
@@ -420,17 +425,24 @@ class EquipmentItemController extends Controller
 
         return Inertia::render('Equipment/Inventory', [
             'summary' => $summary,
-            'totalValue' => $totalValue,
-            'valueByBranch' => $valueByBranch,
-            'clubWideValue' => ['units' => (int) $clubWide->units, 'value' => (float) $clubWide->value],
+            ...($money ? [
+                'totalValue' => $totalValue,
+                'valueByBranch' => $valueByBranch,
+                'clubWideValue' => ['units' => (int) $clubWide->units, 'value' => (float) $clubWide->value],
+            ] : []),
+            'canSeeMoney' => $money,
             'conditionBreakdown' => $conditionBreakdown,
             'categoryBreakdown' => $categoryBreakdown,
             'overdueRentals' => $overdueRentals,
         ]);
     }
 
-    public function history(EquipmentItem $item): Response
+    /** Detail keys about money (the price paid, the expense): Finance → view only. */
+    private const MONEY_DETAILS = ['unit_price', 'transaction_id'];
+
+    public function history(Request $request, EquipmentItem $item): Response
     {
+        $money = Money::canSee($request->user());
         $item->load(['catalog', 'activeRental.rentable']);
         $active = $item->activeRental;
         $rentable = $active?->rentable;
@@ -462,7 +474,9 @@ class EquipmentItemController extends Controller
                 ->map(fn (EquipmentHistory $event) => [
                     'id' => $event->id,
                     'event_type' => str_replace(' ', '_', strtolower((string) $event->event_type)),
-                    'details' => $event->details,
+                    'details' => $money || ! is_array($event->details)
+                        ? $event->details
+                        : array_diff_key($event->details, array_flip(self::MONEY_DETAILS)),
                     'created_at' => $event->event_timestamp?->toDateTimeString(),
                     'user' => $event->user?->name,
                 ]),
@@ -539,13 +553,15 @@ class EquipmentItemController extends Controller
 
     public function import(Request $request, EquipmentCatalog $catalog): RedirectResponse
     {
+        $money = Money::canSee($request->user());
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:10240'],
-            'record_expense' => ['boolean'],
+            // D4: without Finance → view the expense is refused and the price column ignored.
+            'record_expense' => ['boolean', Rule::prohibitedIf(fn () => $request->boolean('record_expense') && ! $money)],
             'finance_account_id' => ['nullable', 'integer', Rule::exists('finance_accounts', 'id')->where('is_active', true)],
         ]);
-        $recordExpense = $request->boolean('record_expense');
-        $accountId = $request->integer('finance_account_id') ?: null;
+        $recordExpense = $money && $request->boolean('record_expense');
+        $accountId = $money ? ($request->integer('finance_account_id') ?: null) : null;
 
         try {
             $rows = Spreadsheet::readRows($request->file('file')->getRealPath());
@@ -587,6 +603,10 @@ class EquipmentItemController extends Controller
             }
 
             try {
+                if (! $money) {
+                    $data['purchase_price'] = null;
+                }
+
                 DB::transaction(function () use ($data, $catalog, $request, $recordExpense, $accountId) {
                     $item = new EquipmentItem([
                         'catalog_id' => $catalog->id,

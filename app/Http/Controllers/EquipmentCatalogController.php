@@ -17,6 +17,7 @@ use App\Services\Storage\FileStorageService;
 use App\Support\Export;
 use App\Support\Import\ImportColumns;
 use App\Support\ListFilter;
+use App\Support\Money;
 use App\Support\NameNormalizer;
 use App\Support\Spreadsheet;
 use App\Support\UiLang;
@@ -32,6 +33,8 @@ class EquipmentCatalogController extends Controller
 {
     public function index(Request $request): Response
     {
+        $money = Money::canSee($request->user());
+
         // items_count is the number of lots; units_total is the number of
         // physical units, which is the figure that means something to a user.
         $query = EquipmentCatalog::query()
@@ -55,17 +58,25 @@ class EquipmentCatalogController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        // The reference price is money: Finance → view only.
+        if (! $money) {
+            $catalogs->getCollection()->each->makeHidden('purchase_price');
+        }
+
         return Inertia::render('Equipment/Catalog/Index', [
             'catalogs' => $catalogs,
-            'strip' => fn (): array => app(ModuleStats::class)->equipment(),
+            'strip' => fn (): array => app(ModuleStats::class)->equipment(Money::canSee($request->user())),
             'filters' => ListFilter::echo($request, ['category' => ListFilter::TEXT], ['search']),
             // Closure so filter reloads (partial) skip the lookup query.
             'equipmentCategories' => fn () => EquipmentCategory::orderBy('name')->pluck('name'),
+            'canSeeMoney' => $money,
         ]);
     }
 
-    public function show(EquipmentCatalog $catalog): Response
+    public function show(Request $request, EquipmentCatalog $catalog): Response
     {
+        $money = Money::canSee($request->user());
+
         // The page links to the per-item history endpoint rather than rendering
         // histories inline, so don't over-fetch items.histories here.
         // Rentals are loaded because availability derives from them; branches
@@ -74,6 +85,14 @@ class EquipmentCatalogController extends Controller
         // not just the latest one.
         $catalog->load(['items.openRentals.rentable', 'items.rentals', 'items.branches']);
         $catalog->items->each->append('available_quantity');
+        // recipient_name already names each holder: the holder's full record
+        // (a player row, with its debt) never goes to the page.
+        $catalog->items->each(fn (EquipmentItem $item) => $item->openRentals->each->makeHidden('rentable'));
+        // Prices and the purchase expense are money: Finance → view only (D4).
+        if (! $money) {
+            $catalog->makeHidden('purchase_price');
+            $catalog->items->each->makeHidden(['unit_price', 'purchase_transaction_id', 'purchase_order_id']);
+        }
         $stock = app(EquipmentStockService::class);
 
         return Inertia::render('Equipment/Catalog/Show', [
@@ -90,7 +109,9 @@ class EquipmentCatalogController extends Controller
             'storageLocations' => StorageLocation::orderBy('name')->pluck('name'),
             'branches' => Branch::orderBy('name')->get()
                 ->map(fn (Branch $b) => ['id' => $b->id, 'name' => $b->localized_name]),
-            'financeAccounts' => FinanceAccount::selectable()->get(),
+            // Registers carry their balance: only for who may record the expense.
+            'financeAccounts' => $money ? FinanceAccount::selectable()->get() : [],
+            'canSeeMoney' => $money,
             // For the rent dropdown: identify players by name + membership id, not a raw id.
             // branches is eager-loaded because the cross-branch warning reads
             // branch_ids for every player — without it this maps into an N+1.
@@ -107,11 +128,12 @@ class EquipmentCatalogController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('Equipment/Catalog/Create', [
             'equipmentCategories' => EquipmentCategory::orderBy('name')->pluck('name'),
             'catalogNames' => EquipmentCatalog::orderBy('name')->pluck('name'),
+            'canSeeMoney' => Money::canSee($request->user()),
         ]);
     }
 
@@ -119,6 +141,10 @@ class EquipmentCatalogController extends Controller
     {
         $data = $request->validated();
         unset($data['picture']);
+        // The reference price is money: set only with Finance → view.
+        if (! Money::canSee($request->user())) {
+            unset($data['purchase_price']);
+        }
 
         if ($request->hasFile('picture')) {
             $stored = $files->storeImage($request->file('picture'), 'equipment', 800);
@@ -132,11 +158,18 @@ class EquipmentCatalogController extends Controller
             ->with('success', 'flash.equipment_catalog_created');
     }
 
-    public function edit(EquipmentCatalog $catalog): Response
+    public function edit(Request $request, EquipmentCatalog $catalog): Response
     {
+        $money = Money::canSee($request->user());
+        $catalog->loadCount('items');
+        if (! $money) {
+            $catalog->makeHidden('purchase_price');
+        }
+
         return Inertia::render('Equipment/Catalog/Edit', [
             // items_count drives the tracking-mode lock in the form.
-            'catalog' => $catalog->loadCount('items'),
+            'catalog' => $catalog,
+            'canSeeMoney' => $money,
             'equipmentCategories' => EquipmentCategory::orderBy('name')->pluck('name'),
             // The form only warns about a similar name (owner decision); its own name never counts.
             'catalogNames' => EquipmentCatalog::whereKeyNot($catalog->id)->orderBy('name')->pluck('name'),
@@ -147,6 +180,10 @@ class EquipmentCatalogController extends Controller
     {
         $data = $request->validated();
         unset($data['picture']);
+        // Without Finance → view the form has no price field: keep the stored one.
+        if (! Money::canSee($request->user())) {
+            unset($data['purchase_price']);
+        }
 
         // Switching tracking mode with stock on hand would strand that stock
         // in a shape the new mode cannot express, so it is locked once the
@@ -237,6 +274,9 @@ class EquipmentCatalogController extends Controller
 
     public function export(Request $request): SymfonyResponse
     {
+        // The price column is money: Finance → view only.
+        $money = Money::canSee($request->user());
+
         $rows = EquipmentCatalog::query()
             ->withSum('items as units_total', 'quantity')
             ->orderBy('name')->get()
@@ -245,14 +285,14 @@ class EquipmentCatalogController extends Controller
                 // Catalogs store the category name as free text (no localized name).
                 $c->category,
                 $c->brand,
-                $c->purchase_price !== null ? (float) $c->purchase_price : null,
+                ...($money ? [$c->purchase_price !== null ? (float) $c->purchase_price : null] : []),
                 (int) $c->units_total,
                 $c->description,
             ]);
 
         // Units, not rows: one lot row can hold 100 dossards.
         $headers = array_map(fn (string $key) => UiLang::get($key), [
-            'col.name', 'col.category', 'col.brand', 'col.purchase_price', 'col.total_units', 'col.description',
+            'col.name', 'col.category', 'col.brand', ...($money ? ['col.purchase_price'] : []), 'col.total_units', 'col.description',
         ]);
 
         return Export::download(Export::format($request), 'equipment-catalogs-'.now()->format('Y-m-d'),
@@ -283,6 +323,9 @@ class EquipmentCatalogController extends Controller
         $known = EquipmentCatalog::pluck('name')
             ->mapWithKeys(fn ($name) => [NameNormalizer::key($name) => $name])
             ->all();
+
+        // The price column is money: read only with Finance → view.
+        $money = Money::canSee($request->user());
 
         $imported = 0;
         $errors = [];
@@ -323,7 +366,7 @@ class EquipmentCatalogController extends Controller
                 'category' => $category,
                 'brand' => $data['brand'] ?: null,
                 'description' => $data['description'] ?: null,
-                'purchase_price' => is_numeric($data['purchase_price']) ? (float) $data['purchase_price'] : null,
+                'purchase_price' => $money && is_numeric($data['purchase_price']) ? (float) $data['purchase_price'] : null,
             ]);
             $imported++;
         }

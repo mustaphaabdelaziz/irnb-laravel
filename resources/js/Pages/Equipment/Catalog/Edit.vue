@@ -18,6 +18,8 @@ const props = defineProps({
     equipmentCategories: { type: Array, default: () => [] },
     // Other catalogs' names (this one's excluded server-side).
     catalogNames: { type: Array, default: () => [] },
+    // Finance → view: the price field shows (and is saved) only with it.
+    canSeeMoney: { type: Boolean, default: false },
 });
 
 const form = useForm({
@@ -79,7 +81,7 @@ function submit() {
                             <InputLabel :value="t('brand')" />
                             <TextInput v-model="form.brand" class="mt-1 w-full" />
                         </div>
-                        <div>
+                        <div v-if="canSeeMoney">
                             <InputLabel :value="t('price')" />
                             <TextInput v-model="form.purchase_price" type="number" step="0.01" min="0" class="mt-1 w-full" />
                         </div>

@@ -12,6 +12,7 @@ use App\Models\MeetingAttendance;
 use App\Models\Player;
 use App\Models\PlayerSubscription;
 use App\Support\Export;
+use App\Support\Money;
 use App\Support\UiLang;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -67,7 +68,8 @@ class BoardController extends Controller
 
     /**
      * Month calendar of board meetings (clickable + createable), plus read-only
-     * markers for board-task due dates and unpaid subscription due dates. The
+     * markers for board-task due dates and unpaid subscription due dates (money:
+     * only with Finance → view, else none are sent at all). The
      * grid shows the queried month padded by a week each side so leading/trailing
      * cells are populated; `?month=YYYY-MM` drives prev/next navigation.
      */
@@ -106,7 +108,8 @@ class BoardController extends Controller
                 'assignee' => $t->member?->name,
             ]);
 
-        $subscriptions = PlayerSubscription::whereNotNull('due_date')
+        $money = Money::canSee($request->user());
+        $subscriptions = ! $money ? collect() : PlayerSubscription::whereNotNull('due_date')
             ->whereBetween('due_date', [$from->toDateString(), $to->toDateString()])
             ->with('player:id,'.implode(',', Player::NAME_COLUMNS))
             ->get()
@@ -122,6 +125,7 @@ class BoardController extends Controller
         return Inertia::render('Board/Calendar', [
             'month' => $anchor->format('Y-m'),
             'events' => $meetings->concat($tasks)->concat($subscriptions)->values(),
+            'showSubscriptions' => $money,
         ]);
     }
 

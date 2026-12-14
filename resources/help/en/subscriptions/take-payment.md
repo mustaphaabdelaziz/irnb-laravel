@@ -1,7 +1,7 @@
 ---
 title: How do I record a payment
 summary: Record what a player paid, for one subscription or for several subscriptions together on one receipt.
-module: players
+module: transactions
 pages: [players.show]
 keywords: [payment, pay, add payment, settle, take money, receipt, cash register, subscription, debt]
 related: [players/find-player, subscriptions/fix-payment, subscriptions/previous-debt, subscriptions/receipts]

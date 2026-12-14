@@ -25,7 +25,8 @@ class SessionCoachController extends Controller
             'lines.*.rate' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'confirm_paid' => ['sometimes', 'boolean'],
         ]);
-        $recorder->save($session, $data['lines'] ?? [], $request->user(), CoachMoney::canEdit($request->user()), $request->boolean('confirm_paid'));
+        $user = $request->user();
+        $recorder->save($session, $data['lines'] ?? [], $user, CoachMoney::canEdit($user), $request->boolean('confirm_paid'), CoachMoney::canSee($user));
 
         return back()->with('success', 'flash.coach_presence_saved');
     }

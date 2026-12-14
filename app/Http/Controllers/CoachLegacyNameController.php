@@ -18,10 +18,13 @@ class CoachLegacyNameController extends Controller
 {
     public function index(Request $request, CoachNameLinker $linker): Response
     {
+        // Paid / volunteer is a money status (D3): sent only with Finance → view.
+        $money = CoachMoney::canSee($request->user());
+
         return Inertia::render('Coaches/LegacyNames', [
             'names' => $linker->names(),
             'coachOptions' => Coach::query()->orderBy('name')->withPickerBranches()->get(['id', 'name', 'kind', 'is_paid'])
-                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => $c->pickerDescription(), 'is_paid' => $c->is_paid])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => $c->pickerDescription(), ...($money ? ['is_paid' => $c->is_paid] : [])])
                 ->values(),
             'canEditMoney' => CoachMoney::canEdit($request->user()),
         ]);

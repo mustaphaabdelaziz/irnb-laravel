@@ -40,6 +40,7 @@ class AttendanceController extends Controller
             ->mapWithKeys(fn (Category $c) => [$c->id => $c->localized_name]);
         $joint = $categories->count() > 1;
         $rowCategories = $joint ? $roster->categoryIdsIn($players, $session->branch_id) : [];
+        $money = CoachMoney::canSee($request->user());
 
         return Inertia::render('Attendance/Session', [
             'session' => [
@@ -76,17 +77,17 @@ class AttendanceController extends Controller
                 ];
             })->values(),
             'candidates' => $this->candidates($session, $players),
-            // The coaches block: lines with presence; prices only with Finance → view.
-            'coachLines' => $this->coachLines($session, CoachMoney::canSee($request->user())),
+            // The coaches block: lines with presence; paid/volunteer and prices only with Finance → view.
+            'coachLines' => $this->coachLines($session, $money),
             'coachOptions' => Coach::query()->where('is_active', true)
                 ->orWhereIn('id', $session->coachLines()->select('coach_id'))
                 ->orderBy('name')->withPickerBranches()->get(['id', 'name', 'kind', 'is_paid'])
-                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => $c->pickerDescription(), 'is_paid' => $c->is_paid])
+                ->map(fn (Coach $c) => ['value' => $c->id, 'label' => $c->name, 'description' => $c->pickerDescription(), ...($money ? ['is_paid' => $c->is_paid] : [])])
                 ->values(),
             // The coach name typed before coach lines existed (read-only history).
             'legacyCoach' => $session->coach,
             'future' => $session->date > now()->toDateString(),
-            'canSeeMoney' => CoachMoney::canSee($request->user()),
+            'canSeeMoney' => $money,
             'canEditMoney' => CoachMoney::canEdit($request->user()),
             // The buttons: every active status, plus a hidden custom one still used in this session.
             'statuses' => $catalog->shown($marks->pluck('status')),
@@ -114,8 +115,7 @@ class AttendanceController extends Controller
             'role' => $l->role->value,
             'presence' => $l->presence?->value,
             'replaces_coach_id' => $l->replaces_id === null ? null : $coachOfLine->get($l->replaces_id),
-            'is_paid' => $l->coach->is_paid,
-            ...($money ? ['rate' => $l->rate] : []),
+            ...($money ? ['is_paid' => $l->coach->is_paid, 'rate' => $l->rate] : []),
         ])->values()->all();
     }
 

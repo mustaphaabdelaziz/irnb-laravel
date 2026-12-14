@@ -96,7 +96,7 @@ const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-s
                         <div v-if="a.branch"><dt class="text-slate-500 dark:text-slate-400">{{ t('activities.branch') }}</dt><dd class="font-medium">{{ a.branch.localized_name }}</dd></div>
                         <div v-if="a.categories.length"><dt class="text-slate-500 dark:text-slate-400">{{ t('activities.categories') }}</dt><dd class="font-medium">{{ a.categories.map((c) => c.localized_name).join('، ') }}</dd></div>
                         <div v-if="a.responsible"><dt class="text-slate-500 dark:text-slate-400">{{ t('activities.responsible') }}</dt><dd class="font-medium">{{ a.responsible.name }}</dd></div>
-                        <div v-if="a.cost !== null"><dt class="text-slate-500 dark:text-slate-400">{{ t('activities.cost') }}</dt><dd class="font-medium">{{ a.cost }}</dd></div>
+                        <div v-if="a.cost != null"><dt class="text-slate-500 dark:text-slate-400">{{ t('activities.cost') }}</dt><dd class="font-medium">{{ a.cost }}</dd></div>
                     </dl>
                     <p v-if="a.description" class="mt-4 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{{ a.description }}</p>
                 </section>

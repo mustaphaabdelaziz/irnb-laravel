@@ -20,6 +20,8 @@ const props = defineProps({
     categories: Array,
     players: Array,
     boardMembers: Array,
+    // The cost is money: shown and sent only with Finance → view.
+    canSeeMoney: { type: Boolean, default: false },
 });
 
 const a = props.activity ?? {};
@@ -55,7 +57,10 @@ watch(() => form.branch_id, () => {
 });
 
 function submit() {
-    const clean = (d) => ({ ...d, ends_on: d.ends_on || null, branch_id: d.branch_id || null, responsible_board_member_id: d.responsible_board_member_id || null, cost: d.cost === '' ? null : d.cost });
+    const clean = ({ cost, ...d }) => ({
+        ...d, ends_on: d.ends_on || null, branch_id: d.branch_id || null, responsible_board_member_id: d.responsible_board_member_id || null,
+        ...(props.canSeeMoney ? { cost: cost === '' ? null : cost } : {}),
+    });
     if (props.activity) form.transform(clean).put(route('activities.update', props.activity.id));
     else form.transform(clean).post(route('activities.store'));
 }
@@ -161,7 +166,7 @@ const card = 'space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200
                         <label :class="label">{{ t('activities.external_volunteers') }}</label>
                         <TextInput v-model="form.external_volunteers_count" type="number" min="0" class="mt-1 w-full" data-help="act-external" />
                     </div>
-                    <div>
+                    <div v-if="canSeeMoney">
                         <label :class="label">{{ t('activities.cost') }}</label>
                         <TextInput v-model="form.cost" type="number" min="0" step="0.01" class="mt-1 w-full" data-help="act-cost" />
                         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400" data-help="act-cost-hint">{{ t('activities.cost_hint') }}</p>

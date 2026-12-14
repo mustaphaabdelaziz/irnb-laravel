@@ -35,6 +35,8 @@ const { can } = useCan();
 
 const props = defineProps({
     strip: { type: Array, default: () => [] },
+    // Finance → view: without it the server sends no debt, and the page shows none.
+    canSeeMoney: { type: Boolean, default: false },
     players: Object,
     categories: Array,
     branches: { type: Array, default: () => [] },
@@ -508,7 +510,7 @@ function runBulk() {
                                 </span>
                             </Link>
                             <div class="flex shrink-0 flex-col items-end justify-between gap-1">
-                                <span class="text-sm font-semibold tabular-nums" :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'">{{ formatMoney(player.total_debt || 0) }}</span>
+                                <span v-if="canSeeMoney" class="text-sm font-semibold tabular-nums" :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'">{{ formatMoney(player.total_debt || 0) }}</span>
                                 <div class="flex items-center gap-1">
                                     <IconButton v-if="!player.archived" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="archiveId = player.id" />
                                     <IconButton v-if="player.archived" icon="restore" :label="t('restore')" variant="success" plain size="sm" @click="restoreId = player.id" />
@@ -549,7 +551,7 @@ function runBulk() {
                             <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
                                 <Badge v-if="player.archived" :label="t('archived')" color="slate" />
                                 <Badge v-else :label="t('active')" color="emerald" />
-                                <span class="font-semibold" :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'">{{ formatMoney(player.total_debt || 0) }}</span>
+                                <span v-if="canSeeMoney" class="font-semibold" :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'">{{ formatMoney(player.total_debt || 0) }}</span>
                             </div>
                             <div class="mt-2 flex items-center justify-end gap-1">
                                 <IconButton v-if="!player.archived" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click.prevent.stop="archiveId = player.id" />
@@ -586,7 +588,7 @@ function runBulk() {
                                     <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('position') }}</th>
                                     <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
                                     <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('documents') }}</th>
-                                    <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('debt') }}</th>
+                                    <th v-if="canSeeMoney" class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('debt') }}</th>
                                     <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
                                 </tr>
                             </thead>
@@ -623,7 +625,7 @@ function runBulk() {
                                         <Badge v-if="Number(player.missing_documents_count) > 0" :label="t('doc_missing_count', { count: Number(player.missing_documents_count) })" color="rose" />
                                         <Icon v-else name="check" class="text-emerald-500 dark:text-emerald-400" :title="t('doc_complete')" />
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-end text-sm font-semibold"
+                                    <td v-if="canSeeMoney" class="whitespace-nowrap px-4 py-3 text-end text-sm font-semibold"
                                         :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'">
                                         {{ formatMoney(player.total_debt || 0) }}
                                     </td>
@@ -638,7 +640,7 @@ function runBulk() {
                                     </td>
                                 </tr>
                                 <tr v-if="!players.data.length">
-                                    <td colspan="9" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
+                                    <td :colspan="canSeeMoney ? 9 : 8" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
                                 </tr>
                             </tbody>
                         </table>

@@ -122,8 +122,8 @@ function rowClass(field) {
                     <h2 class="mb-2 font-semibold text-slate-900 dark:text-slate-100">{{ t('dup.clashes_title') }}</h2>
                     <ul v-if="clashes.length" class="space-y-1 text-sm text-slate-700 dark:text-slate-200">
                         <li v-for="clash in clashes" :key="clash.kind + clash.keeper_row">
-                            {{ t('dup.clash.' + clash.kind, { name: clash.label }) }} —
-                            <span class="font-medium">{{ t('dup.kept_from', { name: clash.winner === 'keeper' ? keeper.name : duplicate.name }) }}</span>
+                            {{ t('dup.clash.' + clash.kind, { name: clash.label }) }}<template v-if="clash.winner"> —
+                            <span class="font-medium">{{ t('dup.kept_from', { name: clash.winner === 'keeper' ? keeper.name : duplicate.name }) }}</span></template>
                         </li>
                     </ul>
                     <p v-else class="text-sm text-slate-500 dark:text-slate-400">{{ t('dup.no_clashes') }}</p>

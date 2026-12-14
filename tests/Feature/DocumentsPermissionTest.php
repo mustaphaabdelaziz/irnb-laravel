@@ -47,7 +47,7 @@ class DocumentsPermissionTest extends TestCase
     {
         $this->assertSame(['players', 'view'], PermissionMap::resolve('players.show'));
         $this->assertSame(['players', 'view'], PermissionMap::resolve('players.index'));
-        $this->assertSame(['players', 'add'], PermissionMap::resolve('players.transactions.store'));
+        $this->assertSame(['transactions', 'add'], PermissionMap::resolve('players.transactions.store'));
     }
 
     #[Test]

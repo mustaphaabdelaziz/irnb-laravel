@@ -109,7 +109,7 @@ const cardClass = 'rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-
                         <li v-for="(item, index) in group.items" :key="item.action" class="flex items-start justify-between gap-3 py-2">
                             <div class="min-w-0">
                                 <p class="text-sm text-slate-700 dark:text-slate-200">{{ t(`activity.action.${item.action}`) }}</p>
-                                <p v-if="item.amount !== null" class="text-xs text-slate-500 dark:text-slate-400">{{ formatMoney(item.amount) }}</p>
+                                <p v-if="item.amount != null" class="text-xs text-slate-500 dark:text-slate-400">{{ formatMoney(item.amount) }}</p>
                                 <p v-if="item.quality && item.quality.count > 0" class="text-xs text-amber-700 dark:text-amber-400">
                                     {{ item.quality.count }} {{ t(item.quality.kind === 'archived' ? 'activity.later_archived' : 'activity.later_cancelled') }}
                                 </p>

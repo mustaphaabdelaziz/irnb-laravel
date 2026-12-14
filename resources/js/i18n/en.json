@@ -1180,6 +1180,7 @@
     "mis.function.player": "Player — {category}",
     "mis.function_label": "Function",
     "mis.kind.board_member": "Board member",
+    "mis.kind.coach": "Coach",
     "mis.kind.player": "Player",
     "mis.kind.typed": "Typed name",
     "mis.kind.user": "User",

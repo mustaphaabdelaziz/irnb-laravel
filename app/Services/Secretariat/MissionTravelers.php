@@ -4,6 +4,7 @@ namespace App\Services\Secretariat;
 
 use App\Models\BoardMember;
 use App\Models\BoardRole;
+use App\Models\Coach;
 use App\Models\MissionOrderTraveler;
 use App\Models\Player;
 use App\Models\Team;
@@ -14,7 +15,7 @@ use App\Support\Season;
 use App\Support\UiLang;
 
 /**
- * Who can travel on a mission order, as the form offers them: users (coach by
+ * Who can travel on a mission order, as the form offers them: users and coach files (coach by
  * default), current board members (their board role), players (player — their
  * category) and, through "Add a team", a team's coaches and players of the
  * current season. Names and functions are defaults only: the order keeps its
@@ -26,7 +27,7 @@ final class MissionTravelers
      * The form's pickers. Players need players → view; teams need teams →
      * view and players → view (a team brings its players). Null hides a picker.
      *
-     * @return array{users: list<array<string, mixed>>, boardMembers: list<array<string, mixed>>, players: ?list<array<string, mixed>>, teams: ?list<array<string, mixed>>}
+     * @return array{users: list<array<string, mixed>>, coaches: list<array<string, mixed>>, boardMembers: list<array<string, mixed>>, players: ?list<array<string, mixed>>, teams: ?list<array<string, mixed>>}
      */
     public function options(User $viewer): array
     {
@@ -37,6 +38,9 @@ final class MissionTravelers
                 ->orderBy('lastname')->orderBy('firstname')->orderBy('name')
                 ->get(['id', 'name', 'firstname', 'lastname'])
                 ->map(fn (User $user) => ['value' => $user->id, 'label' => $user->fullname, 'function' => self::coachFunction()])
+                ->values()->all(),
+            'coaches' => Coach::query()->where('is_active', true)->orderBy('name')->get(['id', 'name'])
+                ->map(fn (Coach $coach) => ['value' => $coach->id, 'label' => $coach->name, 'function' => self::coachFunction()])
                 ->values()->all(),
             'boardMembers' => $this->boardMembers(),
             'players' => $seesPlayers ? $this->players() : null,
@@ -57,8 +61,8 @@ final class MissionTravelers
         $members = TeamMembers::of($team);
 
         // Same people as the pickers: no inactive coach, no archived player.
-        $coaches = $team->coachesFor($season)->where('users.is_active', true)->orderBy('users.lastname')->orderBy('users.firstname')->get()
-            ->map(fn (User $user) => self::row(MissionOrderTraveler::USER, $user->id, $user->fullname, self::coachFunction()));
+        $coaches = $team->coachesFor($season)->where('coaches.is_active', true)->orderBy('coaches.name')->get()
+            ->map(fn (Coach $coach) => self::row(MissionOrderTraveler::COACH, $coach->id, $coach->name, self::coachFunction()));
         $players = $team->rosterFor($season)->where('players.archived', false)->with(TeamMembers::RELATIONS)->get()
             ->reject(fn (Player $player) => $members->hasLeft($player))
             ->map(fn (Player $player) => self::row(

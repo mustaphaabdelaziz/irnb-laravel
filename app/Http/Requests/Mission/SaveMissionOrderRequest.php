@@ -2,11 +2,8 @@
 
 namespace App\Http\Requests\Mission;
 
-use App\Models\BoardMember;
 use App\Models\MissionOrder;
 use App\Models\MissionOrderTraveler;
-use App\Models\Player;
-use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -14,18 +11,11 @@ use Illuminate\Validation\Validator;
 /**
  * A mission order and its travelers (create, or edit an active order — the
  * service refuses the others). A traveler is a typed name (no type) or a
- * user / board member / player that exists; name and function are the
+ * user / coach / board member / player that exists; name and function are the
  * sheet's own copy.
  */
 class SaveMissionOrderRequest extends FormRequest
 {
-    /** Traveler type → the model its id must exist in. */
-    private const MODELS = [
-        MissionOrderTraveler::USER => User::class,
-        MissionOrderTraveler::BOARD_MEMBER => BoardMember::class,
-        MissionOrderTraveler::PLAYER => Player::class,
-    ];
-
     public function authorize(): bool
     {
         return true;
@@ -63,7 +53,7 @@ class SaveMissionOrderRequest extends FormRequest
                 ? $order->travelers()->whereNotNull('traveler_type')->get(['traveler_type', 'traveler_id'])
                     ->map(fn ($t) => $t->traveler_type.'|'.$t->traveler_id)->all()
                 : [];
-            foreach (self::MODELS as $type => $model) {
+            foreach (MissionOrderTraveler::MODELS as $type => $model) {
                 $mine = $rows->filter(fn ($row) => is_array($row) && ($row['traveler_type'] ?? null) === $type);
                 if ($mine->isEmpty()) {
                     continue;

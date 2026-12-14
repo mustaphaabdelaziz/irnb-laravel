@@ -5,13 +5,13 @@ import { Head } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
-defineProps({ users: Array, boardMembers: Array, players: Array, teams: Array });
+defineProps({ coaches: Array, users: Array, boardMembers: Array, players: Array, teams: Array });
 </script>
 
 <template>
     <Head :title="t('mis.new')" />
     <AuthenticatedLayout>
         <template #header><h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('mis.new') }}</h1></template>
-        <MissionOrderForm :users="users" :board-members="boardMembers" :players="players" :teams="teams" />
+        <MissionOrderForm :coaches="coaches" :users="users" :board-members="boardMembers" :players="players" :teams="teams" />
     </AuthenticatedLayout>
 </template>

@@ -303,9 +303,23 @@ class MissionOrderHttpTest extends TestCase
             ->getJson(route('missions.team-members', $team))
             ->assertOk()
             ->assertJsonCount(2, 'travelers')
-            ->assertJsonPath('travelers.0.traveler_id', $coach->id)
+            ->assertJsonPath('travelers.0.traveler_type', 'coach')
+            ->assertJsonPath('travelers.0.traveler_id', $this->coachFor($coach)->id)
             ->assertJsonPath('travelers.1.traveler_type', 'player')
             ->assertJsonPath('travelers.1.traveler_id', $player->id);
+    }
+
+    #[Test]
+    public function an_order_can_carry_a_coach_file_traveler(): void
+    {
+        $coach = \App\Models\Coach::create(['kind' => \App\Enums\CoachKind::External, 'name' => 'Walid Karboua']);
+        $user = $this->userWith(['missions' => ['view', 'add']]);
+
+        $this->actingAs($user)->post(route('missions.store'), $this->payload(['travelers' => [
+            ['traveler_type' => 'coach', 'traveler_id' => $coach->id, 'name' => 'Walid Karboua', 'function' => 'Entraîneur'],
+        ]]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('mission_order_travelers', ['traveler_type' => 'coach', 'traveler_id' => $coach->id]);
     }
 
     #[Test]

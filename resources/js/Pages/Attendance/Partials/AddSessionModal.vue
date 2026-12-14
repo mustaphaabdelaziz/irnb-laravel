@@ -57,6 +57,7 @@ watch(() => form.branch_id, () => {
 
 // Only a pre-season session can be shared; the primary category is always part of it.
 const others = computed(() => offered.value.filter((c) => c.id !== form.category_id));
+
 // ---- Coaches of the new session ----
 const coachPick = ref('');
 const coachLabel = (id) => props.coachOptions.find((o) => o.value === id)?.label ?? '';
@@ -136,15 +137,15 @@ const input = 'rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg
             </fieldset>
             <label data-help="add-title" class="block text-sm">{{ t('att.title_goal') }}<input v-model="form.title" type="text" maxlength="150" :placeholder="t('att.title_placeholder')" :class="[input, 'mt-1 block w-full']" /></label>
             <div class="space-y-2 text-sm">
-                <div>{{ t(att.coaches) }}</div>
+                <div>{{ t('att.coaches') }}</div>
                 <div v-for="(c, i) in form.coaches" :key="c.coach_id" class="flex items-center gap-2">
                     <span class="flex-1 font-medium text-slate-800 dark:text-slate-200">{{ coachLabel(c.coach_id) }}</span>
-                    <select v-model="c.role" :aria-label="t(att.coaches)" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900">
-                        <option v-for="r in [head, assistant]" :key="r" :value="r">{{ t(`comp.coach_${r}`) }}</option>
+                    <select v-model="c.role" :aria-label="t('att.coaches')" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900">
+                        <option v-for="r in ['head', 'assistant']" :key="r" :value="r">{{ t(`comp.coach_${r}`) }}</option>
                     </select>
-                    <button type="button" class="text-xs text-rose-600 hover:underline dark:text-rose-400" @click="form.coaches.splice(i, 1)">{{ t(att.delete) }}</button>
+                    <button type="button" class="text-xs text-rose-600 hover:underline dark:text-rose-400" @click="form.coaches.splice(i, 1)">{{ t('att.delete') }}</button>
                 </div>
-                <SearchableSelect v-model="coachPick" :options="coachChoices" :placeholder="t(att.add_coach)" @update:model-value="addCoach" />
+                <SearchableSelect v-model="coachPick" :options="coachChoices" :placeholder="t('att.add_coach')" @update:model-value="addCoach" />
             </div>
             <InputError v-for="(e, k) in otherErrors" :key="k" :message="tr(e)" />
             <div class="flex justify-end gap-2">

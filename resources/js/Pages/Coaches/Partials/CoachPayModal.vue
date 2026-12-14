@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import InputError from '@/Components/InputError.vue';
 import Modal from '@/Components/Modal.vue';
 import { statusLabel } from '@/lib/statusLabels.js';
+import { useFormatMoney } from '@/Composables/useFormatMoney';
 
 const props = defineProps({
     show: { type: Boolean, default: false },
@@ -41,7 +42,9 @@ watch(() => props.show, (open) => {
 const cents = (v) => Math.round(Number(v || 0) * 100);
 const withheld = computed(() => Math.floor((cents(form.gross) * Math.round(Number(form.withholding_rate || 0) * 100) + 5000) / 10000));
 const net = computed(() => cents(form.gross) - withheld.value);
-const fmt = (c) => (c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// The coach page's money format (useFormatMoney).
+const { formatMoney } = useFormatMoney();
+const fmt = (c) => formatMoney(c / 100);
 
 function submit() {
     form.transform((d) => (d.method === 'expense' ? d : { ...d, finance_account_id: d.finance_account_id || null, payment_method: d.payment_method || null }))

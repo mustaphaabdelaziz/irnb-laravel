@@ -6,6 +6,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
 import InputError from '@/Components/InputError.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import GroupsCard from '@/Pages/Attendance/Partials/GroupsCard.vue';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { localToday } from '@/lib/localDate';
@@ -24,6 +25,9 @@ const props = defineProps({
     customStatuses: { type: Array, default: () => [] },
     behaviours: { type: Array, default: () => [] },
     playerStatuses: { type: Array, default: () => [] }, // [{ id, name }]
+    coachOptions: { type: Array, default: () => [] }, // [{ value, label, description, active }]
+    canSeeMoney: { type: Boolean, default: false },
+    canEditMoney: { type: Boolean, default: false },
 });
 const { t, locale } = useI18n();
 const lang = computed(() => (locale.value === 'ar' ? 'ar' : locale.value));
@@ -44,7 +48,7 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
 // ---- Weekly schedule ----
 const editingId = ref(null);
 const firstOf = (branchId) => categoriesForBranch(props.categories, branchId)[0]?.id ?? null;
-const scheduleForm = useForm({ branch_id: props.branches[0]?.id ?? null, category_id: firstOf(props.branches[0]?.id ?? null), group_id: null, weekday: 1, start_time: '18:00', end_time: '19:30', valid_from: today, valid_to: '' });
+const scheduleForm = useForm({ branch_id: props.branches[0]?.id ?? null, category_id: firstOf(props.branches[0]?.id ?? null), group_id: null, weekday: 1, start_time: '18:00', end_time: '19:30', valid_from: today, valid_to: '', coaches: [] });
 const scheduleCategories = computed(() => categoriesForBranch(props.categories, scheduleForm.branch_id, [scheduleForm.category_id]));
 // The groups of the chosen branch + category; none = the select is not shown.
 const scheduleGroups = computed(() => props.groups.filter((g) => (g.branch_id ?? null) === (scheduleForm.branch_id ?? null) && g.category_id === scheduleForm.category_id));
@@ -57,7 +61,9 @@ watch(() => [scheduleForm.branch_id, scheduleForm.category_id], () => {
 });
 function editSchedule(s) {
     editingId.value = s.id;
-    Object.assign(scheduleForm, { branch_id: s.branch_id, category_id: s.category_id, weekday: s.weekday, start_time: s.start_time, end_time: s.end_time, valid_from: s.valid_from, valid_to: s.valid_to ?? '' });
+    Object.assign(scheduleForm, { branch_id: s.branch_id, category_id: s.category_id, weekday: s.weekday, start_time: s.start_time, end_time: s.end_time, valid_from: s.valid_from, valid_to: s.valid_to ?? '',
+        coaches: (s.coaches ?? []).map((c) => ({ coach_id: c.coach_id, role: c.role, rate: c.rate ?? '' })),
+    });
     // The watches run after the fields are set; keep a stored category selectable, then its group.
     nextTick(() => {
         scheduleForm.category_id = s.category_id;
@@ -71,9 +77,25 @@ function resetSchedule() {
 }
 function submitSchedule() {
     const opts = { preserveScroll: true, onSuccess: resetSchedule };
-    scheduleForm.transform((d) => ({ ...d, group_id: d.group_id || null, valid_to: d.valid_to || null }));
+    scheduleForm.transform((d) => ({
+        ...d, group_id: d.group_id || null, valid_to: d.valid_to || null,
+        coaches: d.coaches.map((c) => ({ coach_id: c.coach_id, role: c.role, rate: c.rate === '' ? null : c.rate })),
+    }));
     editingId.value ? scheduleForm.put(route('attendance.schedules.update', editingId.value), opts) : scheduleForm.post(route('attendance.schedules.store'), opts);
 }
+
+// ---- Coaches of a weekly slot ----
+const coachLabel = (id) => props.coachOptions.find((o) => o.value === id)?.label ?? '';
+const slotCoachPick = ref('');
+const slotCoachChoices = computed(() => props.coachOptions.filter((o) => o.active && !scheduleForm.coaches.some((c) => c.coach_id === o.value)));
+function addSlotCoach(id) {
+    if (id && !scheduleForm.coaches.some((c) => c.coach_id === id)) {
+        scheduleForm.coaches.push({ coach_id: id, role: scheduleForm.coaches.length ? 'assistant' : 'head', rate: '' });
+    }
+    nextTick(() => { slotCoachPick.value = ''; });
+}
+const removeSlotCoach = (i) => scheduleForm.coaches.splice(i, 1);
+const slotCoachNames = (s) => (s.coaches ?? []).map((c) => coachLabel(c.coach_id)).join(locale.value === 'ar' ? '، ' : ', ');
 function destroy(name, id) {
     if (window.confirm(t('att.confirm_delete'))) router.delete(route(name, id), { preserveScroll: true });
 }
@@ -192,6 +214,18 @@ function destroyCustom(s) {
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.end') }}<input v-model="scheduleForm.end_time" type="time" :class="[input, 'block']" /></label>
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.valid_from') }}<input v-model="scheduleForm.valid_from" type="date" :class="[input, 'block']" /></label>
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.valid_to') }}<input v-model="scheduleForm.valid_to" type="date" :class="[input, 'block']" /></label>
+                    <div data-help="set-schedule-coaches" class="w-full space-y-2">
+                        <div class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.coaches') }}</div>
+                        <div v-for="(c, i) in scheduleForm.coaches" :key="c.coach_id" class="flex flex-wrap items-center gap-2">
+                            <span class="min-w-40 text-sm font-medium text-slate-800 dark:text-slate-200">{{ coachLabel(c.coach_id) }}</span>
+                            <select v-model="c.role" :aria-label="t('att.coaches')" :class="input">
+                                <option v-for="r in ['head', 'assistant']" :key="r" :value="r">{{ t(`comp.coach_${r}`) }}</option>
+                            </select>
+                            <input v-if="canSeeMoney" v-model="c.rate" type="number" min="0" step="0.01" :disabled="!canEditMoney" :placeholder="t('coach.rate_blank_hint')" :aria-label="t('coach.rate_per_session')" :class="[input, 'w-44']" />
+                            <IconButton icon="close" :label="t('att.delete')" variant="danger" plain size="sm" @click="removeSlotCoach(i)" />
+                        </div>
+                        <SearchableSelect v-model="slotCoachPick" :options="slotCoachChoices" :placeholder="t('att.add_coach')" class="max-w-sm" @update:model-value="addSlotCoach" />
+                    </div>
                     <button data-help="set-schedule-add" type="submit" :disabled="scheduleForm.processing" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">{{ editingId ? t('att.save') : t('att.add') }}</button>
                     <button v-if="editingId" type="button" class="rounded-lg px-3 py-2 text-sm text-slate-500 ring-1 ring-slate-200 dark:ring-slate-700 dark:text-slate-400" @click="resetSchedule">{{ t('att.close') }}</button>
                     <div class="w-full"><InputError v-for="(e, k) in scheduleForm.errors" :key="k" :message="tr(e)" /></div>
@@ -202,6 +236,7 @@ function destroyCustom(s) {
                             <td class="py-2 font-medium">{{ [branchName(s.branch_id), categoryName(s.category_id), groupName(s.group_id)].filter(Boolean).join(' · ') }}</td>
                             <td>{{ weekdayName(s.weekday) }}</td>
                             <td dir="ltr" class="text-start">{{ s.start_time }}–{{ s.end_time }}</td>
+                            <td class="text-slate-600 dark:text-slate-300">{{ slotCoachNames(s) || '—' }}</td>
                             <td class="text-slate-500 dark:text-slate-400">{{ s.valid_from }} → {{ s.valid_to ?? '…' }}</td>
                             <td class="text-end">
                                 <IconButton icon="pencil" :label="t('att.edit')" plain size="sm" @click="editSchedule(s)" />

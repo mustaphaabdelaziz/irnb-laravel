@@ -93,6 +93,16 @@ class CoachPageMoneyTest extends TestCase
     }
 
     #[Test]
+    public function the_money_page_renders_for_a_finance_user(): void
+    {
+        $coach = $this->seedMoney();
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('coaches.show', $coach))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Coaches/Show', true)->has('money'));
+    }
+
+    #[Test]
     public function a_volunteer_page_has_no_money_even_with_finance_view(): void
     {
         $coach = $this->coach();

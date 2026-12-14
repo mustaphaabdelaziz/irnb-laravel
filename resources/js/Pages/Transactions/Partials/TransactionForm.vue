@@ -52,7 +52,7 @@ const form = useForm({
     // The resolver's caisse (TransactionController::formOptions), never the Fonds Initial.
     finance_account_id: props.transaction?.finance_account_id || props.defaultFinanceAccountId || '',
     status: props.transaction?.status || 'Paid',
-    related_entity_id: props.transaction?.related_entity_id || '',
+    related_entity_id: props.transaction?.related_entity_type === 'Player' ? (props.transaction?.related_entity_id || '') : '',
     receipt: null,
 });
 

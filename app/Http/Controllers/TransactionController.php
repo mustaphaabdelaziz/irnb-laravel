@@ -260,6 +260,10 @@ class TransactionController extends Controller
     public function update(StoreTransactionRequest $request, Transaction $transaction, PrivateFileStorage $receipts, FileStorageService $files): RedirectResponse
     {
         $validated = $request->validated();
+        // Only player links are edited on this form: a coach payment's expense keeps its coach.
+        if ($transaction->related_entity_type !== null && $transaction->related_entity_type !== 'Player') {
+            unset($validated['related_entity_type'], $validated['related_entity_id']);
+        }
         unset($validated['receipt']);
 
         $financeCategory = FinanceCategory::find($validated['finance_category_id']);

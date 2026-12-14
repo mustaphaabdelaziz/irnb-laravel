@@ -179,7 +179,7 @@
     "coach.legacy.already_handled": "Ce nom a déjà été traité.",
     "coach.legacy.do_link": "Relier",
     "coach.legacy.intro": "Noms d'entraîneurs saisis sur les séances tenues avant la liste des entraîneurs. Choisissez l'entraîneur de chaque nom pour lui compter ces séances, ou ignorez-le. Une seule fois par nom.",
-    "coach.legacy.linked_to": "Relié à {name} ({count} séances)",
+    "coach.legacy.linked_to": "Relié à {name} ({count} séance) | Relié à {name} ({count} séances)",
     "coach.legacy.none": "Aucun nom d'entraîneur saisi.",
     "coach.legacy.open": "Anciens noms",
     "coach.legacy.pick": "Choisir l'entraîneur",

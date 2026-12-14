@@ -179,7 +179,7 @@
     "coach.legacy.already_handled": "تمت معالجة هذا الاسم من قبل.",
     "coach.legacy.do_link": "ربط",
     "coach.legacy.intro": "أسماء مدربين كُتبت في الحصص المنجزة قبل قائمة المدربين. اختر مدرب كل اسم لتُحتسب له تلك الحصص، أو تجاهله. مرة واحدة لكل اسم.",
-    "coach.legacy.linked_to": "مربوط بـ {name} ({count} حصة)",
+    "coach.legacy.linked_to": "مربوط بـ {name} (حصة واحدة) | مربوط بـ {name} (حصتان) | مربوط بـ {name} ({count} حصص) | مربوط بـ {name} ({count} حصةً) | مربوط بـ {name} ({count} حصة)",
     "coach.legacy.none": "لا توجد أسماء مدربين مكتوبة.",
     "coach.legacy.open": "الأسماء القديمة",
     "coach.legacy.pick": "اختر المدرب",

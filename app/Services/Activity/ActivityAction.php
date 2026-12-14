@@ -591,7 +591,7 @@ class ActivityAction
             self::TRAINING_SESSION_UPDATED,
             self::TRAINING_SESSION_DELETED,
             self::TRAINING_SESSION_RESET,
-        self::COACH_PRESENCE_SAVED,
+            self::COACH_PRESENCE_SAVED,
             self::SCHEDULE_CREATED,
             self::SCHEDULE_UPDATED,
             self::SCHEDULE_DELETED,

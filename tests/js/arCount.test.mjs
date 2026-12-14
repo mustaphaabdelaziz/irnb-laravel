@@ -52,3 +52,19 @@ test('player-count flashes agree with their number in ar/fr/en', () => {
     assert.equal(say('en', 1), '1 player assigned.');
     assert.equal(say('en', 3), '3 players assigned.');
 });
+
+test('a linked coach name counts its sessions with the number agreement', () => {
+    const say = (locale, n) => {
+        const i18n = createI18n({ legacy: false, locale, messages: { ar, fr, en }, pluralRules: { ar: arPluralIndex } });
+        return i18n.global.t('coach.legacy.linked_to', { name: 'وليد', count: n }, n);
+    };
+    assert.equal(say('ar', 1), 'مربوط بـ وليد (حصة واحدة)');
+    assert.equal(say('ar', 2), 'مربوط بـ وليد (حصتان)');
+    assert.equal(say('ar', 7), 'مربوط بـ وليد (7 حصص)');
+    assert.equal(say('ar', 12), 'مربوط بـ وليد (12 حصةً)');
+    assert.equal(say('ar', 100), 'مربوط بـ وليد (100 حصة)');
+    assert.equal(say('fr', 1), 'Relié à وليد (1 séance)');
+    assert.equal(say('fr', 3), 'Relié à وليد (3 séances)');
+    assert.equal(say('en', 1), 'Linked to وليد (1 session)');
+    assert.equal(say('en', 3), 'Linked to وليد (3 sessions)');
+});

@@ -179,7 +179,7 @@
     "coach.legacy.already_handled": "This name was already handled.",
     "coach.legacy.do_link": "Link",
     "coach.legacy.intro": "Coach names typed on held sessions before the Coaches list. Pick the coach of each name to count those sessions for them, or skip it. Do it once per name.",
-    "coach.legacy.linked_to": "Linked to {name} ({count} sessions)",
+    "coach.legacy.linked_to": "Linked to {name} ({count} session) | Linked to {name} ({count} sessions)",
     "coach.legacy.none": "No typed coach name left.",
     "coach.legacy.open": "Old names",
     "coach.legacy.pick": "Choose the coach",

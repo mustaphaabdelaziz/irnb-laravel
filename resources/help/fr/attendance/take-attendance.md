@@ -51,5 +51,5 @@ Dans le cadre « Entraîneurs », les entraîneurs de la séance viennent du pla
 Vous pouvez chercher n'importe quel joueur du club. S'il est d'une autre section, ses sections s'affichent à côté de son nom.
 
 :::tip
-Tout le monde était là ? Cliquez quand même sur « Enregistrer ». Avant l'enregistrement, tout le monde apparaît « Présent », mais rien n'est enregistré. La séance reste « Prévue » et n'entre pas dans les statistiques.
+Tout le monde était là ? Cliquez quand même sur « Enregistrer ». Avant l'enregistrement, tout le monde apparaît « Présent », mais rien n'est enregistré. Les présences des joueurs n'entrent pas dans les statistiques, et la séance reste « Prévue », sauf si un entraîneur est déjà enregistré « Présent ».
 :::

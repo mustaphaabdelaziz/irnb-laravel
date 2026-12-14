@@ -65,7 +65,7 @@ function send(name, coachId) {
                             <td class="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">{{ n.first }} → {{ n.last }}</td>
                             <td class="px-4 py-3">
                                 <span v-if="n.skipped" class="text-slate-500 dark:text-slate-400">{{ t('coach.legacy.skipped') }}</span>
-                                <span v-else-if="n.handled" class="text-emerald-700 dark:text-emerald-400">{{ t('coach.legacy.linked_to', { name: n.coach ?? '—', count: n.linked }) }}</span>
+                                <span v-else-if="n.handled" class="text-emerald-700 dark:text-emerald-400">{{ t('coach.legacy.linked_to', { name: n.coach ?? '—', count: n.linked }, n.linked) }}</span>
                                 <div v-else-if="can('coaches', 'add')" class="flex flex-wrap items-center gap-2">
                                     <SearchableSelect v-model="pickOf(n.name).coach_id" :options="coachOptions" :placeholder="t('coach.legacy.pick')" class="min-w-56" />
                                     <input v-if="canEditMoney && isPaid(pickOf(n.name).coach_id)" v-model="pickOf(n.name).rate" type="number" min="0" step="0.01" :placeholder="t('coach.legacy.rate_hint')" :aria-label="t('coach.rate_per_session')" :class="[input, 'w-44']" />

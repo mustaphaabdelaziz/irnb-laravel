@@ -4,13 +4,13 @@ namespace App\Reports\Finance;
 
 use App\Models\Branch;
 use App\Models\Coach;
+use App\Models\CoachPayment;
 use App\Reports\Column;
 use App\Reports\Filter;
 use App\Reports\Report;
 use App\Reports\ReportFilters;
 use App\Services\Coaches\CoachLedger;
 use App\Support\Season;
-use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -87,7 +87,7 @@ class CoachFeesSummary extends Report
 
     public function note(ReportFilters $filters): ?string
     {
-        return $filters->filled('branch_id') ? UiLang::get('reports.finance.coach_fees.branch_note') : null;
+        return $filters->filled('branch_id') ? 'reports.finance.coach_fees.branch_note' : null;
     }
 
     public function rows(ReportFilters $filters): Collection
@@ -132,6 +132,7 @@ class CoachFeesSummary extends Report
             ->when($filters->filled('branch_id'), fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->whereHas('sessionLines.trainingSession', fn (Builder $s) => $s->where('branch_id', $filters->get('branch_id'))->whereBetween('date', [$from, $to]))
                 ->orWhereHas('schedules', fn (Builder $s) => $s->where('branch_id', $filters->get('branch_id'))
+                    ->where('valid_from', '<=', $to)
                     ->where(fn (Builder $v) => $v->whereNull('valid_to')->orWhere('valid_to', '>=', $from)))))
             ->orderBy('name')->get();
 
@@ -139,7 +140,8 @@ class CoachFeesSummary extends Report
             $statement = CoachLedger::statement($this->ledgers->build($coach), $from, $to);
             $t = $statement['totals'];
             $sessions = count(array_filter($statement['items'], fn (array $i) => $i['type'] === 'session'));
-            $active = $sessions > 0 || $statement['adjustments'] !== [] || $statement['payments'] !== [] || (float) $statement['closing'] != 0.0;
+            $counted = array_filter($statement['payments'], fn (array $p) => $p['state'] === CoachPayment::COUNTED);
+            $active = $sessions > 0 || $statement['adjustments'] !== [] || $counted !== [] || (float) $statement['closing'] != 0.0;
 
             return $active ? [
                 'coach_id' => $coach->id,

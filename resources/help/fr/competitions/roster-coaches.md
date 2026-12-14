@@ -44,6 +44,6 @@ Le message « Effectif enregistré. » s'affiche. Rien n'est enregistré avant c
 :::
 
 :::step Ouvrez l'onglet « Entraîneurs »
-Cliquez sur « Entraîneurs » au-dessus du tableau. Vous voyez سمير بوعزة comme « Entraîneur principal ». Pour changer les entraîneurs, cliquez sur « Ajouter », choisissez l'utilisateur et le rôle « Entraîneur principal » ou « Adjoint », puis cliquez sur « Enregistrer ». Modifier les entraîneurs demande le droit « Modifier » dans « Équipes ». Sans ce droit, une ligne d'explication s'affiche sous la liste. Pour un entraîneur limité à ses équipes, elle dit : « Vous ne pouvez pas changer les entraîneurs : votre compte est limité à vos équipes. ».
+Cliquez sur « Entraîneurs » au-dessus du tableau. Vous voyez سمير بوعزة comme « Entraîneur principal ». Pour changer les entraîneurs, cliquez sur « Ajouter », choisissez l'entraîneur dans la liste « Entraîneurs » et le rôle « Entraîneur principal » ou « Adjoint », puis cliquez sur « Enregistrer ». Modifier les entraîneurs demande le droit « Modifier » dans « Équipes ». Sans ce droit, une ligne d'explication s'affiche sous la liste. Pour un entraîneur limité à ses équipes, elle dit : « Vous ne pouvez pas changer les entraîneurs : votre compte est limité à vos équipes. ».
 ::figure comp-roster-coaches-coaches ring=team-tab-coaches,team-coach-user-0,team-coach-role-0,team-coach-add,team-coach-save
 :::

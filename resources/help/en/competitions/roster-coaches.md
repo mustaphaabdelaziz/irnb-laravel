@@ -44,6 +44,6 @@ The message “Roster saved.” appears. Nothing is saved before you click. A pl
 :::
 
 :::step Open the “Coaches” tab
-Click “Coaches” above the table. You see سمير بوعزة as “Head coach”. To change the coaches, click “Add”, choose the user and the role “Head coach” or “Assistant”, then click “Save”. Changing coaches needs the “Edit” right in “Teams”. Without it, a line of explanation shows under the list. For a coach limited to their own teams, it says: “You cannot change the coaches: your account is limited to your own teams.”.
+Click “Coaches” above the table. You see سمير بوعزة as “Head coach”. To change the coaches, click “Add”, choose the coach from the “Coaches” list and the role “Head coach” or “Assistant”, then click “Save”. Changing coaches needs the “Edit” right in “Teams”. Without it, a line of explanation shows under the list. For a coach limited to their own teams, it says: “You cannot change the coaches: your account is limited to your own teams.”.
 ::figure comp-roster-coaches-coaches ring=team-tab-coaches,team-coach-user-0,team-coach-role-0,team-coach-add,team-coach-save
 :::

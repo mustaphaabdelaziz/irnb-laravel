@@ -24,7 +24,7 @@ const { can } = useCan();
 
 const props = defineProps({
     team: Object, season: Number, seasons: Array, roster: Array, candidates: Array, previousRosterCount: Number,
-    coaches: Array, ownTeamsOnly: Boolean, users: Array, competitions: Array, games: Array, stats: Object, formats: Array, categories: Array, canManage: Boolean, canEditTeam: Boolean, canDeleteTeam: Boolean,
+    coaches: Array, ownTeamsOnly: Boolean, coachOptions: Array, competitions: Array, games: Array, stats: Object, formats: Array, categories: Array, canManage: Boolean, canEditTeam: Boolean, canDeleteTeam: Boolean,
     documentStats: Object,
 });
 const { formatNumber } = useFormatNumber();
@@ -69,7 +69,7 @@ function copyRoster() {
 const coachRows = ref(props.coaches.map((c) => ({ ...c })));
 const coachForm = useForm({ season: props.season, coaches: [] });
 function saveCoaches() {
-    coachForm.coaches = coachRows.value.filter((c) => c.user_id);
+    coachForm.coaches = coachRows.value.filter((c) => c.coach_id);
     coachForm.put(route('teams.coaches.update', props.team.id), { preserveScroll: true });
 }
 
@@ -184,18 +184,23 @@ const tabs = computed(() => ['roster', 'coaches', 'competitions', 'games', ...(c
             <!-- Coaches -->
             <section v-if="tab === 'coaches'" data-help="team-coaches-card" class="space-y-3 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                 <div v-for="(c, i) in coachRows" :key="i" class="flex flex-wrap items-center gap-3">
-                    <SearchableSelect v-model="c.user_id" :options="users" :disabled="!canEditTeam" class="min-w-64 flex-1" :data-help="`team-coach-user-${i}`" />
+                    <SearchableSelect v-model="c.coach_id" :options="coachOptions" :disabled="!canEditTeam" class="min-w-64 flex-1" :data-help="`team-coach-user-${i}`" />
                     <select v-model="c.role" :data-help="`team-coach-role-${i}`" :disabled="!canEditTeam" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
                         <option value="head">{{ t('comp.coach_head') }}</option>
                         <option value="assistant">{{ t('comp.coach_assistant') }}</option>
                     </select>
                     <IconButton v-if="canEditTeam" icon="trash" :label="t('comp.remove')" variant="danger" plain size="sm" @click="coachRows.splice(i, 1)" />
+                    <InputError :message="coachForm.errors[`coaches.${i}.coach_id`]" class="basis-full" />
                 </div>
                 <p v-if="!coachRows.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('comp.no_coach') }}</p>
                 <p v-if="!canEditTeam" class="text-sm text-slate-500 dark:text-slate-400">{{ ownTeamsOnly ? t('comp.coaches_hint_scoped') : t('comp.coaches_hint_rights') }}</p>
                 <InputError :message="coachForm.errors.coaches" />
+                <p v-if="canEditTeam && can('coaches', 'view')" class="text-sm text-slate-500 dark:text-slate-400">
+                    {{ t('comp.coach_add_hint') }}
+                    <Link :href="route('coaches.index')" class="text-primary-600 underline dark:text-primary-300">{{ t('coaches') }}</Link>
+                </p>
                 <div v-if="canEditTeam" class="flex gap-2">
-                    <SecondaryButton data-help="team-coach-add" @click="coachRows.push({ user_id: '', role: 'head' })">{{ t('add') }}</SecondaryButton>
+                    <SecondaryButton data-help="team-coach-add" @click="coachRows.push({ coach_id: '', role: 'head' })">{{ t('add') }}</SecondaryButton>
                     <PrimaryButton :disabled="coachForm.processing" data-help="team-coach-save" @click="saveCoaches">{{ t('save') }}</PrimaryButton>
                 </div>
             </section>

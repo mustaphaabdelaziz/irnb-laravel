@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Coach;
 use App\Models\Game;
 use App\Models\GameFormat;
 use App\Models\Player;
 use App\Models\Team;
-use App\Models\User;
 use App\Services\Competitions\CompetitionRecord;
 use App\Services\Competitions\MatchStats;
 use App\Services\Competitions\PlayerFlags;
@@ -17,6 +17,7 @@ use App\Services\Competitions\TeamMembers;
 use App\Services\Player\DocumentStats;
 use App\Support\CategoryOwnership;
 use App\Support\Season;
+use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -35,7 +36,7 @@ class TeamController extends Controller
         $teams = Team::query()
             ->with([
                 'branch', 'categories', 'defaultFormat',
-                'coaches' => fn ($q) => $q->wherePivot('season_start_year', $season)->wherePivot('role', 'head'),
+                'coaches' => fn ($q) => $q->wherePivot('season_start_year', $season)->wherePivot('role', 'head')->orderBy('coaches.name'),
             ])
             ->withCount(['players as roster_count' => fn ($q) => $q->where('team_players.season_start_year', $season)])
             ->when(! $request->boolean('archived'), fn ($q) => $q->where('archived', false))
@@ -50,7 +51,7 @@ class TeamController extends Controller
                 'category' => $team->categoryNames(),
                 'format' => $team->defaultFormat?->localized_name,
                 'roster_count' => $team->roster_count,
-                'head_coaches' => $team->coaches->map(fn (User $u) => $u->fullname)->values(),
+                'head_coaches' => $team->coaches->map(fn (Coach $coach) => $coach->name)->values(),
             ]),
             'branches' => Branch::query()->orderBy('name')->get(),
             'categories' => Category::query()->orderBy('name')->get(),
@@ -127,9 +128,14 @@ class TeamController extends Controller
             'roster' => $roster,
             'candidates' => $candidates,
             'previousRosterCount' => DB::table('team_players')->where('team_id', $team->id)->where('season_start_year', $season - 1)->count(),
-            'coaches' => $team->coachesFor($season)->get()->map(fn (User $u) => ['user_id' => $u->id, 'role' => $u->pivot->role])->values(),
-            'users' => User::query()->where('is_active', true)->get()
-                ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->fullname])->sortBy('label')->values(),
+            'coaches' => $team->coachesFor($season)->get()->map(fn (Coach $coach) => ['coach_id' => $coach->id, 'role' => $coach->pivot->role])->values(),
+            // Active coaches of any kind, plus an inactive one already on this season's team (so its row keeps a label).
+            'coachOptions' => Coach::query()
+                ->where(fn ($q) => $q->where('is_active', true)
+                    ->orWhereIn('id', DB::table('team_coaches')->where('team_id', $team->id)->where('season_start_year', $season)->select('coach_id')))
+                ->orderBy('name')->get(['id', 'kind', 'name'])
+                ->map(fn (Coach $coach) => ['value' => $coach->id, 'label' => $coach->name, 'description' => UiLang::get('coach.kind.'.$coach->kind->value)])
+                ->values(),
             'competitions' => $team->competitions()->where('season_start_year', $season)->orderBy('name')->get(['id', 'name', 'type', 'archived']),
             'games' => $team->games()->where('season_start_year', $season)->with('opponent:id,name')->orderBy('date')->get()
                 ->map(fn (Game $g) => [

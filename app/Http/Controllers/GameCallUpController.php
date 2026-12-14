@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\GameStatus;
+use App\Models\Coach;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GamePlayer;
 use App\Models\MailEntry;
-use App\Models\User;
 use App\Services\Competitions\CallUpCandidates;
 use App\Services\Competitions\GameMinutes;
 use App\Services\Competitions\SuspensionEngine;
@@ -164,8 +164,8 @@ class GameCallUpController extends Controller
             ])->values()->all();
 
         $coaches = $game->team->coachesFor($game->season_start_year)->get()
-            ->sortBy(fn (User $u) => $u->pivot->role === 'head' ? 0 : 1)
-            ->map(fn (User $u) => $u->fullname)->values()->all();
+            ->sortBy(fn (Coach $coach) => $coach->pivot->role === 'head' ? 0 : 1)
+            ->map(fn (Coach $coach) => $coach->name)->values()->all();
 
         $html = view('pdf.game-convocation', [
             'club' => ClubHeader::data(),

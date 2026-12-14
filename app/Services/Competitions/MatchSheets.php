@@ -2,11 +2,11 @@
 
 namespace App\Services\Competitions;
 
+use App\Models\Coach;
 use App\Models\Formation;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GamePlayer;
-use App\Models\User;
 use App\Services\Pdf\ClubHeader;
 use App\Support\CategoryLabels;
 use Carbon\CarbonImmutable;
@@ -118,7 +118,7 @@ final class MatchSheets
     private function coaches(Game $game): array
     {
         return $game->team->coachesFor($game->season_start_year)->get()
-            ->sortBy(fn (User $u) => $u->pivot->role === 'head' ? 0 : 1)
-            ->map(fn (User $u) => $u->fullname)->values()->all();
+            ->sortBy(fn (Coach $coach) => $coach->pivot->role === 'head' ? 0 : 1)
+            ->map(fn (Coach $coach) => $coach->name)->values()->all();
     }
 }

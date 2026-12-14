@@ -42,7 +42,7 @@ class CoachPrintController extends Controller
             'to' => $to,
             'statement' => $statement,
             'rows' => array_map(fn (array $i) => $i + [
-                'time' => $lines[$i['id']]['time'] ?? null,
+                'time' => $i['type'] === 'session' ? ($lines[$i['id']]['time'] ?? null) : null,
                 'label' => $i['type'] === 'session' ? ($lines[$i['id']]['where'] ?? '') : (string) $reasons->get($i['id']),
             ], $statement['items']),
             'signatories' => BoardSignatories::names(),
@@ -58,6 +58,7 @@ class CoachPrintController extends Controller
         $payment->load(['transaction', 'paymentOrder']);
         $ledger = $this->ledgers->build($coach);
         $row = collect($ledger['payments'])->firstWhere('id', $payment->id);
+        abort_if($row === null, 404);
         $locale = app()->getLocale();
 
         $html = view('pdf.coach-payment-slip', [

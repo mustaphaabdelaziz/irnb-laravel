@@ -3,6 +3,7 @@
 namespace Tests\Feature\Coaches;
 
 use App\Enums\SessionState;
+use App\Models\PaymentOrder;
 use App\Models\User;
 use App\Services\Pdf\PdfService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -108,6 +109,54 @@ class CoachPrintTest extends TestCase
 
         $this->actingAs($this->userWith(['coaches' => ['view']]))->get(route('coaches.statement', [$coach, 'from' => '2026-11-01', 'to' => '2026-11-30']))->assertForbidden();
         $this->actingAs($this->userWith(['finance' => ['view']]))->get(route('coaches.payments.slip', [$coach, $payment]))->assertForbidden();
+    }
+
+    private function statementHtml(\App\Models\Coach $coach, string $from = '2026-11-01', string $to = '2026-11-30'): string
+    {
+        return $this->capture(User::factory()->admin()->create(['preferred_lng' => 'en']),
+            route('coaches.statement', [$coach, 'from' => $from, 'to' => $to]))['html'];
+    }
+
+    #[Test]
+    public function a_bonus_row_never_borrows_a_session_time_from_the_same_numbered_line(): void
+    {
+        $coach = $this->paidCoach('1000', ['name' => 'Karim Coach']);
+        $line = $this->line($this->training($this->category(), '2026-11-10', ['state' => SessionState::Held]), $coach, ['presence' => 'present', 'rate' => '1000']);
+        $bonus = $this->adjustment($coach, '2026-11-22', '300', 'Season bonus');
+        $this->assertSame($line->id, $bonus->id);
+
+        $html = $this->statementHtml($coach);
+
+        $this->assertStringContainsString('Season bonus', $html);
+        $this->assertSame(1, substr_count($html, '18:00–19:30'));
+        $this->assertStringContainsString('<bdo dir="ltr">2026-11-22</bdo>', $html);
+    }
+
+    #[Test]
+    public function void_and_pending_payments_show_their_state_and_a_negative_closing_is_an_advance(): void
+    {
+        $coach = $this->paidCoach('1000', ['name' => 'Karim Coach']);
+        $void = $this->expensePayment($coach, '2026-11-05', '700');
+        $void->transaction->update(['archived' => true]);
+        $this->orderPayment($coach, '2026-11-06', '800', PaymentOrder::DRAFT);
+        $this->expensePayment($coach, '2026-11-07', '500');
+
+        $html = $this->statementHtml($coach);
+
+        $this->assertStringContainsString('Cancelled', $html);
+        $this->assertStringContainsString('Awaiting the payment order', $html);
+        $this->assertStringContainsString('class="void"', $html);
+        $this->assertStringContainsString('Advance', $html);
+        $this->assertStringNotContainsString('Closing balance', $html);
+    }
+
+    #[Test]
+    public function an_unpaid_coach_has_no_statement(): void
+    {
+        $volunteer = $this->coach(['is_paid' => false]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('coaches.statement', [$volunteer, 'from' => '2026-11-01', 'to' => '2026-11-30']))->assertNotFound();
     }
 
     #[DataProvider('locales')]

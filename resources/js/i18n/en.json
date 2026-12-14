@@ -213,6 +213,7 @@
     "coach.money.paid_gross": "Paid (gross)",
     "coach.money.payments": "Payments",
     "coach.money.period": "Period",
+    "coach.money.period_range": "{from} to {to}",
     "coach.money.reason": "Reason",
     "coach.money.reference": "Reference",
     "coach.money.sessions": "Sessions",

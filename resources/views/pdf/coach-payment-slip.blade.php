@@ -1,6 +1,7 @@
 @php
     $L = fn (string $key) => \App\Support\UiLang::get($key);
     $money = fn ($value) => number_format((float) $value, 2, ',', ' ').' '.$club['currency'];
+    $range = fn (string $a, string $b) => strtr($L('coach.money.period_range'), ['{from}' => '<bdo dir="ltr">'.e($a).'</bdo>', '{to}' => '<bdo dir="ltr">'.e($b).'</bdo>']);
     $after = (float) $balanceAfter;
 @endphp
 <!DOCTYPE html>
@@ -25,7 +26,7 @@
         <tr><td class="label">{{ $L('coach.sign.coach') }}</td><td>{{ \App\Support\PdfText::ltrIfLatin($coach->name) }}</td></tr>
         <tr><td class="label">{{ $L('po.subject') }}</td><td>{{ \App\Support\PdfText::ltrIfLatin($subject) }}</td></tr>
         @if ($payment->period_from && $payment->period_to)
-            <tr><td class="label">{{ $L('coach.money.period') }}</td><td><bdo dir="ltr">{{ $payment->period_from }} – {{ $payment->period_to }}</bdo></td></tr>
+            <tr><td class="label">{{ $L('coach.money.period') }}</td><td>{!! $range($payment->period_from, $payment->period_to) !!}</td></tr>
         @endif
         <tr><td class="label">{{ $L('date') }}</td><td><bdo dir="ltr">{{ $row['date'] }}</bdo></td></tr>
         <tr><td class="label">{{ $L('coach.money.gross') }}</td><td><bdo dir="ltr">{{ $money($payment->gross) }}</bdo></td></tr>
@@ -42,24 +43,6 @@
         </tr>
     </table>
 
-    <table style="width:100%; margin-top:40px; text-align:center; font-size:12px;">
-        <tr>
-            <td style="width:33%; vertical-align:top;">
-                <div style="font-weight:bold;">{{ $L('coach.sign.coach') }}</div>
-                <div style="margin-top:4px;">{{ \App\Support\PdfText::ltrIfLatin($coach->name) }}</div>
-                @include('pdf.partials.sign-line')
-            </td>
-            <td style="width:33%; vertical-align:top;">
-                <div style="font-weight:bold;">{{ $L('po.pdf.treasurer') }}</div>
-                <div style="margin-top:4px;">{{ \App\Support\PdfText::ltrIfLatin($signatories['treasurer'] ?? '') }}</div>
-                @include('pdf.partials.sign-line')
-            </td>
-            <td style="width:33%; vertical-align:top;">
-                <div style="font-weight:bold;">{{ $L('po.pdf.president') }}</div>
-                <div style="margin-top:4px;">{{ \App\Support\PdfText::ltrIfLatin($signatories['president'] ?? '') }}</div>
-                @include('pdf.partials.sign-line')
-            </td>
-        </tr>
-    </table>
+    @include('pdf.partials.coach-signatures')
 </body>
 </html>

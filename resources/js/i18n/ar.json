@@ -213,6 +213,7 @@
     "coach.money.paid_gross": "المدفوع (إجمالي)",
     "coach.money.payments": "الدفعات",
     "coach.money.period": "الفترة",
+    "coach.money.period_range": "من {from} إلى {to}",
     "coach.money.reason": "السبب",
     "coach.money.reference": "المرجع",
     "coach.money.sessions": "الحصص",

@@ -12,6 +12,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import WhatsAppLink from '@/Components/WhatsAppLink.vue';
 import { useCan } from '@/Composables/useCan';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { useListFilters } from '@/Composables/useListFilters';
 
 const props = defineProps({
@@ -21,6 +22,7 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const type = ref(props.filters?.type || 'rental');
 const search = ref(props.filters?.search || '');
@@ -60,7 +62,37 @@ const returning = ref(null);
             </div>
 
             <div :class="{ 'opacity-60': loading }" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-opacity dark:bg-slate-900 dark:ring-slate-800">
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per loan (same pattern as the players list) -->
+                <ul v-if="isPhone" class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <li v-for="r in rentals.data" :key="r.id" class="flex gap-3 px-4 py-3">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5 text-sm">
+                                <RentalTypeBadge :type="r.type" />
+                                <Link v-if="r.player_id" :href="route('players.show', r.player_id)" class="min-w-0 break-words font-semibold text-primary-600 dark:text-primary-300">{{ r.recipient_name }}</Link>
+                                <span v-else class="min-w-0 break-words font-semibold text-slate-800 dark:text-slate-200">{{ r.recipient_name || '—' }}</span>
+                            </div>
+                            <span v-if="r.membership_id" class="block font-mono text-xs text-slate-400" dir="ltr">{{ r.membership_id }}</span>
+                            <span v-else-if="r.external_phone" class="inline-flex items-center gap-1 text-xs text-slate-400"><WhatsAppLink :phone="r.external_phone" /><span dir="ltr">{{ r.external_phone }}</span></span>
+                            <p class="text-sm">
+                                <Link v-if="r.catalog" :href="route('equipment.catalogs.show', r.catalog.id)" class="break-words text-slate-800 dark:text-slate-200">{{ r.catalog.name }}</Link>
+                                <span v-if="r.item_label" class="block break-all font-mono text-xs text-slate-400">{{ r.item_label }}</span>
+                            </p>
+                            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                <span>{{ t('equipment.out_since') }}: <span class="tabular-nums">{{ r.checkout_date }}</span></span>
+                                <span v-if="type === 'rental'">· {{ t('due_date') }}: <span class="tabular-nums">{{ r.due_date || '—' }}</span></span>
+                                <Badge v-if="type === 'rental' && r.is_overdue" :label="t('overdue')" color="rose" />
+                            </p>
+                        </div>
+                        <div class="flex shrink-0 flex-col items-end justify-between gap-1">
+                            <span class="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                                {{ r.outstanding_quantity }}<span v-if="r.quantity > 1" class="font-normal text-slate-400"> / {{ r.quantity }}</span>
+                            </span>
+                            <IconButton v-if="can('equipment', 'edit')" icon="back" :label="t('return')" variant="success" plain size="sm" icon-only @click="returning = r" />
+                        </div>
+                    </li>
+                    <li v-if="!rentals.data?.length" class="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('equipment.none_out') }}</li>
+                </ul>
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>

@@ -14,6 +14,7 @@ import IconButton from '@/Components/IconButton.vue';
 import PageActions from '@/Components/PageActions.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useBulkSelection } from '@/Composables/useBulkSelection';
 import { useCan } from '@/Composables/useCan';
@@ -23,6 +24,7 @@ import { localDateKey, localToday } from '@/lib/localDate';
 import { stateLabel as stateLabelOf } from '@/lib/stateLabel';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { can } = useCan();
 const { formatMoney } = useFormatMoney();
 
@@ -440,6 +442,60 @@ function submitImport() {
                     </div>
                 </div>
                 <div v-if="!catalog.items?.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</div>
+                <!-- Phones: one card per unit / lot (same pattern as the players list) -->
+                <ul v-else-if="isPhone" class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <li v-for="item in catalog.items" :key="item.id" class="flex gap-3 px-4 py-3"
+                        :class="selectedItems.includes(item.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''">
+                        <input
+                            type="checkbox"
+                            :checked="selectedItems.includes(item.id)"
+                            :disabled="!isDeletable(item)"
+                            :aria-label="t('select_item', { name: item.unique_identifier || item.designation || catalog.name })"
+                            class="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800"
+                            @change="toggleItem(item.id)"
+                        />
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p v-if="isSerialized" class="break-all font-mono text-xs text-slate-500 dark:text-slate-400" dir="ltr">{{ item.unique_identifier }}</p>
+                                    <p class="break-words text-sm font-semibold text-slate-900 dark:text-slate-100">{{ item.designation || catalog.name }}</p>
+                                </div>
+                                <span class="shrink-0 whitespace-nowrap text-sm tabular-nums">
+                                    <span class="font-semibold text-slate-900 dark:text-slate-100">{{ item.available_quantity ?? 0 }}</span>
+                                    <span class="text-slate-400"> / {{ item.quantity ?? 1 }}</span>
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                <Badge :label="stateLabel(item.status)" :color="statusColor(item.status)" />
+                                <span>{{ stateLabel(item.condition) }}</span>
+                                <span v-if="!item.branches?.length">· {{ t('equipment.all_branches') }}</span>
+                                <template v-else>
+                                    <span v-for="b in item.branches" :key="b.id">· {{ b.localized_name || b.name }}</span>
+                                </template>
+                            </div>
+                            <ul v-if="item.open_rentals?.length" class="space-y-1 text-sm text-slate-600 dark:text-slate-300">
+                                <li v-for="r in item.open_rentals" :key="r.id" class="flex flex-wrap items-center gap-1.5">
+                                    <RentalTypeBadge :type="r.type" />
+                                    <span class="min-w-0 break-words">{{ r.recipient_name || '—' }}</span>
+                                    <span v-if="(r.quantity ?? 1) > 1" class="text-xs text-slate-400">({{ r.quantity - (r.returned_quantity ?? 0) }})</span>
+                                    <IconButton v-if="can('equipment', 'edit')" icon="back" :label="t('return')" variant="success" plain size="sm" icon-only @click="openReturn(item, r)" />
+                                </li>
+                            </ul>
+                            <div class="-ms-1.5 flex flex-wrap items-center gap-0.5">
+                                <!-- Driven by available units, not status: a lot of 20 with 10 out is still lendable. -->
+                                <IconButton v-if="(item.available_quantity ?? 0) > 0 && can('equipment', 'edit')" icon="send" :label="t('rent')" variant="primary" plain size="sm" icon-only @click="openRent(item)" />
+                                <IconButton v-if="(item.quantity ?? 1) > 1 && (item.available_quantity ?? 0) > 0 && can('equipment', 'edit')" icon="alert" :label="t('equipment.mark_damaged')" plain size="sm" icon-only @click="openSplit(item)" />
+                                <IconButton v-if="item.status === 'Available' && !item.open_rentals?.length && can('equipment', 'edit')" icon="wrench" :label="t('send_to_repair')" plain size="sm" icon-only @click="repairItemId = item.id" />
+                                <IconButton v-if="item.status === 'Under Repair' && can('equipment', 'edit')" icon="check" :label="t('mark_fixed')" variant="success" plain size="sm" icon-only @click="fixedCondition = 'Good'; fixedItemId = item.id" />
+                                <IconButton v-if="['Available','Rented'].includes(item.status) && can('equipment', 'edit')" icon="xcircle" :label="t('lost')" variant="danger" plain size="sm" icon-only @click="lostItemId = item.id" />
+                                <IconButton v-if="item.status === 'Lost' && can('equipment', 'edit')" icon="restore" :label="t('restore')" variant="success" plain size="sm" icon-only @click="foundItemId = item.id" />
+                                <IconButton :href="route('equipment.items.history', item.id)" icon="calendar" :label="t('history')" plain size="sm" icon-only />
+                                <IconButton v-if="can('equipment', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(item)" />
+                                <IconButton v-if="!item.open_rentals?.length && can('equipment', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteItemId = item.id" />
+                            </div>
+                        </div>
+                    </li>
+                </ul>
                 <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">

@@ -579,68 +579,77 @@ function runBulk() {
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                             <thead class="bg-slate-50 dark:bg-slate-950">
                                 <tr>
-                                    <th class="w-10 px-4 py-3">
-                                        <input type="checkbox" :checked="allSelected" @change="toggleAll" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                    <!-- Column priority: the name cell always carries the membership ID
+                                         (and, below xl, category + status; the sidebar opens at lg, so lg is narrower than md) so the table fits its
+                                         container at every desktop width; overflow-x stays as a safety net. -->
+                                    <th class="w-10 px-3 py-3">
+                                        <input type="checkbox" :checked="allSelected" :aria-label="t('select_all')" @change="toggleAll" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('membership_id') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('category') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('position') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('documents') }}</th>
-                                    <th v-if="canSeeMoney" class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('debt') }}</th>
-                                    <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
+                                    <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
+                                    <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('category') }}</th>
+                                    <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('position') }}</th>
+                                    <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('status') }}</th>
+                                    <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('documents') }}</th>
+                                    <th v-if="canSeeMoney" class="px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('debt') }}</th>
+                                    <th class="px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"><span class="sr-only">{{ t('actions') }}</span></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 <tr v-for="(player, index) in players.data" :key="player.id" class="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                                     :class="selected.includes(player.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''">
-                                    <td class="px-4 py-3">
-                                        <input type="checkbox" :checked="selected.includes(player.id)" @change="toggleOne(player.id)" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                    <td class="px-3 py-3">
+                                        <input type="checkbox" :checked="selected.includes(player.id)" :aria-label="t('select_row')" @change="toggleOne(player.id)" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-sm font-mono text-slate-600 dark:text-slate-300">{{ player.membership_id }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3">
-                                        <Link :href="route('players.show', player.id)" :data-help="index === 0 ? 'player-row-first' : null" class="flex items-center gap-3 text-sm font-medium text-slate-900 dark:text-slate-100 hover:text-primary-600 dark:hover:text-primary-300">
+                                    <td class="min-w-[14rem] px-3 py-3">
+                                        <Link :href="route('players.show', player.id)" :data-help="index === 0 ? 'player-row-first' : null" class="group flex items-center gap-3">
                                             <img v-if="player.picture_url" :src="player.picture_url" :alt="player.firstname" loading="lazy" class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700" />
                                             <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-sm font-bold text-primary-600 ring-1 ring-primary-100 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/20">
                                                 {{ (player.lastname || player.firstname || '?').charAt(0).toUpperCase() }}
                                             </span>
-                                            {{ player.fullname || `${player.lastname} ${player.firstname}` }}
+                                            <span class="min-w-0">
+                                                <span class="block text-sm font-medium leading-snug text-slate-900 group-hover:text-primary-600 dark:text-slate-100 dark:group-hover:text-primary-300">{{ player.fullname || `${player.lastname} ${player.firstname}` }}</span>
+                                                <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                                    <span class="font-mono" dir="ltr">{{ player.membership_id }}</span>
+                                                    <span class="xl:hidden">· {{ player.category?.localized_name || player.category?.name || '-' }}</span>
+                                                    <Badge v-if="player.status" class="xl:hidden" :label="player.status.localized_name || player.status.name" color="primary" />
+                                                </span>
+                                            </span>
                                         </Link>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ player.category?.localized_name || player.category?.name || '-' }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
+                                    <td class="hidden whitespace-nowrap px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ player.category?.localized_name || player.category?.name || '-' }}</td>
+                                    <td class="hidden whitespace-nowrap px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">
                                         {{ player.position?.abbreviation || '-' }}
                                         <span v-if="player.other_positions?.length" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                                             :title="player.other_positions.map((p) => p.abbreviation).join(', ')">
                                             +{{ player.other_positions.length }}
                                         </span>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3">
+                                    <td class="hidden whitespace-nowrap px-3 py-3 xl:table-cell">
                                         <!-- Membership status (منخرط/معتزل…); the active/archived split is the view toggle. -->
                                         <Badge v-if="player.status" :label="player.status.localized_name || player.status.name" color="primary" />
                                         <span v-else class="text-sm text-slate-400">-</span>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3">
+                                    <td class="whitespace-nowrap px-3 py-3">
                                         <Badge v-if="Number(player.missing_documents_count) > 0" :label="t('doc_missing_count', { count: Number(player.missing_documents_count) })" color="rose" />
                                         <Icon v-else name="check" class="text-emerald-500 dark:text-emerald-400" :title="t('doc_complete')" />
                                     </td>
-                                    <td v-if="canSeeMoney" class="whitespace-nowrap px-4 py-3 text-end text-sm font-semibold"
+                                    <td v-if="canSeeMoney" class="whitespace-nowrap px-3 py-3 text-end text-sm font-semibold tabular-nums"
                                         :class="player.total_debt > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'">
                                         {{ formatMoney(player.total_debt || 0) }}
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-end">
-                                        <div class="flex items-center justify-end gap-1">
-                                            <IconButton :href="route('players.show', player.id)" icon="eye" :label="t('details')" variant="primary" plain size="sm" />
-                                            <IconButton :href="route('players.edit', player.id)" icon="pencil" :label="t('edit')" plain size="sm" />
-                                            <IconButton v-if="!player.archived" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="archiveId = player.id" />
-                                            <IconButton v-if="player.archived" icon="restore" :label="t('restore')" variant="success" plain size="sm" @click="restoreId = player.id" />
-                                            <IconButton v-if="player.archived" icon="trash" :label="t('delete_permanently')" variant="danger" plain size="sm" @click="forceId = player.id" />
+                                    <td class="whitespace-nowrap px-3 py-3 text-end">
+                                        <!-- icon-only: a name sliding open would widen the column and shift the whole table -->
+                                        <div class="flex items-center justify-end gap-0.5">
+                                            <IconButton :href="route('players.show', player.id)" icon="eye" :label="t('details')" variant="primary" plain size="sm" icon-only />
+                                            <IconButton :href="route('players.edit', player.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only />
+                                            <IconButton v-if="!player.archived" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="archiveId = player.id" />
+                                            <IconButton v-if="player.archived" icon="restore" :label="t('restore')" variant="success" plain size="sm" icon-only @click="restoreId = player.id" />
+                                            <IconButton v-if="player.archived" icon="trash" :label="t('delete_permanently')" variant="danger" plain size="sm" icon-only @click="forceId = player.id" />
                                         </div>
                                     </td>
                                 </tr>
                                 <tr v-if="!players.data.length">
-                                    <td :colspan="canSeeMoney ? 9 : 8" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
+                                    <td :colspan="canSeeMoney ? 8 : 7" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
                                 </tr>
                             </tbody>
                         </table>

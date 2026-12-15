@@ -9,8 +9,11 @@ import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     branches: Array,
@@ -150,7 +153,26 @@ function saveMembers() {
 
             <!-- List -->
             <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="branches ?? []" bare :href="(b) => route('branches.show', b.id)" :empty-text="t('no_results')">
+                    <template #leading="{ item }">
+                        <img v-if="item.logo_url" :src="item.logo_url" alt="" class="h-8 w-8 shrink-0 rounded object-contain" />
+                        <span v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ (item.localized_name || item.name || '?').charAt(0) }}</span>
+                    </template>
+                    <template #title="{ item }">{{ item.localized_name || item.name }}</template>
+                    <template #meta="{ item }">
+                        <span v-if="item.id === mainBranchId" class="rounded bg-primary-50 px-1.5 py-0.5 text-primary-700 dark:bg-primary-900/30 dark:text-primary-200">{{ t('main_branch') }}</span>
+                        <span class="font-mono" dir="ltr">{{ item.code }}</span>
+                        <span>{{ t('members') }}: {{ item.players_count }}</span>
+                    </template>
+                    <template #actions="{ item }">
+                        <IconButton v-if="item.id !== mainBranchId" icon="flag" :label="t('set_main_branch')" plain size="sm" icon-only @click="router.post(route('branches.main', item.id), {}, { preserveScroll: true })" />
+                        <IconButton icon="players" :label="t('members')" variant="primary" plain size="sm" icon-only @click="openMembers(item)" />
+                        <IconButton icon="pencil" :label="t('edit')" plain size="sm" icon-only :href="route('branches.show', item.id)" />
+                        <IconButton icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
                             <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>

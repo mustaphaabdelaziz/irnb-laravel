@@ -9,11 +9,14 @@ import InputError from '@/Components/InputError.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import Icon from '@/Components/Icon.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { ref, computed } from 'vue';
 
 const { t, locale } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     settings: { type: Object, required: true },
@@ -236,7 +239,17 @@ function destroy() {
                     <IconButton icon="save" :label="t('backup_now')" variant="primary" :disabled="backingUp || !destinationWritable" @click="backupNow" />
                 </div>
 
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per backup (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="backups || []" item-key="name" bare class="border-t border-slate-200 dark:border-slate-800" :empty-text="t('no_backups')">
+                    <template #title="{ item: backup }">{{ formatDate(backup.created_at) }}</template>
+                    <template #meta="{ item: backup }"><span class="tabular-nums">{{ formatSize(backup.bytes) }}</span></template>
+                    <template #actions="{ item: backup }">
+                        <IconButton icon="restore" :label="t('restore')" variant="success" plain size="sm" icon-only @click="askRestore(backup)" />
+                        <IconButton icon="external" :label="t('open_folder')" plain size="sm" icon-only @click="openFolder(backup.name)" />
+                        <IconButton icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleting = backup" />
+                    </template>
+                </PhoneCardList>
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>

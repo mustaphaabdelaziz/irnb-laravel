@@ -10,6 +10,8 @@ import CoachPayModal from '@/Pages/Coaches/Partials/CoachPayModal.vue';
 import { useCan } from '@/Composables/useCan.js';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { signedMoney } from '@/lib/signedMoney.js';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const props = defineProps({
     coach: { type: Object, required: true },
@@ -26,6 +28,7 @@ const props = defineProps({
 });
 const { t, locale } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const filters = reactive({ from: props.range.from, to: props.range.to });
 const apply = () => router.get(route('coaches.show', props.coach.id), { ...filters }, { preserveScroll: true });
@@ -108,7 +111,17 @@ const chips = () => (props.money ? [
             <section :class="card">
                 <h2 class="mb-3 font-bold text-slate-900 dark:text-slate-100">{{ t('coach.page.assignments') }}</h2>
                 <p v-if="!slots.length && !teams.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('coach.page.no_slots') }}</p>
-                <table v-if="slots.length" class="w-full text-sm">
+                <!-- Phones: one card per slot (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone && slots.length" bare class="-mx-4" :items="slots">
+                    <template #title="{ item: s }">{{ s.where }}</template>
+                    <template #meta="{ item: s }">
+                        <span>{{ weekdayName(s.weekday) }}</span>
+                        <span dir="ltr">{{ s.time }}</span>
+                        <span>{{ t(`comp.coach_${s.role}`) }}</span>
+                    </template>
+                    <template v-if="canSeeMoney" #aside="{ item: s }">{{ fmtMoney(s.rate ?? coach.default_rate) }}</template>
+                </PhoneCardList>
+                <table v-else-if="slots.length" class="w-full text-sm">
                     <tbody>
                         <tr v-for="s in slots" :key="s.id" class="border-t border-slate-100 first:border-0 dark:border-slate-800">
                             <td class="py-2 font-medium text-slate-800 dark:text-slate-200">{{ s.where }}</td>
@@ -137,7 +150,25 @@ const chips = () => (props.money ? [
                 <div v-if="money" class="mt-2 flex flex-wrap gap-2 text-sm">
                     <span v-for="[key, value] in chips()" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(`coach.money.${key}`) }}: <b class="tabular-nums"><bdi dir="ltr">{{ value }}</bdi></b></span>
                 </div>
-                <div class="mt-3 overflow-x-auto">
+                <!-- Phones: one card per session (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare class="-mx-4 mt-3" :items="sessions" item-key="session_id" :empty-text="t('coach.page.no_sessions')">
+                    <template #title="{ item: row }">
+                        <Link v-if="can('attendance', 'view')" :href="route('attendance.sessions.show', row.session_id)" class="text-primary-700 hover:underline dark:text-primary-300">{{ row.date }}</Link>
+                        <span v-else>{{ row.date }}</span>
+                        <span dir="ltr" class="ms-1 font-normal text-slate-500 dark:text-slate-400">{{ row.time }}</span>
+                    </template>
+                    <template #meta="{ item: row }">
+                        <span>{{ row.where }}</span>
+                        <span>{{ t(`comp.coach_${row.role}`) }}</span>
+                        <span :class="presenceClass(row)">
+                            {{ presenceLabel(row) }}
+                            <template v-if="row.replaces">({{ t('coach.replaces', { name: row.replaces }) }})</template>
+                        </span>
+                        <span v-if="money && row.status" class="rounded px-2 py-0.5" :class="statusClass(row.status)">{{ t(`coach.status.${row.status}`) }}</span>
+                    </template>
+                    <template v-if="canSeeMoney" #aside="{ item: row }">{{ row.counted ? fmtMoney(row.rate) : '—' }}</template>
+                </PhoneCardList>
+                <div v-else class="mt-3 overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                         <thead>
                             <tr class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
@@ -179,6 +210,29 @@ const chips = () => (props.money ? [
             <section v-if="money" :class="card">
                 <h2 class="mb-2 font-bold text-slate-900 dark:text-slate-100">{{ t('coach.money.payments') }}</h2>
                 <p v-if="!money.range.payments.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('coach.money.no_payments') }}</p>
+                <!-- Phones: one card per payment (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" bare class="-mx-4" :items="money.range.payments">
+                    <template #title="{ item: p }"><span :class="p.state === 'void' ? 'text-slate-400 line-through' : ''">{{ p.date }}</span></template>
+                    <template #meta="{ item: p }">
+                        <span :class="p.state === 'void' ? 'line-through' : ''">{{ t('coach.money.gross') }}: <span class="tabular-nums">{{ fmtMoney(p.gross) }}</span></span>
+                        <span :class="p.state === 'void' ? 'line-through' : ''">{{ t('coach.money.withheld') }}: <span class="tabular-nums">{{ fmtMoney(p.withheld) }}</span></span>
+                        <span>
+                            {{ t(`coach.method.${p.method}`) }}
+                            <template v-if="p.reference">
+                                <Link v-if="p.transaction_id && can('transactions', 'view')" :href="route('transactions.show', p.transaction_id)" class="ms-1 text-primary-700 hover:underline dark:text-primary-300">{{ p.reference }}</Link>
+                                <Link v-else-if="p.payment_order_id && can('payment_orders', 'view')" :href="route('payment-orders.show', p.payment_order_id)" class="ms-1 text-primary-700 hover:underline dark:text-primary-300">{{ p.reference }}</Link>
+                                <span v-else class="ms-1">{{ p.reference }}</span>
+                            </template>
+                        </span>
+                        <span v-if="p.state === 'pending'" class="rounded px-2 py-0.5" :class="stateClass(p.state)">{{ t('coach.payment_state.pending') }}</span>
+                        <span v-else-if="p.state === 'void'">{{ t('coach.payment_state.void') }}</span>
+                        <span v-else class="rounded px-2 py-0.5" :class="stateClass(p.state)">{{ t('coach.payment_state.counted') }}</span>
+                    </template>
+                    <template #aside="{ item: p }"><span :title="t('coach.money.net')" :class="p.state === 'void' ? 'text-slate-400 line-through' : ''">{{ fmtMoney(p.net) }}</span></template>
+                    <template #actions="{ item: p }">
+                        <IconButton v-if="p.state !== 'void'" :href="route('coaches.payments.slip', [coach.id, p.id])" external target="_blank" icon="print" :label="t('coach.slip.print')" plain size="sm" icon-only />
+                    </template>
+                </PhoneCardList>
                 <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                         <thead>
@@ -223,6 +277,15 @@ const chips = () => (props.money ? [
             <section v-if="money" :class="card">
                 <h2 class="mb-2 font-bold text-slate-900 dark:text-slate-100">{{ t('coach.money.adjustments') }}</h2>
                 <p v-if="!money.range.adjustments.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('coach.money.no_adjustments') }}</p>
+                <!-- Phones: one card per adjustment (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" bare class="-mx-4" :items="money.range.adjustments">
+                    <template #title="{ item: a }">{{ a.reason || '—' }}</template>
+                    <template #meta="{ item: a }"><span>{{ a.date }}</span></template>
+                    <template #aside="{ item: a }"><span :class="signed(a.amount)"><bdi dir="ltr">{{ fmtSigned(a.amount) }}</bdi></span></template>
+                    <template #actions="{ item: a }">
+                        <IconButton v-if="can('finance', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleting = a.id" />
+                    </template>
+                </PhoneCardList>
                 <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                         <thead>

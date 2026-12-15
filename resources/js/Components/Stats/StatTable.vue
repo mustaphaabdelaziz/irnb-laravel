@@ -5,6 +5,7 @@ import { useCurrency } from '@/Composables/useCurrency';
 import { useFormatDate } from '@/Composables/useFormatDate';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFormatNumber } from '@/Composables/useFormatNumber';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { columnTotals, sortRows } from '@/lib/statTable';
 
 /**
@@ -22,6 +23,11 @@ import { columnTotals, sortRows } from '@/lib/statTable';
  *
  * A controlled `sort` prop means the parent must echo the emitted `sort` back.
  * The totals label goes in the first column, so don't make that column summable.
+ *
+ * On a phone a table of 4+ columns stacks: one card per row, the first column
+ * as its title and the rest as label / value pairs, so nothing scrolls
+ * sideways. phone="scroll" keeps the table (a matrix whose columns only make
+ * sense side by side); phone="cards" stacks whatever the column count.
  */
 const props = defineProps({
     columns: { type: Array, required: true },
@@ -36,6 +42,7 @@ const props = defineProps({
     clickable: { type: Boolean, default: false },
     rowClass: { type: Function, default: null },
     maxHeight: { type: String, default: null },
+    phone: { type: String, default: 'auto' },
 });
 
 const emit = defineEmits(['sort', 'row-click']);
@@ -49,6 +56,32 @@ const { formatDate } = useFormatDate();
 // Inside a ChartCard the card's table box scrolls; a second scroll box here
 // would capture the sticky header and stop it sticking.
 const inScroller = inject('statTableInScroller', false);
+
+const isPhone = useIsPhone();
+const stacked = computed(() => isPhone.value && (props.phone === 'cards' || (props.phone === 'auto' && props.columns.length >= 4)));
+const sortableColumns = computed(() => props.columns.filter((column) => column.sortable));
+
+// Phones: the sort a header click gives, picked from a list instead.
+function onPhoneSort(event) {
+    const [key, dir] = event.target.value.split(':');
+    if (!key) return;
+    const next = { key, dir };
+    if (props.sortMode === 'client') localSort.value = next;
+    emit('sort', next);
+}
+
+// A card's title is its first column, unless that column is a date or a
+// reference and the next one is text (a name, a title): then the text is the
+// title and the date / reference a small line above it.
+const KICKER_KEY = /(^|_)(id|ref|reference|code|serial|date|day)$/;
+const kickerFirst = computed(() => {
+    const [first, second] = props.columns;
+    if (!first || !second || NUMERIC.includes(second.format) || /time|kickoff/.test(second.key)) return false;
+
+    return first.format === 'date' || KICKER_KEY.test(first.key);
+});
+const cardFields = (cells) => cells.slice(kickerFirst.value ? 2 : 1).filter(({ text }) => text !== '—');
+const isWide = ({ column, text }) => !isNumeric(column) && column.format !== 'date' && text.length > 18;
 
 const NUMERIC = ['number', 'money', 'percent'];
 const isNumeric = (column) => NUMERIC.includes(column.format);
@@ -153,7 +186,67 @@ const STICKY_FIRST = 'sticky start-0 bg-card shadow-[inset_-1px_0_0_hsl(var(--bo
 
 <template>
     <div>
-        <div :class="inScroller ? '' : ['overflow-auto', maxHeight]">
+        <!-- Phones: one card per row (see the note at the top). -->
+        <div v-if="stacked">
+            <label v-if="sortableColumns.length" class="mb-2 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+                {{ t('stats.sort_label') }}
+                <select
+                    class="rounded-lg border-border bg-card py-1 ps-2 pe-8 text-xs text-foreground focus:border-primary-500 focus:ring-primary-500"
+                    :value="activeSort ? activeSort.key + ':' + activeSort.dir : ''"
+                    @change="onPhoneSort"
+                >
+                    <option value="">—</option>
+                    <template v-for="column in sortableColumns" :key="column.key">
+                        <option :value="column.key + ':' + (isNumeric(column) ? 'desc' : 'asc')">{{ column.label }} {{ isNumeric(column) ? '↓' : '↑' }}</option>
+                        <option :value="column.key + ':' + (isNumeric(column) ? 'asc' : 'desc')">{{ column.label }} {{ isNumeric(column) ? '↑' : '↓' }}</option>
+                    </template>
+                </select>
+            </label>
+            <p v-if="!displayRows.length" class="px-3 py-10 text-center text-sm text-muted-foreground">{{ emptyText ?? t('stats.empty') }}</p>
+            <ul v-else class="divide-y divide-border/60" :class="inScroller ? '' : maxHeight ? ['overflow-auto', maxHeight] : ''">
+                <li
+                    v-for="{ row, key, cells } in bodyRows"
+                    :key="key"
+                    class="px-1 py-3"
+                    :class="[clickable ? 'cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-none' : '', rowClass?.(row)]"
+                    :tabindex="clickable ? 0 : undefined"
+                    @click="onRowActivate($event, row)"
+                    @keydown.enter="onRowActivate($event, row)"
+                >
+                    <p v-if="kickerFirst" class="text-xs tabular-nums text-muted-foreground">
+                        <slot :name="`cell-${cells[0].column.key}`" :row="row" :value="cells[0].value" :formatted="cells[0].text"><bdi>{{ cells[0].text }}</bdi></slot>
+                    </p>
+                    <p class="break-words text-sm font-semibold text-foreground">
+                        <slot :name="`cell-${cells[kickerFirst ? 1 : 0].column.key}`" :row="row" :value="cells[kickerFirst ? 1 : 0].value" :formatted="cells[kickerFirst ? 1 : 0].text">
+                            <bdi>{{ cells[kickerFirst ? 1 : 0].text }}</bdi>
+                        </slot>
+                    </p>
+                    <dl class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                        <div v-for="cell in cardFields(cells)" :key="cell.column.key" class="min-w-0" :class="isWide(cell) ? 'col-span-2' : ''">
+                            <dt class="text-xs text-muted-foreground">{{ cell.column.label }}</dt>
+                            <dd class="break-words text-sm text-foreground" :class="isNumeric(cell.column) || cell.column.format === 'date' ? 'tabular-nums' : ''">
+                                <slot :name="`cell-${cell.column.key}`" :row="row" :value="cell.value" :formatted="cell.text">
+                                    <template v-if="isNumeric(cell.column)"><bdi>{{ cell.text }}</bdi><span v-if="cell.column.format === 'money' && cell.text !== '—'" class="ms-1 text-xs text-muted-foreground">{{ currencyLabel }}</span></template>
+                                    <template v-else>{{ cell.text }}</template>
+                                </slot>
+                            </dd>
+                        </div>
+                    </dl>
+                </li>
+            </ul>
+            <div v-if="totalsRow && displayRows.length" class="mt-2 rounded-xl bg-muted/50 px-3 py-3">
+                <p class="text-sm font-semibold text-foreground">{{ totalLabel ?? t('stats.total') }}</p>
+                <dl class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                    <template v-for="column in columns.slice(1)" :key="column.key">
+                        <div v-if="column.total === 'sum' && totalsRow[column.key] !== undefined" class="min-w-0">
+                            <dt class="text-xs text-muted-foreground">{{ column.label }}</dt>
+                            <dd class="text-sm font-semibold tabular-nums text-foreground"><bdi>{{ format(column, totalsRow[column.key]) }}</bdi><span v-if="column.format === 'money' && format(column, totalsRow[column.key]) !== '—'" class="ms-1 text-xs font-normal text-muted-foreground">{{ currencyLabel }}</span></dd>
+                        </div>
+                    </template>
+                </dl>
+            </div>
+        </div>
+        <div v-else :class="inScroller ? '' : ['overflow-auto', maxHeight]">
         <table class="w-full border-collapse text-sm">
             <thead>
                 <tr>

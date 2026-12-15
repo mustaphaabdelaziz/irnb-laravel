@@ -9,6 +9,8 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import CategoryManager from '@/Components/CategoryManager.vue';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useCan } from '@/Composables/useCan';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -19,6 +21,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 const { formatMoney } = useFormatMoney();
+const isPhone = useIsPhone();
 
 /* ----- Fiscal years ----- */
 const yearForm = useForm({ year: props.seasonOptions[1]?.value ?? null, opening_balance: 0, label: '' });
@@ -108,7 +111,33 @@ function resetFinance() {
             <!-- Fiscal years -->
             <section data-help="fy-table" class="card overflow-hidden">
                 <p class="border-b border-slate-100 px-5 py-3 text-sm font-bold text-slate-700 dark:border-slate-800 dark:text-slate-200">{{ t('fiscal_year') }}</p>
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per fiscal year (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare :items="years">
+                    <template #title="{ item: y }">{{ y.season_label }}</template>
+                    <template #meta="{ item: y }">
+                        <span class="inline-flex rounded-full px-2.5 py-0.5 font-bold" :class="y.status === 'closed' ? 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'">{{ y.status === 'closed' ? t('closed') : t('open') }}</span>
+                        <span>{{ t('net') }}: <span class="tabular-nums">{{ formatMoney((Number(y.total_income) || 0) - (Number(y.total_expense) || 0)) }}</span></span>
+                        <span v-if="y.status === 'closed'">{{ t('finance.opening_balance') }}: <span class="tabular-nums">{{ formatMoney(y.opening_balance) }}</span></span>
+                    </template>
+                    <template #below="{ item: y }">
+                        <label v-if="y.status !== 'closed'" class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            {{ t('finance.opening_balance') }}
+                            <input
+                                type="number" step="0.01"
+                                :value="openingEdits[y.id] ?? y.opening_balance"
+                                @input="openingEdits[y.id] = $event.target.value"
+                                @blur="saveOpening(y)"
+                                class="w-32 rounded-lg border-slate-200 bg-slate-50 py-1 text-end text-sm dark:border-slate-700 dark:bg-slate-800"
+                            />
+                        </label>
+                    </template>
+                    <template #actions="{ item: y }">
+                        <IconButton v-if="y.status !== 'closed'" icon="archive" :label="t('close_year')" plain size="sm" icon-only @click="askClose(y)" />
+                        <IconButton v-else icon="refresh" :label="t('reopen_year')" variant="primary" plain size="sm" icon-only @click="askReopen(y)" />
+                        <IconButton v-if="y.can_delete" icon="trash" :label="t('delete_year')" variant="danger" plain size="sm" icon-only @click="askDeleteYear(y)" />
+                    </template>
+                </PhoneCardList>
+                <div v-else class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead class="text-xs uppercase tracking-wide text-slate-400">
                             <tr class="border-b border-slate-100 dark:border-slate-800">

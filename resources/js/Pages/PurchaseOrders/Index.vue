@@ -10,8 +10,11 @@ import { useCan } from '@/Composables/useCan';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFormatDate } from '@/Composables/useFormatDate';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { can } = useCan();
 const { formatMoney } = useFormatMoney();
 const { formatDate } = useFormatDate();
@@ -60,7 +63,24 @@ const STATUS_COLOR = { draft: 'slate', sent: 'blue', received: 'emerald', cancel
                 </select>
             </div>
 
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per order (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="orders.data" :href="(o) => route('purchase-orders.show', o.id)">
+                <template #title="{ item: o }">
+                    {{ o.supplier || '—' }}
+                    <span v-if="o.is_legacy" class="ms-1 rounded bg-slate-100 px-1 text-xs font-normal text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('po.legacy') }}</span>
+                </template>
+                <template #meta="{ item: o }">
+                    <bdi dir="ltr" class="font-mono">{{ o.reference }}</bdi>
+                    <bdi dir="ltr">{{ formatDate(o.order_date) }}</bdi>
+                    <span v-if="o.requested_by">{{ o.requested_by }}</span>
+                    <Badge :label="statusLabel('purchase_order', o.status)" :color="STATUS_COLOR[o.status]" />
+                </template>
+                <template #aside="{ item: o }">
+                    <bdi v-if="o.total !== null" dir="ltr">{{ formatMoney(o.total) }}</bdi>
+                    <span v-else class="text-xs font-normal text-slate-400 dark:text-slate-500">{{ t('pur.unpriced') }}</span>
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                         <tr>

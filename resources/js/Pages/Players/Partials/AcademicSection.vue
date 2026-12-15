@@ -13,6 +13,8 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import AcademicGradeModal from '@/Pages/Players/Partials/AcademicGradeModal.vue';
 import AcademicYearModal from '@/Pages/Players/Partials/AcademicYearModal.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const props = defineProps({
     player: { type: Object, required: true },
@@ -24,6 +26,7 @@ const props = defineProps({
 
 const { t, locale } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 const rtl = computed(() => locale.value === 'ar');
 const { themeVersion } = useChartTheme();
 
@@ -193,6 +196,51 @@ const gradeClass = (grade, scale) => (passes(grade, scale) ? 'text-emerald-700 d
         </div>
 
         <div v-if="!years.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_gpa_records') }}</div>
+        <!-- Phones: one card per school year (PhoneCardList), the trimesters as a 3-cell strip -->
+        <PhoneCardList v-else-if="isPhone" bare class="border-t border-slate-100 dark:border-slate-800" :items="rows" :item-key="(r) => r.year.id">
+            <template #title="{ item }"><bdi dir="ltr" class="tabular-nums">{{ yearLabel(item.year.academic_year) }}</bdi></template>
+            <template #meta="{ item }">
+                <span v-if="item.year.education_level">{{ t(`education_level_${item.year.education_level}`) }}</span>
+                <span v-if="item.year.institution">{{ item.year.institution }}</span>
+                <span v-if="item.year.field_of_study">{{ item.year.field_of_study }}</span>
+            </template>
+            <template #aside="{ item }">
+                <template v-if="hasAverage(item.year)">
+                    <bdi dir="ltr" class="tabular-nums" :class="gradeClass(item.year.average, item.year.scale)">
+                        {{ fmt(item.year.average) }}<span class="text-xs font-normal text-slate-400"> / {{ item.year.scale }}</span>
+                    </bdi>
+                    <span v-if="item.year.is_provisional" class="block text-end text-[10px] font-medium text-amber-600 dark:text-amber-400">{{ t('provisional') }}</span>
+                </template>
+                <span v-else class="font-normal text-slate-400">—</span>
+            </template>
+            <template #actions="{ item }">
+                <IconButton v-if="can('players', 'edit')" icon="pencil" :label="t('edit_year')" plain size="sm" icon-only @click="openYear(item.year)" />
+                <IconButton v-if="can('players', 'delete')" icon="trash" :label="t('delete_year')" variant="danger" plain size="sm" icon-only @click="removingYearId = item.year.id" />
+            </template>
+            <template #below="{ item }">
+                <div class="grid grid-cols-3 gap-1.5">
+                    <div v-for="cell in item.cells" :key="cell.period" class="flex flex-col items-center gap-0.5 rounded-lg bg-slate-50 px-1 py-1.5 text-center dark:bg-slate-800/60">
+                        <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t(`period_${cell.period}`) }}</span>
+                        <component :is="canEdit ? 'button' : 'div'" v-if="cell.record" :type="canEdit ? 'button' : undefined"
+                            :title="cell.record.remark || undefined"
+                            class="flex w-full flex-col items-center gap-1 rounded-lg px-1 py-0.5"
+                            :class="{ 'hover:bg-white dark:hover:bg-slate-700': canEdit }"
+                            @click="openEdit(item.year, cell.record)">
+                            <bdi dir="ltr" class="text-sm font-semibold tabular-nums" :class="gradeClass(cell.record.gpa, item.year.scale)">
+                                {{ fmt(cell.record.gpa) }}<span class="text-xs font-normal text-slate-400"> / {{ item.year.scale }}</span>
+                            </bdi>
+                            <span v-if="cell.record.certificate"
+                                class="rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ring-1 ring-inset"
+                                :class="CERTIFICATE_CLASSES[cell.record.certificate]">{{ t(`certificate_short_${cell.record.certificate}`) }}</span>
+                        </component>
+                        <IconButton v-else-if="can('players', 'add')" icon="plus" :label="t('add_gpa')" plain size="sm" icon-only
+                            class="border border-dashed border-slate-300 dark:border-slate-700"
+                            @click="openAdd(item.year.academic_year, cell.period)" />
+                        <span v-else class="text-sm text-slate-400">—</span>
+                    </div>
+                </div>
+            </template>
+        </PhoneCardList>
         <div v-else class="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                 <thead class="bg-slate-50 dark:bg-slate-950">

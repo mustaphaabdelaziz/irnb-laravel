@@ -29,8 +29,11 @@ import { ref, computed, watch } from 'vue';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { paymentStatusColor } from '@/lib/statusLabels';
 import { useCan } from '@/Composables/useCan';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { currencyLabel } = useCurrency();
 const { statusLabel } = useStatusLabel();
 const { formatMoney } = useFormatMoney();
@@ -582,6 +585,31 @@ function formatPlainDate(val) {
                     </div>
                 </div>
                 <div v-if="!subscriptions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_data') }}</div>
+                <!-- Phones: one card per subscription (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" bare :items="subscriptions">
+                    <template #title="{ item }">
+                        {{ item.subscription?.name || item.label || '-' }}
+                        <span v-if="item.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
+                    </template>
+                    <template #meta="{ item }">
+                        <span>{{ item.subscription ? (item.subscription.year_label || t('subscription_kind_exceptional')) : (item.year || '-') }}</span>
+                        <Badge :label="t(paymentStatus(item))" :color="paymentStatusColor(paymentStatus(item))" />
+                    </template>
+                    <template #below="{ item }">
+                        <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+                            <span>{{ t('amount') }}: <span class="tabular-nums">{{ formatMoney(item.amount_owed) }}</span></span>
+                            <span v-if="discountLabel(item)" class="text-amber-700 dark:text-amber-400">{{ t('discount') }}: {{ discountLabel(item) }}</span>
+                            <span class="text-emerald-700 dark:text-emerald-300">{{ t('amount_paid') }}: <span class="tabular-nums">{{ formatMoney(item.amount_paid) }}</span></span>
+                        </div>
+                    </template>
+                    <template #aside="{ item }">
+                        <span :class="parseFloat(item.remaining_amount) > 0 ? 'text-rose-700 dark:text-rose-300' : 'font-normal text-slate-500 dark:text-slate-400'">{{ formatMoney(item.remaining_amount) }}</span>
+                    </template>
+                    <template v-if="can('subscriptions', 'edit')" #actions="{ item }">
+                        <IconButton icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openSubEdit(item)" />
+                        <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" icon-only @click="askRemoveSub(item)" />
+                    </template>
+                </PhoneCardList>
                 <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
@@ -633,6 +661,23 @@ function formatPlainDate(val) {
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('transaction_history') }}</h3>
                 </div>
                 <div v-if="!transactions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_transactions') }}</div>
+                <!-- Phones: one card per payment (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" bare :items="transactions">
+                    <template #title="{ item }">{{ item.display_title }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ formatDate(item.transaction_date) }}</span>
+                        <span>{{ statusLabel('payment_method', item.payment_method) }}</span>
+                        <span>{{ accountLabel(item.finance_account) }}</span>
+                    </template>
+                    <template #aside="{ item }">
+                        <span :class="item.transaction_type === 'income' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">{{ item.transaction_type === 'income' ? '+' : '-' }}{{ formatMoney(item.amount) }}</span>
+                    </template>
+                    <template #actions="{ item }">
+                        <IconButton v-if="item.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', item.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only />
+                        <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(item)" />
+                        <IconButton v-if="can('transactions', 'delete')" icon="trash" :label="t('remove')" variant="danger" plain size="sm" icon-only @click="askRemove(item)" />
+                    </template>
+                </PhoneCardList>
                 <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">

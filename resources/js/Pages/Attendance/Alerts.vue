@@ -11,6 +11,8 @@ import IconButton from '@/Components/IconButton.vue';
 import MailPrintButton from '@/Components/MailPrintButton.vue';
 import { useCan } from '@/Composables/useCan';
 import { pct, periodQuery } from '@/lib/attendanceStats';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 /**
  * Players at risk (AtRisk on the server) for a period, the current season by
@@ -31,6 +33,7 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const branchQuery = computed(() => (props.branchId ? { branch_id: props.branchId } : {}));
 const categoryQuery = computed(() => (props.categoryId ? { category_id: props.categoryId } : {}));
@@ -101,6 +104,31 @@ const th = 'p-2 font-semibold';
 
             <section :class="[card, 'overflow-x-auto']">
                 <p v-if="!rows.length" class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('att.risk.none') }}</p>
+                <!-- Phones: one card per player (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" bare :items="rows" item-key="player_id" :href="can('players', 'view') ? profileHref : null">
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ item.category ?? '—' }}</span>
+                        <span>{{ t('att.risk.col.last_session') }}: <bdi dir="ltr">{{ item.last_date ?? '—' }}</bdi></span>
+                        <span v-if="item.low_score" class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{{ t('att.risk.flag.low_score') }}</span>
+                        <span v-if="item.streak" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{{ t('att.risk.flag.streak') }}</span>
+                    </template>
+                    <template #below="{ item }">
+                        <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            <span>{{ t('att.col.expected') }}: <span class="tabular-nums text-slate-700 dark:text-slate-200">{{ item.expected }}</span></span>
+                            <span>{{ t('att.risk.col.unexcused') }}: <span class="tabular-nums text-slate-700 dark:text-slate-200">{{ item.unexcused }}</span></span>
+                            <span>{{ t('att.risk.col.current_streak') }}: <span class="tabular-nums text-slate-700 dark:text-slate-200">{{ item.current_streak }}</span></span>
+                            <span>{{ t('att.risk.col.longest_streak') }}: <span class="tabular-nums" :class="item.streak ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200'">{{ item.longest_streak }}</span></span>
+                        </div>
+                    </template>
+                    <template #aside="{ item }">
+                        <bdi dir="ltr" :class="{ 'text-rose-600 dark:text-rose-400': item.low_score }">{{ pct(item.score_pct) }}</bdi>
+                    </template>
+                    <template #actions="{ item }">
+                        <MailPrintButton :href="letterHref(item)" :source="letterSource(item)" icon="mail" :label="t('att.letter.print')" plain size="sm" icon-only />
+                        <IconButton v-if="can('players', 'view')" :href="profileHref(item)" icon="user" :label="t('att.risk.open_profile')" variant="primary" plain size="sm" icon-only />
+                    </template>
+                </PhoneCardList>
                 <table v-else class="w-full min-w-[64rem] text-sm">
                     <thead>
                         <tr class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">

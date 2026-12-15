@@ -1,14 +1,18 @@
 <script setup>
+import IconButton from '@/Components/IconButton.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import TextInput from '@/Components/TextInput.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t, locale } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     twoFactor: { type: Object, required: true },
@@ -149,6 +153,21 @@ const linkClass = 'text-sm font-semibold text-primary-700 hover:underline dark:t
         <div data-help="two-factor-devices">
             <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ t('two_factor.security.devices_title') }}</h3>
             <p v-if="!twoFactor.devices.length" class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ t('two_factor.security.devices_empty') }}</p>
+            <!-- Phones: one card per device (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-else-if="isPhone" :items="twoFactor.devices" bare class="-mx-4 mt-2">
+                <template #title="{ item: d }">
+                    <span dir="ltr">{{ d.label }}</span>
+                    <span v-if="d.current" class="ms-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-normal text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{{ t('two_factor.security.device_this') }}</span>
+                </template>
+                <template #meta="{ item: d }">
+                    <span>{{ t('two_factor.security.col_ip') }}: <span dir="ltr">{{ d.ip || '-' }}</span></span>
+                    <span class="basis-full">{{ t('two_factor.security.col_last_used') }}: {{ when(d.last_used_at) }}</span>
+                    <span class="basis-full">{{ t('two_factor.security.col_expires') }}: {{ when(d.expires_at) }}</span>
+                </template>
+                <template #actions="{ item: d }">
+                    <IconButton icon="trash" :label="t('two_factor.security.device_remove')" variant="danger" plain size="sm" icon-only @click="removeDevice(d.id)" />
+                </template>
+            </PhoneCardList>
             <div v-else class="mt-2 overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead>

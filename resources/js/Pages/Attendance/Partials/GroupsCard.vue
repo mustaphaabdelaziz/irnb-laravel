@@ -8,6 +8,8 @@ import Modal from '@/Components/Modal.vue';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { groupSections, memberSave, tickAll } from '@/lib/groupMembers';
 import { localToday } from '@/lib/localDate';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const props = defineProps({
     branches: { type: Array, default: () => [] },
@@ -16,6 +18,7 @@ const props = defineProps({
     rosters: { type: [Object, Array], default: () => ({}) }, // key => [{ id, name, group_id }]; [] when there is no group
 });
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const today = localToday();
 
 const input = 'rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900';
@@ -145,7 +148,20 @@ function savePlayers() {
             <ul v-if="waitingOpen === s.key" class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-amber-800 dark:text-amber-300">
                 <li v-for="p in s.waiting" :key="p.id">{{ p.name }}</li>
             </ul>
-            <table class="mt-1 w-full text-sm">
+            <!-- Phones: one card per group (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" bare class="-mx-4 mt-1" :items="s.groups">
+                <template #title="{ item: g }">{{ g.name }}</template>
+                <template #meta="{ item: g }">{{ t('att.group_count', { n: g.members }) }}</template>
+                <template #actions="{ item: g }">
+                    <IconButton icon="players" :label="t('att.group_players')" plain size="sm" icon-only @click="openPlayers(g)" />
+                    <IconButton icon="pencil" :label="t('att.edit')" plain size="sm" icon-only @click="edit(g)" />
+                    <span v-if="g.in_use" class="inline-flex cursor-not-allowed" :title="t('flash.training_group_in_use')">
+                        <IconButton icon="trash" :label="t('att.delete')" variant="danger" plain size="sm" icon-only disabled />
+                    </span>
+                    <IconButton v-else icon="trash" :label="t('att.delete')" variant="danger" plain size="sm" icon-only @click="destroy(g)" />
+                </template>
+            </PhoneCardList>
+            <table v-else class="mt-1 w-full text-sm">
                 <tbody>
                     <tr v-for="g in s.groups" :key="g.id">
                         <td class="py-1.5 font-medium">{{ g.name }}</td>

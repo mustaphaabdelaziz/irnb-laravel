@@ -8,8 +8,10 @@ import Icon from '@/Components/Icon.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import IconButton from '@/Components/IconButton.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { stateLabel as stateLabelOf } from '@/lib/stateLabel';
 import { useCan } from '@/Composables/useCan';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { initialFound, unitTotals, clampFound } from '@/lib/stocktake';
 
 const props = defineProps({
@@ -20,6 +22,7 @@ const props = defineProps({
 });
 const { t, locale } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 const stateLabel = (v) => stateLabelOf(t, v);
 
 const isOpen = computed(() => props.session.status === 'in_progress');
@@ -186,7 +189,7 @@ const discrepancies = computed(() => props.session.items.filter((l) =>
             <template v-if="isOpen">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="text-sm text-slate-500 dark:text-slate-400">{{ fmtDate(session.session_date) }} · {{ t(session.type) }}</p>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
                         <IconButton v-if="canCount" icon="check" :label="t('mark_all_found')" variant="success" data-help="stk-mark-all" @click="markAllFound" />
                         <button v-if="canCount" data-help="stk-save-counts" @click="saveCounts" class="rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-bold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900">{{ t('save_counts') }}</button>
                         <button v-if="canCount" data-help="stk-complete" @click="complete" class="rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-700">{{ t('complete_inventory') }}</button>
@@ -231,7 +234,21 @@ const discrepancies = computed(() => props.session.items.filter((l) =>
             <template v-else>
                 <div class="card p-5">
                     <p class="mb-3 text-sm font-bold text-slate-700 dark:text-slate-200">{{ t('report') }} · {{ t('discrepancy') }}</p>
-                    <div v-if="discrepancies.length" class="overflow-x-auto">
+                    <!-- Phones: one card per discrepancy (PhoneCardList), same pattern as the players list -->
+                    <PhoneCardList v-if="discrepancies.length && isPhone" :items="discrepancies" bare class="-mx-5 border-t border-slate-100 dark:border-slate-800">
+                        <template #title="{ item: l }">{{ l.item?.unique_identifier }}</template>
+                        <template #meta="{ item: l }"><span>{{ l.item?.catalog?.name }}</span></template>
+                        <template #aside="{ item: l }">
+                            <span v-if="l.expected_quantity > 1" dir="ltr" :class="l.found_units >= l.expected_quantity ? 'text-emerald-600 dark:text-emerald-400' : (l.found_units > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-500 dark:text-rose-400')">{{ l.found_units }} / {{ l.expected_quantity }}</span>
+                            <span v-else :class="l.found ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'"><Icon :name="l.found ? 'check' : 'xcircle'" /></span>
+                        </template>
+                        <template #below="{ item: l }">
+                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('expected') }}: {{ stateLabel(l.expected_condition) }}<span v-if="l.expected_location"> · {{ l.expected_location }}</span></p>
+                            <p class="text-xs text-slate-700 dark:text-slate-300">{{ t('actual') }}: {{ stateLabel(l.actual_condition) }}<span v-if="l.actual_location"> · {{ l.actual_location }}</span></p>
+                            <p v-if="l.note" class="break-words text-xs text-slate-500 dark:text-slate-400">{{ t('note') }}: {{ l.note }}</p>
+                        </template>
+                    </PhoneCardList>
+                    <div v-else-if="discrepancies.length" class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="text-xs uppercase tracking-wide text-slate-400">
                                 <tr class="border-b border-slate-100 dark:border-slate-800">

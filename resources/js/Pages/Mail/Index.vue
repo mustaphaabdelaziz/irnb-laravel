@@ -3,15 +3,18 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
 import Badge from '@/Components/Badge.vue';
 import TextInput from '@/Components/TextInput.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan';
 import { useFormatDate } from '@/Composables/useFormatDate';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
 const { formatDate } = useFormatDate();
+const isPhone = useIsPhone();
 
 const props = defineProps({ entries: Object, filters: Object, years: Array });
 
@@ -58,7 +61,22 @@ watch(filters, () => {
                 </select>
             </div>
 
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per entry (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="entries.data" :href="(e) => route('mail.show', e.id)" :empty-text="t('no_results')">
+                <template #title="{ item: e }">{{ e.subject || e.correspondent || '—' }}</template>
+                <template #meta="{ item: e }">
+                    <span class="font-mono"><bdi>{{ e.reference || '—' }}</bdi></span>
+                    <span v-if="e.is_legacy" class="rounded bg-slate-100 px-1 text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('po.legacy') }}</span>
+                    <bdi v-if="e.entry_date" dir="ltr">{{ formatDate(e.entry_date) }}</bdi>
+                    <span v-if="e.subject && e.correspondent">{{ t(direction === 'out' ? 'mreg.recipient' : 'mreg.sender') }}: {{ e.correspondent }}</span>
+                    <Badge :label="t('mreg.status.' + e.status)" :color="STATUS_COLOR[e.status]" />
+                </template>
+                <template #below="{ item: e }">
+                    <Link v-if="e.source_url" :href="e.source_url" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ t('mreg.source_label') }}: {{ t('mreg.source.' + e.source_type) }}</Link>
+                    <span v-else-if="e.source_type" class="text-xs text-slate-500 dark:text-slate-400">{{ t('mreg.source_label') }}: {{ t('mreg.source.' + e.source_type) }}</span>
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                         <tr>

@@ -12,6 +12,8 @@ import SeasonSelect from '@/Components/Competitions/SeasonSelect.vue';
 import StatsLeaders from '@/Components/Competitions/StatsLeaders.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
 import CompletionBar from '@/Components/Stats/CompletionBar.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { useFormatNumber } from '@/Composables/useFormatNumber';
 import { completionBarProps } from '@/lib/completion';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
@@ -21,6 +23,7 @@ import { useCan } from '@/Composables/useCan.js';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     team: Object, season: Number, seasons: Array, roster: Array, candidates: Array, previousRosterCount: Number,
@@ -52,6 +55,12 @@ function addPlayer(id) {
     const c = props.candidates.find((x) => x.id === Number(id));
     if (c) rows.value.push({ player_id: c.id, name: c.name, category: c.category, shirt_number: null, injured: false, left_branch: false });
     pick.value = '';
+}
+
+// Phone cards remove by row, not by index (the card list has no index).
+function removeRow(row) {
+    const i = rows.value.indexOf(row);
+    if (i !== -1) rows.value.splice(i, 1);
 }
 
 function saveRoster() {
@@ -140,7 +149,24 @@ const tabs = computed(() => ['roster', 'coaches', 'competitions', 'games', ...(c
                     </details>
                 </template>
 
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm" data-help="team-roster-table">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare class="-mx-5" :items="rows" item-key="player_id" :empty-text="t('comp.roster_empty')">
+                    <template #leading="{ item }">
+                        <TextInput v-if="canManage" v-model.number="item.shirt_number" type="number" min="0" max="99" class="w-16 shrink-0" :aria-label="t('comp.shirt')" />
+                        <span v-else-if="item.shirt_number !== null && item.shirt_number !== ''" class="w-8 shrink-0 text-center font-mono text-slate-500 dark:text-slate-400">{{ item.shirt_number }}</span>
+                    </template>
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ item.category }}</span>
+                        <span v-if="item.left_branch" class="rounded bg-slate-200 px-1.5 py-0.5 text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ t('comp.left_branch') }}</span>
+                        <PlayerBadges :flags="item.flags" />
+                    </template>
+                    <template #below="{ item }"><InputError :message="rosterForm.errors[`players.${rows.indexOf(item)}.shirt_number`]" /></template>
+                    <template #actions="{ item }">
+                        <IconButton v-if="canManage" icon="trash" :label="t('comp.remove')" variant="danger" plain size="sm" icon-only @click="removeRow(item)" />
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm" data-help="team-roster-table">
                     <thead>
                         <tr class="text-xs uppercase text-slate-500 dark:text-slate-400">
                             <th class="w-20 py-2 text-start">{{ t('comp.shirt') }}</th>

@@ -13,9 +13,12 @@ import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { computed, ref } from 'vue';
 import { localToday } from '@/lib/localDate';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t, locale } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     coaches: Array,
@@ -132,7 +135,31 @@ const money = (value) => (value === null || value === undefined || value === '' 
                 </div>
             </div>
 
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per coach (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="shown" :href="(c) => route('coaches.show', c.id)">
+                <template #title="{ item: c }">
+                    <span :class="{ 'opacity-60': !c.is_active }">{{ c.name }}</span>
+                    <span v-if="c.link_lost" class="ms-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{{ t('coach.link_lost') }}</span>
+                </template>
+                <template #meta="{ item: c }">
+                    <span>{{ t('coach.kind.' + c.kind) }}</span>
+                    <span v-if="!c.is_active" class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t('coach.inactive') }}</span>
+                    <span v-if="canSeeMoney" :class="c.is_paid ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="rounded px-1.5 py-0.5 font-medium">
+                        {{ c.is_paid ? t('coach.paid') : t('coach.volunteer') }}
+                    </span>
+                    <bdi v-if="c.phone" dir="ltr">{{ c.phone }}</bdi>
+                    <span v-if="multiBranch && c.branch_names.length">{{ c.branch_names.join(listSep) }}</span>
+                    <span v-if="c.teams.length">{{ c.teams.join(listSep) }}</span>
+                </template>
+                <template v-if="canSeeMoney" #aside="{ item: c }">
+                    <span :title="t('coach.field.default_rate')">{{ c.is_paid ? money(c.default_rate) : '' }}</span>
+                </template>
+                <template #actions="{ item: c }">
+                    <IconButton v-if="can('coaches', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="open(c)" />
+                    <IconButton v-if="can('coaches', 'delete') && !c.in_use" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = c.id" />
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">

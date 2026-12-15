@@ -9,9 +9,12 @@ import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { ref } from 'vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 defineProps({ opponents: Array });
 
@@ -70,7 +73,36 @@ function destroy() {
             </form>
 
             <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800" data-help="opp-list">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="opponents ?? []" bare :empty-text="t('no_results')">
+                    <template #leading="{ item }">
+                        <img v-if="item.logo_url" :src="item.logo_url" alt="" class="h-7 w-7 shrink-0 rounded object-contain" />
+                    </template>
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span v-if="item.city">{{ item.city }}</span>
+                        <span>{{ t('games') }}: {{ item.games_count }}</span>
+                    </template>
+                    <template #below="{ item }">
+                        <div v-if="editingId === item.id" class="space-y-2">
+                            <TextInput v-model="editForm.name" class="w-full" :placeholder="t('name')" />
+                            <InputError :message="editForm.errors.name" />
+                            <TextInput v-model="editForm.city" class="w-full" :placeholder="t('city')" />
+                            <input type="file" accept="image/*" :aria-label="t('comp.logo')" class="block w-full text-xs" @change="editForm.logo = $event.target.files[0]" />
+                            <div class="flex justify-end gap-3">
+                                <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
+                                <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400">{{ t('cancel') }}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template #actions="{ item }">
+                        <template v-if="editingId !== item.id">
+                            <IconButton v-if="can('opponents', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                            <IconButton v-if="can('opponents', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
+                        </template>
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
                             <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>

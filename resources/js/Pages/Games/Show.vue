@@ -10,6 +10,8 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import MailPrintButton from '@/Components/MailPrintButton.vue';
 import LineupBoard from '@/Components/Competitions/LineupBoard.vue';
 import MatchReport from '@/Components/Competitions/MatchReport.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -18,6 +20,7 @@ import { losingCallUpRows } from '@/lib/callUpLoss.js';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({ game: Object, candidates: Array, lineup: Object, report: Object, opponents: Array, venues: Array, canManage: Boolean, inScope: Boolean });
 
@@ -28,6 +31,12 @@ const props = defineProps({ game: Object, candidates: Array, lineup: Object, rep
 const fromCandidates = (list) => list.map((c) => ({ ...c, not_called_reason: c.not_called_reason ?? '' }));
 const callRows = ref(fromCandidates(props.candidates));
 const calledCount = computed(() => callRows.value.filter((r) => r.called_up).length);
+// Phone cards: the call-up checkbox is the card's selection checkbox.
+const calledIds = computed(() => callRows.value.filter((r) => r.called_up).map((r) => r.player_id));
+function toggleCalled(playerId) {
+    const row = callRows.value.find((r) => r.player_id === playerId);
+    if (row && props.canManage) row.called_up = !row.called_up;
+}
 const callForm = useForm({ players: [] });
 
 // Un-calling a player deletes what the report holds about them: ask first.
@@ -187,7 +196,20 @@ function destroy() {
                     </span>
                     <MailPrintButton :href="route('games.convocation', game.id)" :source="{ type: 'game', id: game.id }" ticked data-help="game-callup-pdf" icon="print" :label="t('comp.convocation_pdf')" size="sm" />
                 </div>
-                <table data-help="game-callup-table" class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare class="-mx-5" :items="callRows" item-key="player_id"
+                    :selected="calledIds" :selectable="() => canManage" :select-label="(row) => row.name" @toggle="toggleCalled"
+                    :empty-text="t(game.competition ? 'comp.callup_empty_squad' : 'comp.roster_empty')">
+                    <template #title="{ item }"><span v-if="item.shirt_number" class="me-1 font-mono text-slate-500 dark:text-slate-400">{{ item.shirt_number }}</span>{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ item.category }}</span>
+                        <PlayerBadges :flags="item.flags" />
+                    </template>
+                    <template #below="{ item }">
+                        <TextInput v-if="!item.called_up" v-model="item.not_called_reason" :disabled="!canManage" class="w-full" :placeholder="t('comp.not_called_reason_hint')" />
+                    </template>
+                </PhoneCardList>
+                <table v-else data-help="game-callup-table" class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="text-xs uppercase text-slate-500 dark:text-slate-400">
                         <tr>
                             <th class="w-10 py-2"></th>

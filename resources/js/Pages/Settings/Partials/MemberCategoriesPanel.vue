@@ -8,9 +8,12 @@ import { useCan } from '@/Composables/useCan';
 import { useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -92,7 +95,39 @@ function destroy() {
         </form>
 
         <!-- List -->
-        <div class="overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+        <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+        <PhoneCardList v-if="isPhone" :items="categories" :empty-text="t('no_results')">
+            <template #title="{ item }">
+                <span :class="{ 'opacity-60': item.is_active === false }">{{ item.localized_name || item.name }}</span>
+            </template>
+            <template #meta="{ item }">
+                <span v-if="item.is_active === false" class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('category_tab.inactive') }}</span>
+                <span>{{ t('members') }}: {{ item.registrations_count }}</span>
+                <span v-if="item.description" class="basis-full">{{ item.description }}</span>
+            </template>
+            <template #below="{ item }">
+                <div v-if="editingId === item.id" class="space-y-1.5">
+                    <TextInput v-model="editForm.name" class="w-full" :placeholder="t('name')" />
+                    <TextInput v-model="editForm.name_ar" class="w-full" placeholder="العربية" />
+                    <TextInput v-model="editForm.name_fr" class="w-full" placeholder="Français" />
+                    <TextInput v-model="editForm.name_en" class="w-full" placeholder="English" />
+                    <TextInput v-model="editForm.description" class="w-full" :placeholder="t('description')" />
+                    <InputError :message="editForm.errors.name" class="mt-1" />
+                    <div class="flex justify-end gap-3">
+                        <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
+                        <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">{{ t('cancel') }}</button>
+                    </div>
+                </div>
+            </template>
+            <template #actions="{ item }">
+                <template v-if="editingId !== item.id">
+                    <IconButton v-if="can('categories', 'edit')" :icon="item.is_active === false ? 'check' : 'close'" :label="item.is_active === false ? t('category_tab.activate') : t('category_tab.deactivate')" plain size="sm" icon-only @click="toggle(item)" />
+                    <IconButton v-if="can('categories', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                    <IconButton v-if="can('categories', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
+                </template>
+            </template>
+        </PhoneCardList>
+        <div v-else class="overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                 <thead class="bg-slate-50 dark:bg-slate-950">
                     <tr>

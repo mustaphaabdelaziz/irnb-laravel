@@ -20,8 +20,11 @@ import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFormatDate } from '@/Composables/useFormatDate';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { localToday } from '@/lib/localDate';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { can: userCan } = useCan();
 const { formatMoney } = useFormatMoney();
 const { formatDate } = useFormatDate();
@@ -99,7 +102,28 @@ const createPaymentOrder = () => {
                 <p v-else-if="can.edit" class="mt-5 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">{{ t('pur.prices_only_hint') }}</p>
             </div>
 
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per line (PhoneCardList), same pattern as the players list -->
+            <div v-if="isPhone" class="space-y-2">
+                <PhoneCardList :items="order.lines">
+                    <template #title="{ item: line }">
+                        {{ line.designation }}
+                        <span v-if="line.catalog" class="ms-1 rounded bg-primary-50 px-1 text-xs font-normal text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">{{ line.catalog.name }}</span>
+                    </template>
+                    <template #meta="{ item: line }">
+                        <span>{{ t('quantity') }}: <bdi dir="ltr" class="tabular-nums">{{ line.quantity }}</bdi></span>
+                        <span>{{ t('unit_price') }}:
+                            <bdi v-if="line.unit_price !== null" dir="ltr" class="tabular-nums">{{ formatMoney(line.unit_price) }}</bdi>
+                            <template v-else>{{ t('pur.unpriced') }}</template>
+                        </span>
+                    </template>
+                    <template #aside="{ item: line }"><bdi v-if="line.amount !== null" dir="ltr">{{ formatMoney(line.amount) }}</bdi></template>
+                </PhoneCardList>
+                <p v-if="order.fully_priced" class="flex flex-wrap justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
+                    <span>{{ t('total') }}</span>
+                    <span class="tabular-nums"><bdi dir="ltr">{{ formatMoney(order.total) }}</bdi></span>
+                </p>
+            </div>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                         <tr>

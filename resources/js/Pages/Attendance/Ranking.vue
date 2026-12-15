@@ -7,6 +7,8 @@ import IconButton from '@/Components/IconButton.vue';
 import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
 import { useCan } from '@/Composables/useCan';
 import { pct } from '@/lib/attendanceStats';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 /**
  * One category's attendance ranking for a month or a season
@@ -29,6 +31,7 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 // The page's filters as they travel in a URL; `changes` overrides them.
 function query(changes = {}) {
@@ -96,6 +99,22 @@ const th = 'p-2 font-semibold';
 
             <section :class="[card, 'overflow-x-auto']">
                 <p v-if="!rows.length" class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('att.ranking.none') }}</p>
+                <!-- Phones: one card per ranked player (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" bare :items="rows" item-key="player_id" :href="can('players', 'view') ? profileHref : null">
+                    <template #leading="{ item }">
+                        <span v-if="MEDAL[item.rank]" class="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold" :class="MEDAL[item.rank]">{{ item.rank }}</span>
+                        <span v-else class="inline-flex size-7 shrink-0 items-center justify-center text-sm tabular-nums text-slate-500 dark:text-slate-400">{{ item.rank }}</span>
+                    </template>
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ t('att.col.expected') }}: <span class="tabular-nums">{{ item.expected }}</span></span>
+                        <span>{{ t('att.ranking.col.present') }}: <span class="tabular-nums">{{ item.present }}</span></span>
+                    </template>
+                    <template #aside="{ item }"><bdi dir="ltr">{{ pct(item.score_pct) }}</bdi></template>
+                    <template #actions="{ item }">
+                        <IconButton :href="certificateHref(item)" external target="_blank" icon="print" :label="t('att.ranking.certificate')" plain size="sm" icon-only />
+                    </template>
+                </PhoneCardList>
                 <table v-else class="w-full min-w-[40rem] text-sm">
                     <thead>
                         <tr class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">

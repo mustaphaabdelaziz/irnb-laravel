@@ -9,9 +9,12 @@ import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import { useCan } from '@/Composables/useCan';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     categories: Array,
@@ -59,7 +62,7 @@ function destroy() {
 
         <div class="mx-auto max-w-2xl space-y-6">
             <!-- Add form -->
-            <form v-if="can('equipment_categories', 'add')" @submit.prevent="addCategory" class="flex items-end gap-3 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+            <form v-if="can('equipment_categories', 'add')" @submit.prevent="addCategory" class="flex flex-wrap items-end gap-3 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                 <div class="flex-1">
                     <label class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('name') }}</label>
                     <TextInput v-model="form.name" data-help="eqcat-name" class="mt-1 w-full" :placeholder="t('name')" required />
@@ -80,7 +83,35 @@ function destroy() {
 
             <!-- List -->
             <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="categories ?? []" bare :empty-text="t('no_results')">
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span class="font-mono">{{ item.code || '-' }}</span>
+                        <span>{{ t('equipments') }}: {{ item.catalogs_count }}</span>
+                        <span v-if="item.description" class="basis-full">{{ item.description }}</span>
+                    </template>
+                    <template #below="{ item }">
+                        <div v-if="editingId === item.id" class="space-y-2">
+                            <div class="flex gap-2">
+                                <TextInput v-model="editForm.name" class="min-w-0 flex-1" :placeholder="t('name')" />
+                                <TextInput v-model="editForm.code" class="w-24 uppercase" :placeholder="t('code')" />
+                            </div>
+                            <TextInput v-model="editForm.description" class="w-full" :placeholder="t('description')" />
+                            <div class="flex justify-end gap-3">
+                                <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
+                                <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">{{ t('cancel') }}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template #actions="{ item }">
+                        <template v-if="editingId !== item.id">
+                            <IconButton v-if="can('equipment_categories', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                            <IconButton v-if="can('equipment_categories', 'delete')" icon="trash" :label="item.catalogs_count > 0 ? t('category_in_use') : t('delete')" variant="danger" plain size="sm" icon-only :disabled="item.catalogs_count > 0" @click="deleteId = item.id" />
+                        </template>
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
                             <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>

@@ -6,13 +6,16 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import Icon from '@/Components/Icon.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useCan } from '@/Composables/useCan';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({ reports: Array, defaults: Object });
 
@@ -56,7 +59,17 @@ function destroy() {
                 <PrimaryButton :disabled="form.processing" data-help="lit-new">{{ t('literary.new') }}</PrimaryButton>
             </form>
 
-            <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per report (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="reports" :href="can('literary_reports', 'edit') ? (r) => route('literary-reports.edit', r.id) : null" :empty-text="t('literary.empty')">
+                <template #title="{ item: report }">{{ report.title }}</template>
+                <template #meta="{ item: report }"><bdi dir="ltr">{{ report.period_from }} → {{ report.period_to }}</bdi></template>
+                <template #actions="{ item: report }">
+                    <IconButton :href="route('literary-reports.pdf', report.id)" external target="_blank" icon="download" :label="t('literary.export_pdf')" variant="primary" plain size="sm" icon-only />
+                    <IconButton v-if="can('literary_reports', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="router.visit(route('literary-reports.edit', report.id))" />
+                    <IconButton v-if="can('literary_reports', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = report.id" />
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>

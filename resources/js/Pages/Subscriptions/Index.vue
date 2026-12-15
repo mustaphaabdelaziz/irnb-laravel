@@ -12,8 +12,11 @@ import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { computed, nextTick, ref, watch } from 'vue';
 import { asList, useListFilters } from '@/Composables/useListFilters';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { formatMoney } = useFormatMoney();
 
 const props = defineProps({
@@ -89,7 +92,26 @@ function destroy() {
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('branch_financial_state') }}</h3>
                     <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ t('branches_overlap_note') }}</p>
                 </div>
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per branch (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare :items="branchStats" :item-key="(row) => row.branch_id ?? 'none'">
+                    <template #title="{ item: row }">
+                        <Link v-if="row.branch_id === null" :href="route('subscriptions.manual-debts')" :title="t('manual_debts')" class="inline-flex items-center gap-1 italic text-primary-600 hover:text-primary-800 hover:underline dark:text-primary-300 dark:hover:text-primary-200">
+                            {{ branchName(row) }}
+                            <Icon name="arrow" class="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                        </Link>
+                        <button v-else type="button" :title="t('show_branch_subscriptions')" class="text-start text-slate-900 underline decoration-dotted decoration-slate-400 underline-offset-4 hover:text-primary-600 hover:decoration-solid dark:text-slate-100 dark:decoration-slate-500 dark:hover:text-primary-300" @click="showBranch(row.branch_id)">{{ branchName(row) }}</button>
+                    </template>
+                    <template #meta="{ item: row }">
+                        <span>{{ t('owed') }}: <span class="tabular-nums">{{ formatMoney(row.owed) }}</span></span>
+                        <span>{{ t('collected') }}: <span class="tabular-nums text-emerald-700 dark:text-emerald-400">{{ formatMoney(row.collected) }}</span></span>
+                        <span>{{ t('players') }}: {{ row.players }}</span>
+                        <span>{{ t('paid_rate') }}: {{ row.paid_rate }}%</span>
+                    </template>
+                    <template #aside="{ item: row }">
+                        <span :title="t('outstanding_debt')" :class="row.outstanding > 0 ? 'text-rose-700 dark:text-rose-400' : 'font-normal text-slate-500 dark:text-slate-400'">{{ formatMoney(row.outstanding) }}</span>
+                    </template>
+                </PhoneCardList>
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
@@ -138,7 +160,29 @@ function destroy() {
             </div>
 
             <div :class="{ 'opacity-60': filtering }" :aria-busy="filtering" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 transition-opacity dark:ring-slate-800">
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per subscription (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare :items="subscriptions.data || []" :href="(sub) => route('subscriptions.show', sub.id)">
+                    <template #title="{ item: sub }">{{ sub.name }}</template>
+                    <template #meta="{ item: sub }">
+                        <Badge v-if="sub.kind === 'exceptional'" :label="t('subscription_kind_exceptional')" color="amber" />
+                        <span v-else>{{ sub.year_label }}</span>
+                        <span>{{ t('student_pricing') }}: <span class="tabular-nums">{{ formatMoney(sub.amount_student) }}</span></span>
+                        <span>{{ t('worker_pricing') }}: <span class="tabular-nums">{{ formatMoney(sub.amount_worker) }}</span></span>
+                    </template>
+                    <template #below="{ item: sub }">
+                        <div class="flex flex-wrap gap-1">
+                            <Badge v-for="cat in sub.categories" :key="cat.id" :label="cat.localized_name || cat.name" color="primary" />
+                            <span v-if="!sub.categories?.length" class="text-xs text-slate-400 dark:text-slate-400">{{ t('categories') }}: {{ t('all') }}</span>
+                            <Badge v-for="b in sub.branches" :key="'b' + b.id" :label="b.localized_name || b.name" color="emerald" />
+                            <span v-if="!sub.branches?.length" class="text-xs text-slate-400 dark:text-slate-400">{{ t('no_branch') }}</span>
+                        </div>
+                    </template>
+                    <template #actions="{ item: sub }">
+                        <IconButton :href="route('subscriptions.edit', sub.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only />
+                        <IconButton icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="confirmDelete(sub.id)" />
+                    </template>
+                </PhoneCardList>
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>

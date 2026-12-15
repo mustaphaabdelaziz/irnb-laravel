@@ -10,8 +10,11 @@ import { useCan } from '@/Composables/useCan';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFormatDate } from '@/Composables/useFormatDate';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const { can } = useCan();
 const { formatMoney } = useFormatMoney();
 const { formatDate } = useFormatDate();
@@ -64,7 +67,27 @@ const STATUS_COLOR = { draft: 'slate', approved: 'amber', paid: 'emerald', cance
                 </select>
             </div>
 
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per order (PhoneCardList), same pattern as the players list -->
+            <div v-if="isPhone" class="space-y-2">
+                <PhoneCardList :items="orders.data" :href="(o) => route('payment-orders.show', o.id)">
+                    <template #title="{ item: o }">
+                        {{ o.subject }}
+                        <span v-if="o.is_legacy" class="ms-1 rounded bg-slate-100 px-1 text-xs font-normal text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('po.legacy') }}</span>
+                    </template>
+                    <template #meta="{ item: o }">
+                        <bdi dir="ltr" class="font-mono">{{ o.reference }}</bdi>
+                        <bdi dir="ltr">{{ formatDate(o.order_date) }}</bdi>
+                        <span v-if="o.beneficiary_label">{{ o.beneficiary_label }}</span>
+                        <Badge :label="statusLabel('payment_order', o.status)" :color="STATUS_COLOR[o.status]" />
+                    </template>
+                    <template #aside="{ item: o }"><bdi dir="ltr">{{ formatMoney(o.amount) }}</bdi></template>
+                </PhoneCardList>
+                <p v-if="orders.data.length" class="flex flex-wrap justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
+                    <span>{{ t('po.total_not_cancelled') }}</span>
+                    <span class="tabular-nums"><bdi dir="ltr">{{ formatMoney(total) }}</bdi></span>
+                </p>
+            </div>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                         <tr>

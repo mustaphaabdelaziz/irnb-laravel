@@ -372,21 +372,21 @@ function bulkDestroy() {
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                             <thead class="bg-slate-50 dark:bg-slate-950">
                                 <tr>
-                                    <th v-if="canDelete" class="w-10 px-4 py-3">
+                                    <th v-if="canDelete" class="w-10 px-3 py-3">
                                         <input type="checkbox" :checked="allSelected" :aria-label="t('select_all')" @change="toggleAll"
                                             class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('date') }}</th>
+                                    <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('date') }}</th>
                                     <!-- Column priority (the sidebar opens at lg, leaving less room than md):
                                          cash register gets its own column from xl, type and player from 2xl.
                                          Below that, player + register ride under the title; the type is
                                          already told by the amount's sign and colour. -->
-                                    <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 2xl:table-cell">{{ t('type') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('title') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('category') }}</th>
-                                    <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('cash_register') }}</th>
-                                    <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 2xl:table-cell">{{ t('player') }}</th>
-                                    <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
+                                    <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 2xl:table-cell">{{ t('type') }}</th>
+                                    <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('title') }}</th>
+                                    <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('category') }}</th>
+                                    <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('cash_register') }}</th>
+                                    <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 2xl:table-cell">{{ t('player') }}</th>
+                                    <th class="px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
                                     <!-- Pinned to the end edge so edit/delete stay reachable however far the row scrolls. -->
                                     <th class="sticky end-0 bg-slate-50 px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-950 dark:text-slate-400">{{ t('actions') }}</th>
                                 </tr>
@@ -394,17 +394,17 @@ function bulkDestroy() {
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 <tr v-for="(tx, txIndex) in transactions.data" :key="tx.id" class="group"
                                     :class="selected.includes(tx.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800'">
-                                    <td v-if="canDelete" class="w-10 px-4 py-3">
+                                    <td v-if="canDelete" class="w-10 px-3 py-3">
                                         <input type="checkbox" :checked="selected.includes(tx.id)" :aria-label="t('select_row')" :data-help="txIndex === 0 ? 'tx-select-first' : undefined" @change="toggleOne(tx.id)"
                                             class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(tx.transaction_date) }}</td>
-                                    <td class="hidden whitespace-nowrap px-4 py-3 2xl:table-cell">
+                                    <td class="whitespace-nowrap px-3 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(tx.transaction_date) }}</td>
+                                    <td class="hidden whitespace-nowrap px-3 py-3 2xl:table-cell">
                                         <Badge :label="typeLabel(tx)" :color="isIncome(tx) ? 'emerald' : 'rose'" />
                                     </td>
                                     <!-- Wraps instead of truncating: max-width is ignored on table cells, so a
                                          one-line truncated description made this column as wide as its text. -->
-                                    <td class="min-w-[12rem] px-4 py-3 text-sm">
+                                    <td class="min-w-[12rem] px-3 py-3 text-sm">
                                         <Link :href="route('transactions.show', tx.id)" :data-help="txIndex === 0 ? 'tx-row-first' : undefined" class="line-clamp-2 break-words font-medium text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300">{{ titleOf(tx) }}</Link>
                                         <span v-if="tx.description" class="line-clamp-1 break-all text-xs text-slate-500 dark:text-slate-400" :title="tx.description">{{ tx.description }}</span>
                                         <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400 2xl:hidden">
@@ -414,21 +414,21 @@ function bulkDestroy() {
                                     </td>
                                     <!-- Category, register and player names wrap: register names run long
                                          ("صندوق أقل من 14 سنة — كرة القدم") and would set the column to their width. -->
-                                    <td class="min-w-[7rem] px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+                                    <td class="min-w-[7rem] px-3 py-3 text-sm text-slate-700 dark:text-slate-200">
                                         <span class="inline-flex items-center gap-1.5">
                                             <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ backgroundColor: tx.finance_category?.color || '#94a3b8' }" aria-hidden="true"></span>
                                             {{ categoryName(tx) }}
                                         </span>
                                     </td>
-                                    <td class="hidden min-w-[7rem] px-4 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ caisseName(tx) }}</td>
-                                    <td class="hidden min-w-[8rem] px-4 py-3 text-sm 2xl:table-cell">
+                                    <td class="hidden min-w-[7rem] px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ caisseName(tx) }}</td>
+                                    <td class="hidden min-w-[8rem] px-3 py-3 text-sm 2xl:table-cell">
                                         <template v-if="tx.player_summary">
                                             <Link :href="route('players.show', tx.player_summary.id)" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
                                             <span class="block font-mono text-xs text-slate-400">{{ tx.player_summary.membership_id }}</span>
                                         </template>
                                         <span v-else class="text-slate-400">—</span>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-end text-sm font-semibold tabular-nums" :class="amountClass(tx)">
+                                    <td class="whitespace-nowrap px-3 py-3 text-end text-sm font-semibold tabular-nums" :class="amountClass(tx)">
                                         <span dir="ltr">{{ signedAmount(tx) }}</span>
                                     </td>
                                     <td class="sticky end-0 whitespace-nowrap bg-white px-3 py-2 text-end shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50 rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-900 dark:group-hover:bg-slate-800">

@@ -3,15 +3,18 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatTile from '@/Components/Dashboard/StatTile.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { stateLabel as stateLabelOf } from '@/lib/stateLabel';
 
 const { t } = useI18n();
 const stateLabel = (v) => stateLabelOf(t, v);
 const { formatMoney } = useFormatMoney();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     summary: Object,
@@ -29,6 +32,14 @@ const props = defineProps({
 // than being dropped by the branch join or folded into an arbitrary branch.
 const hasBranchValues = computed(
     () => props.valueByBranch.length > 0 || (props.clubWideValue?.units ?? 0) > 0);
+
+// Phone cards: the branch rows, then the club-wide row (same order as the table).
+const valueRows = computed(() => [
+    ...props.valueByBranch.map((row) => ({ key: 'b-' + row.branch, label: row.branch, units: row.units, value: row.value })),
+    ...((props.clubWideValue?.units ?? 0) > 0
+        ? [{ key: 'club', label: t('equipment.all_branches'), units: props.clubWideValue.units, value: props.clubWideValue.value, clubWide: true }]
+        : []),
+]);
 </script>
 
 <template>
@@ -65,8 +76,14 @@ const hasBranchValues = computed(
                     <p class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ formatMoney(totalValue) }}</p>
                 </div>
 
-                <div v-if="hasBranchValues" class="mt-4 overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <div v-if="hasBranchValues" class="mt-4" :class="{ 'overflow-x-auto': !isPhone }">
+                    <!-- Phones: one card per branch (PhoneCardList), same pattern as the players list -->
+                    <PhoneCardList v-if="isPhone" :items="valueRows" item-key="key" bare class="-mx-4">
+                        <template #title="{ item }"><span :class="{ 'font-normal italic text-slate-500 dark:text-slate-400': item.clubWide }">{{ item.label }}</span></template>
+                        <template #meta="{ item }"><span>{{ t('equipment.units') }}: <span class="tabular-nums">{{ item.units }}</span></span></template>
+                        <template #aside="{ item }">{{ formatMoney(item.value) }}</template>
+                    </PhoneCardList>
+                    <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead>
                             <tr>
                                 <th class="px-3 py-2 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('branch') }}</th>
@@ -94,7 +111,19 @@ const hasBranchValues = computed(
             <!-- Overdue rentals warning -->
             <div v-if="overdueRentals?.length" data-help="eq-inv-overdue" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 dark:border-rose-500/30 dark:bg-rose-500/10">
                 <h3 class="flex items-center gap-2 text-base font-semibold text-rose-900 dark:text-rose-200"><Icon name="alert" class="text-lg text-rose-500 dark:text-rose-400" /> {{ t('overdue') }} ({{ overdueRentals.length }})</h3>
-                <div class="mt-3 overflow-x-auto">
+                <!-- Phones: one card per overdue loan (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="overdueRentals" bare class="-mx-4 mt-3">
+                    <template #title="{ item: r }">
+                        {{ r.catalog?.name }}
+                        <span v-if="r.unique_identifier" class="font-normal">({{ r.unique_identifier }})</span>
+                        <span v-else-if="r.quantity > 1" class="font-normal text-rose-700 dark:text-rose-300">× {{ r.quantity }}</span>
+                    </template>
+                    <template #meta="{ item: r }">
+                        <span v-if="r.rented_to?.name">{{ t('rented_to') }}: {{ r.rented_to.name }}</span>
+                        <span class="font-medium text-rose-700 dark:text-rose-300">{{ t('due_date') }}: <span class="tabular-nums">{{ r.due_date }}</span></span>
+                    </template>
+                </PhoneCardList>
+                <div v-else class="mt-3 overflow-x-auto">
                     <table class="min-w-full divide-y divide-rose-200 dark:divide-rose-500/20">
                         <thead>
                             <tr>
@@ -142,7 +171,16 @@ const hasBranchValues = computed(
             <!-- Category breakdown -->
             <div class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                 <h3 class="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('categories') }}</h3>
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per category (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="categoryBreakdown || []" item-key="category" bare class="-mx-4">
+                    <template #title="{ item: c }">{{ c.category }}</template>
+                    <template #meta="{ item: c }">
+                        <span class="text-emerald-700 dark:text-emerald-300">{{ t('available') }}: <span class="tabular-nums">{{ c.available }}</span></span>
+                        <span class="text-amber-700 dark:text-amber-300">{{ t('rented') }}: <span class="tabular-nums">{{ c.rented }}</span></span>
+                    </template>
+                    <template #aside="{ item: c }">{{ c.total }}</template>
+                </PhoneCardList>
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>

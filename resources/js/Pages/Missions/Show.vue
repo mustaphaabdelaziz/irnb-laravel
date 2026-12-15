@@ -6,13 +6,16 @@ import Modal from '@/Components/Modal.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import MissionPrintButton from '@/Components/MissionPrintButton.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFormatDate } from '@/Composables/useFormatDate';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { formatDate } = useFormatDate();
+const isPhone = useIsPhone();
 const props = defineProps({ order: Object, reference: String, can: Object });
 
 const STATUS_COLOR = { active: 'emerald', cancelled: 'rose' };
@@ -95,7 +98,19 @@ const cancel = () => {
 
             <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <h2 class="px-6 pt-5 text-sm font-bold text-slate-700 dark:text-slate-200">{{ t('mis.travelers') }}</h2>
-                <table class="mt-3 min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+                <!-- Phones: one card per traveler (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="order.travelers" bare class="mt-3 border-t border-slate-200 dark:border-slate-800">
+                    <template #title="{ item: traveler }">{{ traveler.name }}</template>
+                    <template #meta="{ item: traveler }">
+                        <span class="rounded bg-slate-100 px-1 text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ kindLabel(traveler.traveler_type) }}</span>
+                        <span>{{ traveler.function || '—' }}</span>
+                    </template>
+                    <template #actions="{ item: traveler }">
+                        <MissionPrintButton :href="route('missions.print-traveler', [order.id, traveler.id])" :register-url="registerUrl"
+                            :label="t('mis.print_one')" size="sm" plain icon-only @registered="taken" />
+                    </template>
+                </PhoneCardList>
+                <table v-else class="mt-3 min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                         <tr>
                             <th class="px-4 py-3 text-start">#</th>

@@ -17,9 +17,12 @@ import IconButton from '@/Components/IconButton.vue';
 import FilterBar from '@/Components/FilterBar.vue';
 import WhatsAppLink from '@/Components/WhatsAppLink.vue';
 import { useCan } from '@/Composables/useCan';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t, locale } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     users: Object,
@@ -156,7 +159,43 @@ function initial(user) {
 
             <!-- Table -->
             <div :class="{ 'opacity-60': filtering }" :aria-busy="filtering" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 transition-opacity dark:ring-slate-800">
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per user (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare :items="users.data">
+                    <template #leading="{ item }">
+                        <img v-if="item.picture_url" :src="item.picture_url" :alt="item.name" class="h-9 w-9 shrink-0 rounded-full object-cover" />
+                        <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">{{ initial(item) }}</span>
+                    </template>
+                    <template #title="{ item }">{{ item.fullname || item.name }}</template>
+                    <template #meta="{ item }">
+                        <span dir="ltr">{{ item.username || '-' }}</span>
+                        <Badge v-if="item.is_superadmin" :label="t('super_admin')" color="primary" />
+                        <Badge v-else-if="item.role" :label="roleName(item.role)" color="blue" />
+                        <Badge v-else :label="t('no_role')" color="slate" />
+                        <Badge v-if="item.approved" :label="t('approved')" color="emerald" />
+                        <Badge v-else :label="t('pending')" color="amber" />
+                        <Badge v-if="!item.is_active" :label="t('inactive')" color="rose" />
+                    </template>
+                    <template #below="{ item }">
+                        <p v-if="item.phones?.[0]" class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"><WhatsAppLink :phone="item.phones[0]" /><span dir="ltr">{{ item.phones[0] }}</span></p>
+                        <p class="text-xs text-slate-400 dark:text-slate-400">
+                            {{ t('last_login') }}: {{ item.logged_in_at ? new Date(item.logged_in_at).toLocaleString(locale) : t('never') }}
+                        </p>
+                        <!-- Same seven actions and the same checks as the table's actions column. -->
+                        <div class="mt-1 flex flex-wrap items-center gap-0.5">
+                            <IconButton v-if="!item.approved" icon="check" :label="t('approve')" variant="success" plain size="sm" icon-only @click="approve(item.id)" />
+                            <IconButton v-if="canImpersonate && !item.is_superadmin && item.id !== currentUserId && item.approved && item.is_active"
+                                icon="login" :label="t('impersonate.action')" variant="primary" plain size="sm" icon-only @click="impersonate(item.id)" />
+                            <IconButton :href="route('users.edit', item.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only />
+                            <IconButton v-if="canManageAccess && item.id !== currentUserId" icon="key" :label="t('reset_password')" plain size="sm" icon-only @click="openReset(item)" />
+                            <IconButton v-if="twoFactorOn && can('users', 'edit') && item.id !== currentUserId" icon="refresh" :label="t('two_factor.reset_action')" plain size="sm" icon-only @click="resetTwoFactorId = item.id" />
+                            <IconButton v-if="item.id !== currentUserId"
+                                :icon="item.is_active ? 'xcircle' : 'check'" :label="item.is_active ? t('disable') : t('enable')"
+                                :variant="item.is_active ? 'neutral' : 'success'" plain size="sm" icon-only @click="toggleActive(item.id)" />
+                            <IconButton v-if="item.id !== currentUserId" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
+                        </div>
+                    </template>
+                </PhoneCardList>
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>

@@ -3,9 +3,12 @@ import SeasonSelect from '@/Components/Competitions/SeasonSelect.vue';
 import { Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 // Loaded on its own, like the attendance section, so the player page stays fast.
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const props = defineProps({ player: Object });
 const data = ref(null);
 const loading = ref(true);
@@ -49,7 +52,19 @@ const sanctionLabel = (key) => {
                     <div class="text-xs text-slate-500 dark:text-slate-400">{{ t(`comp.stats.col_${c}`) }}</div>
                 </div>
             </div>
-            <table v-if="data.games.length" class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+            <!-- Phones: one card per game (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="data.games.length && isPhone" bare class="-mx-5" :items="data.games" item-key="game_id" :href="(g) => route('games.show', g.game_id)">
+                <template #title="{ item }">{{ item.team }} — {{ item.opponent }}</template>
+                <template #meta="{ item }">
+                    <bdi dir="ltr" class="font-mono">{{ item.date }}</bdi>
+                    <span>{{ item.competition || t('comp.type_friendly') }}</span>
+                    <span>{{ t(item.role === 'starter' ? 'comp.starter' : 'comp.substitute') }} · <bdi dir="ltr">{{ item.sets ?? item.minutes ?? 0 }}{{ item.sets === null ? '′' : '' }}</bdi></span>
+                    <span v-if="item.goals || item.assists || item.cards?.length || item.motm"><span v-if="item.goals">⚽×{{ item.goals }} </span><span v-if="item.assists">🅰×{{ item.assists }} </span><span v-for="(c, i) in item.cards" :key="i">{{ sanctionLabel(c) }} </span><span v-if="item.motm">⭐</span></span>
+                    <span v-if="item.rating">{{ item.rating }}</span>
+                </template>
+                <template #aside="{ item }"><bdi dir="ltr" class="font-mono">{{ item.our_score }}–{{ item.their_score }}</bdi></template>
+            </PhoneCardList>
+            <table v-else-if="data.games.length" class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     <tr v-for="g in data.games" :key="g.game_id">
                         <td class="py-1"><bdi dir="ltr" class="font-mono text-xs">{{ g.date }}</bdi></td>

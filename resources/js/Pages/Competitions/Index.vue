@@ -6,11 +6,14 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
 import SeasonSelect from '@/Components/Competitions/SeasonSelect.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     competitions: Array, teams: Array, formats: Array, types: Array,
@@ -85,7 +88,22 @@ const formClass = { W: 'bg-emerald-500', D: 'bg-slate-400', L: 'bg-rose-500' };
                 </div>
             </form>
 
-            <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+            <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="competitions" :href="(c) => route('competitions.show', c.id)" :empty-text="t('no_results')">
+                <template #title="{ item }"><span :class="{ 'opacity-60': item.archived }">{{ item.name }}</span></template>
+                <template #meta="{ item }">
+                    <span>{{ item.team }}</span>
+                    <span>{{ t(`comp.type_${item.type}`) }} · {{ t('comp.games_count', { n: item.games_count }) }}</span>
+                    <span>{{ t('comp.record_short') }} <bdi dir="ltr" class="font-mono">{{ item.record.wins }}-{{ item.record.draws }}-{{ item.record.losses }}</bdi></span>
+                    <span>{{ t('comp.goals_short') }} <bdi dir="ltr" class="font-mono">{{ item.record.goals_for }}:{{ item.record.goals_against }}</bdi></span>
+                </template>
+                <template #below="{ item }">
+                    <div v-if="item.record.form?.length" class="flex gap-1">
+                        <span v-for="(r, i) in item.record.form" :key="i" class="flex h-5 w-5 items-center justify-center rounded text-xs font-bold text-white" :class="formClass[r]">{{ t(`comp.form_${r}`) }}</span>
+                    </div>
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                         <tr>

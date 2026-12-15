@@ -3464,6 +3464,7 @@
     "stats.month": "Mois",
     "stats.retry": "Réessayer",
     "stats.sort_by": "Trier par {column}",
+    "stats.sort_label": "Trier",
     "stats.total": "Total",
     "stats.type": "Type",
     "stats.view": "Affichage",

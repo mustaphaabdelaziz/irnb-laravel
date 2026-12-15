@@ -10,6 +10,8 @@ import SearchableSelect from '@/Components/SearchableSelect.vue';
 import GroupsCard from '@/Pages/Attendance/Partials/GroupsCard.vue';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { localToday } from '@/lib/localDate';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const props = defineProps({
     branches: { type: Array, default: () => [] },
@@ -30,6 +32,11 @@ const props = defineProps({
     canEditMoney: { type: Boolean, default: false },
 });
 const { t, locale } = useI18n();
+const isPhone = useIsPhone();
+// Phone cards: the edit form sits above the list, often off-screen, so bring it into view.
+const scheduleFormEl = ref(null);
+const customFormEl = ref(null);
+const showForm = (el) => nextTick(() => el?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 const lang = computed(() => (locale.value === 'ar' ? 'ar' : locale.value));
 // Local 'Y-m-d', not toISOString()'s UTC date (see Index.vue's key()).
 const today = localToday();
@@ -194,7 +201,7 @@ function destroyCustom(s) {
             <!-- Weekly schedule -->
             <section data-help="set-schedules" :class="[card, 'lg:col-span-2']">
                 <h2 class="mb-3 font-bold text-slate-900 dark:text-slate-100">{{ t('att.schedules') }}</h2>
-                <form data-help="set-schedule-form" class="mb-4 flex flex-wrap items-end gap-2" @submit.prevent="submitSchedule">
+                <form ref="scheduleFormEl" data-help="set-schedule-form" class="mb-4 flex flex-wrap items-end gap-2" @submit.prevent="submitSchedule">
                     <label v-if="branches.length" class="text-xs text-slate-500 dark:text-slate-400">{{ t('branch') }}
                         <select v-model="scheduleForm.branch_id" :class="[input, 'block']"><option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option></select>
                     </label>
@@ -230,7 +237,21 @@ function destroyCustom(s) {
                     <button v-if="editingId" type="button" class="rounded-lg px-3 py-2 text-sm text-slate-500 ring-1 ring-slate-200 dark:ring-slate-700 dark:text-slate-400" @click="resetSchedule">{{ t('att.close') }}</button>
                     <div class="w-full"><InputError v-for="(e, k) in scheduleForm.errors" :key="k" :message="tr(e)" /></div>
                 </form>
-                <table class="w-full text-sm">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="schedules" bare class="-mx-4 border-t border-slate-100 dark:border-slate-800">
+                    <template #title="{ item }">{{ [branchName(item.branch_id), categoryName(item.category_id), groupName(item.group_id)].filter(Boolean).join(' · ') }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ weekdayName(item.weekday) }}</span>
+                        <span dir="ltr">{{ item.start_time }}–{{ item.end_time }}</span>
+                        <span>{{ item.valid_from }} → {{ item.valid_to ?? '…' }}</span>
+                        <span v-if="slotCoachNames(item)" class="basis-full">{{ slotCoachNames(item) }}</span>
+                    </template>
+                    <template #actions="{ item }">
+                        <IconButton icon="pencil" :label="t('att.edit')" plain size="sm" icon-only @click="editSchedule(item); showForm(scheduleFormEl)" />
+                        <IconButton icon="trash" :label="t('att.delete')" variant="danger" plain size="sm" icon-only @click="destroy('attendance.schedules.destroy', item.id)" />
+                    </template>
+                </PhoneCardList>
+                <table v-else class="w-full text-sm">
                     <tbody>
                         <tr v-for="s in schedules" :key="s.id" class="border-t border-slate-100 dark:border-slate-800">
                             <td class="py-2 font-medium">{{ [branchName(s.branch_id), categoryName(s.category_id), groupName(s.group_id)].filter(Boolean).join(' · ') }}</td>
@@ -314,10 +335,37 @@ function destroyCustom(s) {
                 <section data-help="set-codes" :class="card">
                     <h2 class="mb-1 font-bold text-slate-900 dark:text-slate-100">{{ t('att.codes') }}</h2>
                     <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">{{ t('att.codes_help') }}</p>
-                    <div class="overflow-x-auto">
+                    <!-- Phones: one card per status (PhoneCardList), every field editable in the card -->
+                    <PhoneCardList v-if="isPhone" :items="statuses" :item-key="(s) => s" bare class="-mx-4 border-t border-slate-100 dark:border-slate-800">
+                        <template #leading="{ item }">
+                            <span class="mt-1 h-3 w-3 shrink-0 rounded-full" :style="{ backgroundColor: settingsForm.codes[item].color }"></span>
+                        </template>
+                        <template #title="{ item }">{{ t(`att.status.${item}`) }}</template>
+                        <template #below="{ item }">
+                            <div class="flex flex-wrap items-end gap-2">
+                                <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.col.code') }}
+                                    <input v-model="settingsForm.codes[item].code" type="text" maxlength="3" dir="auto" :class="[input, 'block w-16 text-center font-mono uppercase']" />
+                                </label>
+                                <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.col.color') }}
+                                    <input v-model="settingsForm.codes[item].color" type="color" class="block h-9 w-12 cursor-pointer rounded border border-slate-300 bg-transparent p-0.5 dark:border-slate-700" />
+                                </label>
+                                <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.col.points') }}
+                                    <input v-model.number="settingsForm.points[item]" type="number" step="0.25" min="-5" max="5" :class="[input, 'block w-20']" />
+                                </label>
+                            </div>
+                            <InputError :message="codeError(item)" />
+                            <InputError :message="colorError(item)" />
+                            <div class="mt-2 space-y-2">
+                                <label v-for="l in LOCALES" :key="l" class="block text-xs text-slate-500 dark:text-slate-400">{{ t(`att.col.label_${l}`) }}
+                                    <input v-model="settingsForm.codes[item].label[l]" type="text" maxlength="40" :dir="l === 'ar' ? 'rtl' : 'ltr'" :placeholder="builtin(item, l)" :class="[input, 'block w-full']" />
+                                </label>
+                            </div>
+                        </template>
+                    </PhoneCardList>
+                    <div v-else class="overflow-x-auto">
                         <!-- Column priority: below xl the color picker sits in the status cell and the label
                              inputs may shrink, so the table fits the card at every desktop width (the sidebar
-                             opens at lg, so lg is narrower than md); phones keep the old minimum width and scroll. -->
+                             opens at lg, so lg is narrower than md); phones get the cards above. -->
                         <table class="w-full min-w-[46rem] text-sm md:min-w-0">
                             <thead>
                                 <tr class="text-xs text-slate-500 dark:text-slate-400">
@@ -392,7 +440,7 @@ function destroyCustom(s) {
             <section data-help="set-custom" :class="[card, 'lg:col-span-2']">
                 <h2 class="mb-1 font-bold text-slate-900 dark:text-slate-100">{{ t('att.custom.title') }}</h2>
                 <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">{{ t('att.custom.help') }}</p>
-                <form data-help="set-custom-form" class="mb-4 flex flex-wrap items-end gap-2" @submit.prevent="submitCustom">
+                <form ref="customFormEl" data-help="set-custom-form" class="mb-4 flex flex-wrap items-end gap-2" @submit.prevent="submitCustom">
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.col.code') }}
                         <input v-model="customForm.code" type="text" maxlength="3" dir="auto" :class="[input, 'block w-16 text-center font-mono uppercase']" />
                     </label>
@@ -412,6 +460,24 @@ function destroyCustom(s) {
                     <div class="w-full"><InputError v-for="(e, i) in customErrors" :key="i" :message="e" /></div>
                 </form>
                 <p v-if="!customStatuses.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('att.custom.none') }}</p>
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" :items="customStatuses" bare class="-mx-4 border-t border-slate-100 dark:border-slate-800">
+                    <template #leading="{ item }">
+                        <span class="inline-flex shrink-0 items-center gap-2 font-mono text-sm font-semibold" :class="item.is_active ? '' : 'opacity-60'"><span class="h-3 w-3 rounded-full" :style="{ backgroundColor: item.color }"></span><bdi>{{ item.code }}</bdi></span>
+                    </template>
+                    <template #title="{ item }">
+                        <span :class="item.is_active ? '' : 'opacity-60'">{{ customName(item) }}</span>
+                    </template>
+                    <template #meta="{ item }">
+                        <span>{{ t(`att.custom.behaviour.${item.behaviour}`) }}</span>
+                        <span>{{ item.is_active ? t('att.custom.shown') : t('att.custom.hidden') }}</span>
+                    </template>
+                    <template #actions="{ item }">
+                        <IconButton icon="pencil" :label="t('att.edit')" plain size="sm" icon-only @click="editCustom(item); showForm(customFormEl)" />
+                        <IconButton :icon="item.is_active ? 'archive' : 'restore'" :label="item.is_active ? t('att.custom.hide') : t('att.custom.show')" :variant="item.is_active ? 'neutral' : 'success'" plain size="sm" icon-only @click="toggleCustom(item)" />
+                        <IconButton icon="trash" :label="t('att.delete')" variant="danger" plain size="sm" icon-only :disabled="item.used" :title="item.used ? t('att.error.code_in_use') : t('att.delete')" @click="destroyCustom(item)" />
+                    </template>
+                </PhoneCardList>
                 <div v-else class="overflow-x-auto">
                     <table class="w-full min-w-[40rem] text-sm">
                         <thead>

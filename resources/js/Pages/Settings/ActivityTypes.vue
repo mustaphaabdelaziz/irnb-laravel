@@ -5,6 +5,8 @@ import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { useCan } from '@/Composables/useCan';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -12,6 +14,7 @@ import { ref } from 'vue';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 defineProps({ types: Array });
 
@@ -58,7 +61,34 @@ function destroy() {
             </form>
 
             <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800" data-help="atype-list">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="types ?? []" bare :empty-text="t('no_results')">
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>#{{ item.sort_order }}</span>
+                        <span>{{ t('activities') }}: {{ item.activities_count }}</span>
+                    </template>
+                    <template #below="{ item }">
+                        <div v-if="editingId === item.id" class="space-y-2">
+                            <div class="flex gap-2">
+                                <TextInput v-model="editForm.sort_order" type="number" min="0" class="w-16" />
+                                <TextInput v-model="editForm.name" class="min-w-0 flex-1" />
+                            </div>
+                            <InputError :message="editForm.errors.name" />
+                            <div class="flex justify-end gap-3">
+                                <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
+                                <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400">{{ t('cancel') }}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template #actions="{ item }">
+                        <template v-if="editingId !== item.id">
+                            <IconButton v-if="can('activity_types', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                            <IconButton v-if="can('activity_types', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only :disabled="item.activities_count > 0" @click="deleteId = item.id" />
+                        </template>
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
                             <th data-help="atype-order-col" class="w-20 px-4 py-3 text-center text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">#</th>

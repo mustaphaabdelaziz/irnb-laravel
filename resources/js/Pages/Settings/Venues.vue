@@ -9,9 +9,12 @@ import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { ref } from 'vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 defineProps({ venues: Array });
 
@@ -67,7 +70,34 @@ function destroy() {
             </form>
 
             <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800" data-help="venue-list">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="venues ?? []" bare :empty-text="t('no_results')">
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span v-if="item.is_home" class="rounded bg-primary-50 px-1.5 py-0.5 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300">{{ t('comp.home_ground') }}</span>
+                        <span>{{ t('games') }}: {{ item.games_count }}</span>
+                        <span v-if="item.address" class="basis-full">{{ item.address }}</span>
+                    </template>
+                    <template #below="{ item }">
+                        <div v-if="editingId === item.id" class="space-y-2">
+                            <TextInput v-model="editForm.name" class="w-full" :placeholder="t('name')" />
+                            <InputError :message="editForm.errors.name" />
+                            <TextInput v-model="editForm.address" class="w-full" :placeholder="t('address')" />
+                            <div class="flex items-center justify-end gap-3">
+                                <label class="me-auto flex items-center gap-2 text-xs"><input v-model="editForm.is_home" type="checkbox" class="rounded" /> {{ t('comp.home_ground') }}</label>
+                                <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
+                                <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400">{{ t('cancel') }}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template #actions="{ item }">
+                        <template v-if="editingId !== item.id">
+                            <IconButton v-if="can('venues', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                            <IconButton v-if="can('venues', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
+                        </template>
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
                             <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>

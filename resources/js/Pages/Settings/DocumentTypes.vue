@@ -13,8 +13,11 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ageRangeLabel } from '@/lib/documentAge';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t, locale } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     documentTypes: { type: Array, default: () => [] },
@@ -143,7 +146,45 @@ function destroy() {
             <p v-if="branchesWithoutDocuments.length" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
                 {{ t('doc_branches_without_documents', { names: bannerNames }) }}
             </p>
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="documentTypes" :empty-text="t('no_results')">
+                <template #title="{ item }">
+                    <span :class="{ 'opacity-60': !item.is_active }">{{ item.localized_name || item.name }}</span>
+                </template>
+                <template #meta="{ item }">
+                    <Badge v-if="!item.is_active" :label="t('inactive')" color="slate" />
+                    <span class="font-mono">{{ item.code }}</span>
+                    <span>{{ validityLabels[item.validity] || item.validity }}</span>
+                    <span>{{ ageRangeLabel(t, item) ?? t('doc_all_ages') }}</span>
+                    <span>{{ t('doc_copies') }}: {{ item.copies }}</span>
+                    <span>{{ t('doc_records') }}: {{ item.player_documents_count }}</span>
+                </template>
+                <template #below="{ item }">
+                    <div class="flex flex-wrap gap-1">
+                        <Badge v-if="item.is_required" :label="t('doc_required')" color="primary" />
+                        <Badge v-else :label="t('doc_optional')" color="slate" />
+                        <Badge v-if="item.required_for_matches" :label="t('doc_required_for_matches')" color="amber" />
+                    </div>
+                    <div class="mt-1 flex flex-wrap gap-1">
+                        <Badge v-for="id in item.branch_ids" :key="id" :label="branchName(id)" color="primary" />
+                        <Badge v-if="!item.branch_ids?.length" :label="t('doc_no_branch')" color="slate" />
+                    </div>
+                </template>
+                <template #actions="{ item }">
+                    <IconButton icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(item)" />
+                    <IconButton
+                        :icon="item.is_active ? 'archive' : 'restore'"
+                        :label="item.is_active ? t('doc_deactivate') : t('doc_activate')"
+                        :variant="item.is_active ? 'neutral' : 'success'"
+                        plain
+                        size="sm"
+                        icon-only
+                        @click="toggleActive(item)"
+                    />
+                    <IconButton v-if="item.player_documents_count === 0" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>

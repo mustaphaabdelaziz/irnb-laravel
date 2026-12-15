@@ -13,6 +13,8 @@ import MoveMoneyModal from '@/Components/Finance/MoveMoneyModal.vue';
 import { useCan } from '@/Composables/useCan';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const props = defineProps({
     coffres: { type: Array, default: () => [] },
@@ -27,6 +29,7 @@ const props = defineProps({
 const { t } = useI18n();
 const { can } = useCan();
 const { formatMoney } = useFormatMoney();
+const isPhone = useIsPhone();
 const { accountLabel, branchLabel, caisseName } = useFinanceAccountLabel();
 
 // Every caisse inside a coffre, so the form can grey out categories already taken in a branch.
@@ -180,7 +183,24 @@ const formatDate = (value) => (value ? new Date(`${value}T00:00:00`).toLocaleDat
                 <div class="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                     <h2 class="text-base font-extrabold text-slate-900 dark:text-slate-100">{{ t('caisses.history') }}</h2>
                 </div>
-                <div v-if="transfers.data.length" class="overflow-x-auto">
+                <!-- Phones: one card per move (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone && transfers.data.length" bare :items="transfers.data">
+                    <template #title="{ item: tr }">
+                        <span class="inline-flex flex-wrap items-center gap-1">
+                            <span>{{ accountLabel(tr.from_account) }}</span>
+                            <Icon name="arrow" class="text-slate-400 rtl:rotate-180" />
+                            <span>{{ accountLabel(tr.to_account) }}</span>
+                        </span>
+                    </template>
+                    <template #meta="{ item: tr }">
+                        <span>{{ formatDate(tr.transfer_date) }}</span>
+                        <span v-if="tr.created_by?.name">{{ tr.created_by.name }}</span>
+                        <span v-if="tr.reference">{{ tr.reference }}</span>
+                        <span v-if="tr.notes" class="basis-full break-words">{{ tr.notes }}</span>
+                    </template>
+                    <template #aside="{ item: tr }">{{ formatMoney(tr.amount) }}</template>
+                </PhoneCardList>
+                <div v-else-if="transfers.data.length" class="overflow-x-auto">
                     <table class="min-w-full text-sm">
                         <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                             <tr>

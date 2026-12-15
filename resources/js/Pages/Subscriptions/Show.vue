@@ -17,6 +17,7 @@ import { paymentStatusColor } from '@/lib/statusLabels';
 import TarificationResult from './Partials/TarificationResult.vue';
 import { useCan } from '@/Composables/useCan';
 import { useIsPhone } from '@/Composables/useIsPhone';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { forecast, subscriptionInput } from '@/lib/tarification';
 
 const { t } = useI18n();
@@ -264,7 +265,15 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
             <!-- Category prices (only when a category overrides the default) -->
             <div v-if="categoryPrices.length" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <p class="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-100">{{ t('category_prices') }}</p>
-                <div class="overflow-x-auto">
+                <!-- Phones: one card per category (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare :items="categoryPrices">
+                    <template #title="{ item: row }">{{ row.name }}</template>
+                    <template #meta="{ item: row }">
+                        <span>{{ t('student_pricing') }}: <span class="tabular-nums">{{ formatMoney(row.student) }}</span></span>
+                        <span>{{ t('worker_pricing') }}: <span class="tabular-nums">{{ formatMoney(row.worker) }}</span></span>
+                    </template>
+                </PhoneCardList>
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full text-sm">
                         <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                             <tr>

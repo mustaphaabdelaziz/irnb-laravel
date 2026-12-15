@@ -3,11 +3,14 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import InputError from '@/Components/InputError.vue';
 import IconButton from '@/Components/IconButton.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const props = defineProps({ gameId: Number, report: Object, canManage: Boolean });
 const rules = props.report.rules;
 const isSets = rules.scoring === 'sets';
@@ -225,7 +228,37 @@ function iconFor(e) {
         <!-- 3. Player grid -->
         <section class="space-y-2">
             <h3 class="font-semibold">{{ t('comp.player_grid') }}</h3>
-            <table data-help="report-grid" class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+            <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" bare :items="players" item-key="player_id">
+                <template #title="{ item }"><span class="me-1 font-mono text-slate-500 dark:text-slate-400">{{ item.shirt_number }}</span>{{ item.name }}</template>
+                <template #meta="{ item }"><span>{{ t(item.role === 'starter' ? 'comp.starter' : 'comp.substitute') }}</span></template>
+                <template #below="{ item }">
+                    <div class="flex flex-wrap items-end gap-x-3 gap-y-2 text-xs">
+                        <label v-if="rules.rolling_subs" class="flex items-center gap-1.5 self-center">
+                            <input v-model="item.played" :disabled="!canManage" type="checkbox" class="rounded" /> {{ t('comp.played') }}
+                        </label>
+                        <label class="flex flex-col gap-0.5">
+                            <span class="text-slate-500 dark:text-slate-400">{{ isSets ? t('comp.sets_played') : t('comp.minutes') }}</span>
+                            <input v-if="isSets" v-model="item.sets_played" :disabled="!canManage" type="number" min="0" :max="rules.periods_count" class="w-16 rounded border-slate-300 text-center text-sm dark:border-slate-700 dark:bg-slate-800" />
+                            <input v-else-if="rules.rolling_subs" v-model="item.minutes_played" :disabled="!canManage" type="number" min="0" class="w-16 rounded border-slate-300 text-center text-sm dark:border-slate-700 dark:bg-slate-800" />
+                            <span v-else class="font-mono text-sm">{{ item.minutes_played ?? '—' }}</span>
+                        </label>
+                        <label class="flex flex-col gap-0.5">
+                            <span class="text-slate-500 dark:text-slate-400">{{ t('comp.rating') }}</span>
+                            <input v-model="item.rating" :disabled="!canManage" type="number" min="1" max="10" class="w-14 rounded border-slate-300 text-center text-sm dark:border-slate-700 dark:bg-slate-800" />
+                        </label>
+                        <label class="flex items-center gap-1.5 self-center">
+                            <input v-model="mvp" :value="item.player_id" :disabled="!canManage" type="radio" name="mvp" /> {{ t('comp.mvp_short') }}
+                        </label>
+                        <label class="flex basis-full flex-col gap-0.5">
+                            <span class="text-slate-500 dark:text-slate-400">{{ t('comp.coach_note') }}</span>
+                            <input v-model="item.coach_note" :disabled="!canManage" class="w-full rounded border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                        </label>
+                    </div>
+                    <InputError :message="err(`players.${players.indexOf(item)}.minutes_played`) || err(`players.${players.indexOf(item)}.sets_played`)" />
+                </template>
+            </PhoneCardList>
+            <table v-else data-help="report-grid" class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                 <thead class="text-xs uppercase text-slate-500 dark:text-slate-400"><tr>
                     <th class="py-1 text-start">{{ t('comp.player') }}</th>
                     <th v-if="rules.rolling_subs" class="py-1">{{ t('comp.played') }}</th>

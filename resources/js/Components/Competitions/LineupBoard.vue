@@ -3,11 +3,14 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import InputError from '@/Components/InputError.vue';
 import PitchBackground from '@/Components/Competitions/PitchBackground.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 const props = defineProps({ gameId: Number, lineup: Object, canManage: Boolean });
 
 // Local edit state, rebuilt from the server's line-up after each successful save
@@ -217,7 +220,26 @@ const shortName = (name) => String(name ?? '').split(' ').slice(0, 2).join(' ');
                 </div>
 
                 <!-- Starters: number, captain, goalkeeper. -->
-                <table data-help="lineup-starters" class="min-w-full text-sm">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list.
+                     No cards while nobody is placed (the table then shows only its header). -->
+                <PhoneCardList v-if="isPhone && starters.length" bare :items="starters" item-key="player_id">
+                    <template #leading="{ item }">
+                        <select :value="item.slot" :disabled="!canManage" :aria-label="t('comp.choose_spot')" class="shrink-0 rounded border-slate-300 py-0.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-800"
+                            @change="placeOnSlot(item, $event.target.value); $event.target.value = item.slot">
+                            <option v-for="(slot, i) in slots" :key="i" :value="i">{{ slot.label }}</option>
+                        </select>
+                    </template>
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #below="{ item }">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+                            <input v-model="item.shirt_number" :disabled="!canManage" :aria-label="t('comp.shirt')" :placeholder="t('comp.shirt')" type="number" min="0" max="99" class="w-16 rounded border-slate-300 py-0.5 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                            <label class="flex items-center gap-1"><input type="checkbox" :checked="item.is_captain" :disabled="!canManage" class="rounded" @change="setCaptain(item)" /> {{ t('comp.captain_short') }}</label>
+                            <label v-if="lineup.has_goalkeeper" class="flex items-center gap-1"><input type="checkbox" :checked="item.is_goalkeeper" :disabled="!canManage" class="rounded" @change="setKeeper(item)" /> {{ t('comp.goalkeeper_short') }}</label>
+                            <button type="button" :disabled="!canManage" class="ms-auto rounded bg-slate-100 px-2 py-0.5 text-xs hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:hover:bg-slate-700" @click="sendToBench(item)">{{ t('comp.to_bench') }}</button>
+                        </div>
+                    </template>
+                </PhoneCardList>
+                <table v-else-if="!isPhone" data-help="lineup-starters" class="min-w-full text-sm">
                     <thead class="text-xs uppercase text-slate-500 dark:text-slate-400"><tr>
                         <th class="py-1 text-start">{{ t('comp.spot') }}</th><th class="py-1 text-start">{{ t('comp.player') }}</th>
                         <th class="w-20 py-1">{{ t('comp.shirt') }}</th><th class="py-1">{{ t('comp.captain_short') }}</th><th v-if="lineup.has_goalkeeper" class="py-1">{{ t('comp.goalkeeper_short') }}</th><th class="py-1"></th>

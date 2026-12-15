@@ -9,9 +9,12 @@ import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import { useCan } from '@/Composables/useCan';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 defineProps({ committees: Array });
 
@@ -46,7 +49,7 @@ function destroy() {
         </template>
 
         <div class="mx-auto max-w-2xl space-y-6">
-            <form v-if="can('board_committees', 'add')" @submit.prevent="addCommittee" class="flex items-end gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <form v-if="can('board_committees', 'add')" @submit.prevent="addCommittee" class="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <div class="flex-1">
                     <label class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('name') }}</label>
                     <TextInput v-model="form.name" class="mt-1 w-full" :placeholder="t('board.committee_name_placeholder')" required data-help="bcom-name" />
@@ -60,7 +63,34 @@ function destroy() {
             </form>
 
             <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="committees ?? []" bare :empty-text="t('no_results')">
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ t('order') }}: {{ item.sort_order }}</span>
+                        <span>{{ t('board_members') }}: {{ item.members_count }}</span>
+                    </template>
+                    <template #below="{ item }">
+                        <div v-if="editingId === item.id" class="space-y-2">
+                            <div class="flex gap-2">
+                                <TextInput v-model="editForm.name" class="min-w-0 flex-1" :placeholder="t('name')" />
+                                <TextInput v-model="editForm.sort_order" type="number" class="w-16" />
+                            </div>
+                            <InputError :message="editForm.errors.name" />
+                            <div class="flex justify-end gap-3">
+                                <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
+                                <button @click="editingId = null" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">{{ t('cancel') }}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template #actions="{ item }">
+                        <template v-if="editingId !== item.id">
+                            <IconButton v-if="can('board_committees', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                            <IconButton v-if="can('board_committees', 'delete')" icon="trash" :label="item.in_use ? t('board.committee_in_use') : t('delete')" variant="danger" plain size="sm" icon-only :disabled="item.in_use" @click="deleteId = item.id" />
+                        </template>
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
                             <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('board.committee') }}</th>

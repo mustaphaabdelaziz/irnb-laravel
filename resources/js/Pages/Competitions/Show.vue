@@ -8,6 +8,8 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import StatsLeaders from '@/Components/Competitions/StatsLeaders.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -15,6 +17,7 @@ import { useCan } from '@/Composables/useCan.js';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     competition: Object, roster: Array, games: Array, record: Object, stats: Object, formats: Array, types: Array, suspensions: Array, canManage: Boolean, inScope: Boolean,
@@ -136,7 +139,21 @@ const formClass = { W: 'bg-emerald-500', D: 'bg-slate-400', L: 'bg-rose-500' };
                 <StatsLeaders :leaders="stats.leaders" />
             </section>
             <section v-if="tab === 'suspensions'" class="space-y-4 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800" data-help="compn-ban-table">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare class="-mx-5" :items="suspensions" :empty-text="t('comp.ban.none')">
+                    <template #title="{ item }"><span :class="{ 'opacity-60': !item.active && !item.upcoming }">{{ item.player }}</span></template>
+                    <template #meta="{ item }">
+                        <span>
+                            <template v-if="item.source === 'auto'">{{ t(`comp.flag.cause_${item.cause}`) }}<template v-if="item.trigger"> · <bdi dir="ltr">{{ item.trigger.date }}</bdi> {{ item.trigger.opponent }}</template></template>
+                            <template v-else>{{ item.reason || t('comp.ban.manual') }}</template>
+                        </span>
+                        <span v-if="item.scope === 'all'" class="rounded bg-slate-100 px-1 dark:bg-slate-800">{{ t('comp.ban.all_competitions') }}</span>
+                        <bdi dir="ltr">{{ banLabel(item) }}</bdi>
+                        <span class="font-medium">{{ item.upcoming ? t('comp.ban.upcoming') : item.active ? t('comp.ban.active') : t('comp.ban.served') }}</span>
+                    </template>
+                    <template #actions="{ item }"><IconButton v-if="canManage && item.deletable" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="banToRemove = item.id" /></template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800" data-help="compn-ban-table">
                     <thead class="text-xs uppercase text-slate-500 dark:text-slate-400"><tr>
                         <th class="py-1 text-start">{{ t('comp.player') }}</th><th class="py-1 text-start">{{ t('comp.ban.cause') }}</th>
                         <th class="py-1 text-start" data-help="compn-ban-col-length">{{ t('comp.ban.length') }}</th><th class="py-1 text-start" data-help="compn-ban-col-status">{{ t('status') }}</th><th class="w-10"></th>

@@ -3,11 +3,13 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Badge from '@/Components/Badge.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCurrency } from '@/Composables/useCurrency';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
+import { useIsPhone } from '@/Composables/useIsPhone';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
 
 /**
@@ -23,6 +25,7 @@ const { t } = useI18n();
 const { currencyLabel } = useCurrency();
 const { formatMoney } = useFormatMoney();
 const { statusLabel } = useStatusLabel();
+const isPhone = useIsPhone();
 
 const code = ref(props.input);
 const field = ref(null);
@@ -123,7 +126,15 @@ function show(name, value) {
 
                     <div v-if="result.differences?.length" class="mt-6">
                         <h3 class="text-sm font-semibold text-amber-700 dark:text-amber-400">{{ t('receipts.changed_since') }}</h3>
-                        <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+                        <!-- Phones: one card per changed field (PhoneCardList), same pattern as the players list -->
+                        <PhoneCardList v-if="isPhone" :items="result.differences" item-key="field" bare class="-mx-4 mt-2">
+                            <template #title="{ item: d }">{{ t(`receipts.field.${d.field}`) }}</template>
+                            <template #below="{ item: d }">
+                                <p class="break-words text-slate-900 dark:text-slate-100"><span class="text-xs text-slate-500 dark:text-slate-400">{{ t('receipts.on_paper') }}:</span> {{ show(d.field, d.printed) }}</p>
+                                <p class="break-words font-semibold text-amber-700 dark:text-amber-400"><span class="text-xs font-normal text-slate-500 dark:text-slate-400">{{ t('receipts.now') }}:</span> {{ show(d.field, d.current) }}</p>
+                            </template>
+                        </PhoneCardList>
+                        <table v-else class="mt-2 min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                             <thead>
                                 <tr class="text-xs uppercase text-slate-500 dark:text-slate-400">
                                     <th class="py-2 text-start font-semibold"></th>

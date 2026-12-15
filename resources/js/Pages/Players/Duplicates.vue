@@ -5,8 +5,11 @@ import Icon from '@/Components/Icon.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     filters: { type: Object, required: true },
@@ -106,7 +109,48 @@ function mergeHref(pair, view = false) {
                         >{{ t('dup.criterion.' + criterion) }}</button>
                     </div>
 
-                    <div class="overflow-x-auto">
+                    <!-- Phones: one card per pair (PhoneCardList): both players, then score, reasons, status, actions -->
+                    <PhoneCardList v-if="isPhone" bare :items="pairs.data" item-key="key" :empty-text="t('dup.empty')">
+                        <template #title="{ item: pair }">
+                            <span v-for="side in ['a', 'b']" :key="side" class="flex items-center gap-2 py-0.5">
+                                <img v-if="pair[side]?.picture_url" :src="pair[side].picture_url" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover" />
+                                <span class="min-w-0">
+                                    <Link
+                                        v-if="pair.status !== 'merged' || pair[side]?.id === pair.kept_player_id"
+                                        :href="route('players.show', pair[side].id)"
+                                        class="block break-words hover:text-primary-600 dark:hover:text-primary-300"
+                                    >{{ pair[side]?.name }}</Link>
+                                    <span v-else class="block break-words text-slate-500 line-through dark:text-slate-400">{{ pair[side]?.name }}</span>
+                                    <span class="block text-xs font-normal text-slate-500 dark:text-slate-400" dir="ltr">{{ (pair[side]?.membership_ids || []).join(' · ') }}<template v-if="pair[side]?.birthdate"> · {{ pair[side].birthdate }}</template></span>
+                                    <span v-if="pair[side]?.archived" class="mt-0.5 inline-block rounded bg-slate-100 px-1.5 text-xs font-normal text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('dup.archived') }}</span>
+                                </span>
+                            </span>
+                        </template>
+                        <template #meta="{ item: pair }">
+                            <span :class="['rounded px-2 py-0.5 text-xs font-medium', statusClass[pair.status]]">{{ t('dup.status.' + pair.status) }}</span>
+                            <span v-if="pair.decided_at" dir="ltr">{{ pair.decided_at }}</span>
+                            <span
+                                v-for="reason in pair.reasons"
+                                :key="reason"
+                                :class="['rounded px-2 py-0.5 text-xs', reason === 'different_gender'
+                                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'
+                                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200']"
+                            >{{ t('dup.reason.' + reason) }}</span>
+                        </template>
+                        <template #aside="{ item: pair }">
+                            <span class="inline-block rounded bg-rose-50 px-2 py-0.5 font-bold text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">{{ pair.score }}</span>
+                        </template>
+                        <template #actions="{ item: pair }">
+                            <template v-if="pair.status === 'pending'">
+                                <IconButton v-if="hasMergeRoute" icon="eye" :label="t('dup.compare')" :href="mergeHref(pair, true)" plain size="sm" icon-only />
+                                <IconButton icon="close" :label="t('dup.not_duplicate')" variant="danger" plain size="sm" icon-only @click="dismiss(pair)" />
+                                <IconButton v-if="hasMergeRoute" icon="merge" :label="t('dup.merge_action')" variant="primary" :href="mergeHref(pair)" plain size="sm" icon-only />
+                            </template>
+                            <IconButton v-else-if="pair.status === 'dismissed'" icon="restore" :label="t('dup.undo')" plain size="sm" icon-only @click="restore(pair)" />
+                            <IconButton v-else-if="pair.kept_player_id" icon="eye" :label="t('dup.open_kept')" :href="route('players.show', pair.kept_player_id)" plain size="sm" icon-only />
+                        </template>
+                    </PhoneCardList>
+                    <div v-else class="overflow-x-auto">
                         <table class="min-w-full text-sm">
                             <thead class="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                 <tr>

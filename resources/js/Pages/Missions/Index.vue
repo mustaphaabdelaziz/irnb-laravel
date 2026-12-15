@@ -4,13 +4,16 @@ import IconButton from '@/Components/IconButton.vue';
 import Badge from '@/Components/Badge.vue';
 import TextInput from '@/Components/TextInput.vue';
 import MissionPrintButton from '@/Components/MissionPrintButton.vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFormatDate } from '@/Composables/useFormatDate';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { formatDate } = useFormatDate();
+const isPhone = useIsPhone();
 
 const props = defineProps({ orders: Object, filters: Object, years: Array, can: Object });
 
@@ -57,7 +60,23 @@ watch(filters, () => {
                 </select>
             </div>
 
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per order (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="orders.data" :href="(o) => route('missions.show', o.id)" :empty-text="t('no_results')">
+                <template #title="{ item: o }">{{ o.destination || '—' }}</template>
+                <template #meta="{ item: o }">
+                    <span class="font-mono"><bdi>{{ referenceOf(o) || '—' }}</bdi></span>
+                    <span v-if="o.is_legacy" class="rounded bg-slate-100 px-1 text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('po.legacy') }}</span>
+                    <bdi v-if="o.order_date" dir="ltr">{{ formatDate(o.order_date) }}</bdi>
+                    <Badge :label="t('mis.status.' + o.status)" :color="STATUS_COLOR[o.status]" />
+                    <span v-if="o.travelers" class="basis-full">{{ o.travelers }}<template v-if="o.travelers_count > 3"> +{{ o.travelers_count - 3 }}</template></span>
+                    <span v-if="o.departure_date" class="basis-full">{{ t('mis.trip') }}: <bdi dir="ltr">{{ formatDate(o.departure_date) }}<template v-if="o.return_date"> – {{ formatDate(o.return_date) }}</template></bdi></span>
+                </template>
+                <template #actions="{ item: o }">
+                    <MissionPrintButton :href="route('missions.print', o.id)" :register-url="registerUrl(o)" :label="t('mis.print_all')" size="sm" plain icon-only
+                        @registered="(reference) => { taken[o.id] = reference; }" />
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                         <tr>

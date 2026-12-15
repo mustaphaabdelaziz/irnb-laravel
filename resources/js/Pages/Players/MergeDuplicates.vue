@@ -3,8 +3,11 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     a: { type: Number, required: true },
@@ -76,7 +79,38 @@ function rowClass(field) {
             <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800" @click="swapKeeper">{{ t('dup.swap_keeper') }}</button>
 
             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                <table class="min-w-full text-sm">
+                <!-- Phones: one card per field (PhoneCardList), the two values stacked as choosable options -->
+                <PhoneCardList v-if="isPhone" bare :items="fields" item-key="field">
+                    <template #title="{ item: field }"><span :class="rowClass(field)">{{ t('dup.field.' + field.field) }}</span></template>
+                    <template #below="{ item: field }">
+                        <div class="space-y-1.5">
+                            <label
+                                v-for="side in ['keeper', 'duplicate']"
+                                :key="side"
+                                class="flex items-center gap-2 rounded-lg border px-3 py-2"
+                                :class="[rowClass(field), field.mode === 'choose' && !viewOnly && form.choices[field.field] === side
+                                    ? 'border-primary-500 bg-primary-50/60 dark:border-primary-400 dark:bg-primary-900/20'
+                                    : 'border-slate-200 dark:border-slate-700']"
+                            >
+                                <input
+                                    v-if="field.mode === 'choose' && !viewOnly"
+                                    v-model="form.choices[field.field]"
+                                    type="radio"
+                                    :name="'choice-phone-' + field.field"
+                                    :value="side"
+                                    class="shrink-0 text-primary-600 focus:ring-primary-500"
+                                />
+                                <span class="min-w-0 flex-1">
+                                    <span class="block break-words text-[11px] text-slate-500 dark:text-slate-400">{{ side === 'keeper' ? keeper.name : duplicate.name }}</span>
+                                    <img v-if="field.field === 'picture' && field[side]" :src="field[side]" alt="" class="mt-0.5 h-10 w-10 rounded object-cover" />
+                                    <span v-else class="block break-words">{{ field[side] ?? '—' }}</span>
+                                </span>
+                                <span v-if="side === 'duplicate' && field.mode === 'auto'" class="shrink-0 rounded bg-amber-50 px-1.5 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ t('dup.auto_filled') }}</span>
+                            </label>
+                        </div>
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         <tr>
                             <th class="px-3 py-2 text-start">{{ t('dup.field_col') }}</th>

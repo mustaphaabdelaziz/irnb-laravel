@@ -10,10 +10,13 @@ import { useI18n } from 'vue-i18n';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFormatDate } from '@/Composables/useFormatDate';
 import { useListFilters } from '@/Composables/useListFilters';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { formatMoney } = useFormatMoney();
 const { formatDate } = useFormatDate();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     debts: Object,
@@ -82,40 +85,32 @@ const leftClass = (debt) => debt.remaining > 0
             </div>
 
             <div :class="{ 'opacity-60': filtering }" :aria-busy="filtering" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-opacity dark:bg-slate-900 dark:ring-slate-800">
-                <!-- Phones: one card per debt -->
-                <ul class="divide-y divide-slate-100 dark:divide-slate-800 md:hidden">
-                    <li v-for="debt in debts.data" :key="debt.id" class="space-y-1 px-4 py-3">
-                        <div class="flex items-start justify-between gap-3">
-                            <Link v-if="debt.player" :href="route('players.show', debt.player.id)" class="min-w-0 break-words text-sm" :class="playerLink">{{ debt.player.fullname }}</Link>
-                            <span v-else class="text-sm text-slate-400">-</span>
-                            <Badge :label="t(debt.status)" :color="STATUS_COLOR[debt.status]" class="shrink-0" />
+                <!-- Phones: one card per debt (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" bare :items="debts.data || []">
+                    <template #title="{ item: debt }">
+                        <Link v-if="debt.player" :href="route('players.show', debt.player.id)" :class="playerLink">{{ debt.player.fullname }}</Link>
+                        <span v-else class="font-normal text-slate-400">-</span>
+                    </template>
+                    <template #meta="{ item: debt }">
+                        <span class="break-words">{{ debt.label || t('previous_debt') }}</span>
+                        <span v-if="debt.season">{{ debt.season }}</span>
+                        <span v-if="debt.player?.membership_id" class="font-mono" dir="ltr">{{ debt.player.membership_id }}</span>
+                        <span>{{ formatDate(debt.created_at) }}</span>
+                        <Badge :label="t(debt.status)" :color="STATUS_COLOR[debt.status]" />
+                    </template>
+                    <template #below="{ item: debt }">
+                        <div class="flex flex-wrap gap-x-3 text-xs text-slate-500 dark:text-slate-400">
+                            <span>{{ t('owed') }}: <span class="tabular-nums text-slate-900 dark:text-slate-100">{{ formatMoney(debt.owed) }}</span></span>
+                            <span>{{ t('paid') }}: <span class="tabular-nums text-emerald-700 dark:text-emerald-400">{{ formatMoney(debt.paid) }}</span></span>
                         </div>
-                        <p class="break-words text-xs text-slate-500 dark:text-slate-400">
-                            {{ debt.label || t('previous_debt') }}<template v-if="debt.season"> · {{ debt.season }}</template>
-                        </p>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">
-                            <template v-if="debt.player"><span dir="ltr">{{ debt.player.membership_id }}</span> · </template>{{ formatDate(debt.created_at) }}
-                        </p>
-                        <dl class="grid grid-cols-3 gap-2 pt-1 text-xs">
-                            <div>
-                                <dt class="text-slate-500 dark:text-slate-400">{{ t('owed') }}</dt>
-                                <dd class="tabular-nums text-slate-900 dark:text-slate-100">{{ formatMoney(debt.owed) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-slate-500 dark:text-slate-400">{{ t('paid') }}</dt>
-                                <dd class="tabular-nums text-emerald-700 dark:text-emerald-400">{{ formatMoney(debt.paid) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-slate-500 dark:text-slate-400">{{ t('remaining') }}</dt>
-                                <dd class="tabular-nums" :class="leftClass(debt)">{{ formatMoney(debt.remaining) }}</dd>
-                            </div>
-                        </dl>
-                    </li>
-                    <li v-if="!debts.data?.length" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</li>
-                </ul>
+                    </template>
+                    <template #aside="{ item: debt }">
+                        <span :title="t('remaining')" :class="leftClass(debt)">{{ formatMoney(debt.remaining) }}</span>
+                    </template>
+                </PhoneCardList>
 
                 <!-- Wider screens: a table -->
-                <div class="hidden overflow-x-auto md:block">
+                <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>

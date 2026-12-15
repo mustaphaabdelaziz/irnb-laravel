@@ -9,6 +9,8 @@ import PeriodFilter from '@/Components/Activity/PeriodFilter.vue';
 import { useCan } from '@/Composables/useCan';
 import { parseDay } from '@/lib/attendanceCalendar';
 import { periodQuery } from '@/lib/attendanceStats';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 /**
  * The club's injuries (InjurySpells on the server): who is injured now,
@@ -27,6 +29,7 @@ const props = defineProps({
 });
 const { t, locale } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const branchQuery = computed(() => (props.branchId ? { branch_id: props.branchId } : {}));
 const keep = computed(() => ({ ...(props.categoryId ? { category_id: props.categoryId } : {}), ...branchQuery.value }));
@@ -75,6 +78,20 @@ const th = 'p-2 font-semibold';
             <section v-for="section in sections" :key="section.key" :data-help="section.key === 'current' ? 'injuries-current' : undefined" :class="[card, 'overflow-x-auto']">
                 <h2 class="px-4 pt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ section.title }}</h2>
                 <p v-if="!section.rows.length" class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">{{ section.empty }}</p>
+                <!-- Phones: one card per injury spell (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-else-if="isPhone" bare class="mt-2" :items="section.rows" :item-key="(row) => `${row.player_id}-${row.start}`" :href="can('players', 'view') ? profileHref : null">
+                    <template #title="{ item }">{{ item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ item.category ?? '—' }}</span>
+                        <span>{{ day(item.start) }} → {{ item.open ? '…' : day(item.end) }}</span>
+                        <span
+                            class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                            :class="item.open ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'"
+                        >{{ item.open ? t('att.injury.open') : t('att.injury.closed') }}</span>
+                        <span>{{ t('att.injury.col.sessions') }}: <span class="tabular-nums">{{ item.sessions }}</span></span>
+                        <span v-if="details(item)" class="basis-full break-words text-slate-600 dark:text-slate-300">{{ details(item) }}</span>
+                    </template>
+                </PhoneCardList>
                 <table v-else class="mt-2 w-full min-w-[48rem] text-sm">
                     <thead>
                         <tr class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">

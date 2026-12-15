@@ -9,9 +9,12 @@ import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import { useCan } from '@/Composables/useCan';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({
     jobs: Array,
@@ -150,7 +153,61 @@ function doMerge() {
 
             <!-- List -->
             <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+                <PhoneCardList v-if="isPhone" :items="jobs ?? []" bare :empty-text="t('no_results')">
+                    <template #title="{ item }">{{ item.localized_name || item.name }}</template>
+                    <template #meta="{ item }">
+                        <span>{{ t('in_use_by', { count: usageCount(item) }) }}</span>
+                        <span v-if="item.description" class="basis-full">{{ item.description }}</span>
+                    </template>
+                    <template #below="{ item }">
+                        <div v-if="editingId === item.id" class="space-y-1.5">
+                            <TextInput v-model="editForm.name" class="w-full" :placeholder="t('name')" />
+                            <TextInput v-model="editForm.name_ar" class="w-full" placeholder="العربية" />
+                            <TextInput v-model="editForm.name_fr" class="w-full" placeholder="Français" />
+                            <TextInput v-model="editForm.name_en" class="w-full" placeholder="English" />
+                            <TextInput v-model="editForm.description" class="w-full" :placeholder="t('description')" />
+                            <InputError :message="editForm.errors.name" class="mt-1" />
+                            <div class="flex justify-end gap-3">
+                                <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
+                                <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">{{ t('cancel') }}</button>
+                            </div>
+                        </div>
+                        <template v-else>
+                            <!-- Merging repoints every member to another job then deletes this one,
+                                 so it needs the same delete permission destroy() needs. -->
+                            <div v-if="can('categories', 'delete') && otherJobs(item).length" class="flex items-center gap-1.5">
+                                <select v-model="mergeTarget[item.id]" class="min-w-0 flex-1 rounded-lg border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 text-xs shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                                    <option :value="null">{{ t('merge_into') }}</option>
+                                    <option v-for="other in otherJobs(item)" :key="other.id" :value="other.id">{{ other.localized_name || other.name }}</option>
+                                </select>
+                                <button
+                                    type="button"
+                                    @click="askMerge(item)"
+                                    :disabled="!mergeTarget[item.id]"
+                                    class="text-xs font-semibold text-primary-600 hover:text-primary-700 disabled:cursor-not-allowed disabled:text-slate-300 dark:disabled:text-slate-600 dark:text-primary-300 dark:hover:text-primary-200"
+                                >{{ t('merge') }}</button>
+                            </div>
+                            <p v-if="mergeErrorId === item.id && mergeError" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ mergeError }}</p>
+                        </template>
+                    </template>
+                    <template #actions="{ item }">
+                        <template v-if="editingId !== item.id">
+                            <IconButton icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                            <IconButton
+                                icon="trash"
+                                :label="usageCount(item) > 0 ? t('in_use_by', { count: usageCount(item) }) : t('delete')"
+                                variant="danger"
+                                plain
+                                size="sm"
+                                icon-only
+                                :disabled="usageCount(item) > 0"
+                                @click="deleteId = item.id"
+                            />
+                        </template>
+                    </template>
+                </PhoneCardList>
+                <table v-else class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
                             <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>

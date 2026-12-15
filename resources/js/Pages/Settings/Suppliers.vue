@@ -9,9 +9,12 @@ import { Head, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { computed, ref } from 'vue';
+import PhoneCardList from '@/Components/PhoneCardList.vue';
+import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const { can } = useCan();
+const isPhone = useIsPhone();
 
 const props = defineProps({ suppliers: Array });
 
@@ -71,7 +74,37 @@ function destroy() {
 
             <TextInput v-model="query" class="w-full sm:w-72" :placeholder="t('supplier.filter_placeholder')" />
 
-            <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
+            <PhoneCardList v-if="isPhone" :items="shown" :empty-text="t('no_results')">
+                <template #title="{ item }">
+                    <span :class="{ 'opacity-60': !item.is_active }">{{ item.name }}</span>
+                </template>
+                <template #meta="{ item }">
+                    <span v-if="item.activity">{{ item.activity }}</span>
+                    <span v-if="item.bank_name">{{ item.bank_name }}</span>
+                    <span v-if="item.rib" class="font-mono"><bdi dir="ltr">{{ item.rib }}</bdi></span>
+                </template>
+                <template #below="{ item }">
+                    <div v-if="editingId === item.id" class="space-y-2">
+                        <div v-for="f in ['name', 'activity', 'phone', 'bank_name', 'rib', 'address']" :key="f">
+                            <TextInput v-model="editForm[f]" class="w-full" :placeholder="t('supplier.field.' + f)" :dir="f === 'rib' || f === 'phone' ? 'ltr' : undefined" />
+                            <InputError :message="editForm.errors[f]" />
+                        </div>
+                        <div class="flex items-center justify-end gap-3">
+                            <label class="me-auto flex items-center gap-2 text-xs"><input v-model="editForm.is_active" type="checkbox" class="rounded" /> {{ t('active') }}</label>
+                            <button @click="saveEdit(item.id)" class="text-sm text-primary-600 dark:text-primary-300">{{ t('save') }}</button>
+                            <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400">{{ t('cancel') }}</button>
+                        </div>
+                    </div>
+                </template>
+                <template #actions="{ item }">
+                    <template v-if="editingId !== item.id">
+                        <IconButton v-if="can('suppliers', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
+                        <IconButton v-if="can('suppliers', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
+                    </template>
+                </template>
+            </PhoneCardList>
+            <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">

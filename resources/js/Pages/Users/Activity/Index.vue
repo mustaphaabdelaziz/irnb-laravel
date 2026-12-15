@@ -31,7 +31,8 @@ function detailUrl(userId, extra = {}) {
     return route('users.activity.show', { user: userId, ...periodQuery(), ...extra });
 }
 
-const th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
+// Labels may wrap and cells are tight: eleven count columns must fit beside the names.
+const th = 'px-3 py-3 align-bottom text-xs font-semibold text-slate-500 dark:text-slate-400';
 const cellLink = 'rounded px-1 tabular-nums hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-primary-500/10 dark:hover:text-primary-300';
 </script>
 
@@ -56,28 +57,29 @@ const cellLink = 'rounded px-1 tabular-nums hover:bg-primary-50 hover:text-prima
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
-                                <th :class="th" class="text-start">{{ t('user') }}</th>
+                                <!-- The user column stays pinned when the counts scroll on a narrow screen. -->
+                                <th :class="th" class="sticky start-0 z-[1] bg-slate-50 text-start shadow-[inset_-1px_0_0_theme(colors.slate.200)] rtl:shadow-[inset_1px_0_0_theme(colors.slate.200)] dark:shadow-[inset_-1px_0_0_theme(colors.slate.800)] dark:rtl:shadow-[inset_1px_0_0_theme(colors.slate.800)] dark:bg-slate-950">{{ t('user') }}</th>
                                 <th v-for="area in areas" :key="area" :class="th" class="text-end">{{ t(`activity.area.${area}`) }}</th>
                                 <th :class="th" class="text-end">{{ t('activity.payments') }}</th>
                                 <th :class="th" class="text-end">{{ t('activity.total') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            <tr v-for="row in rows" :key="row.user.id" class="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800">
-                                <td class="whitespace-nowrap px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">
+                            <tr v-for="row in rows" :key="row.user.id" class="group transition-colors hover:bg-slate-50 dark:hover:bg-slate-800">
+                                <td class="sticky start-0 z-[1] min-w-[9rem] bg-white px-3 py-3 text-sm font-medium text-slate-900 shadow-[inset_-1px_0_0_theme(colors.slate.200)] rtl:shadow-[inset_1px_0_0_theme(colors.slate.200)] dark:shadow-[inset_-1px_0_0_theme(colors.slate.800)] dark:rtl:shadow-[inset_1px_0_0_theme(colors.slate.800)] group-hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-100 dark:group-hover:bg-slate-800">
                                     <Link :href="detailUrl(row.user.id)" :data-help="'activity-row-' + row.user.id" class="hover:text-primary-700 dark:hover:text-primary-300">{{ row.user.name }}</Link>
                                 </td>
-                                <td v-for="area in areas" :key="area" class="whitespace-nowrap px-4 py-3 text-end text-sm"
+                                <td v-for="area in areas" :key="area" class="whitespace-nowrap px-3 py-3 text-end text-sm"
                                     :class="row.areas[area] ? 'text-slate-700 dark:text-slate-200' : 'text-slate-300 dark:text-slate-600'">
                                     <Link :href="detailUrl(row.user.id, { area })" :class="cellLink">{{ row.areas[area] }}</Link>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-end text-sm">
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm">
                                     <Link :href="detailUrl(row.user.id, { area: 'money', action: 'payment_recorded' })" :class="cellLink" class="inline-flex flex-col items-end">
                                         <span :class="row.payments.count ? 'font-semibold text-slate-900 dark:text-slate-100' : 'text-slate-300 dark:text-slate-600'">{{ row.payments.count }}</span>
                                         <span v-if="row.payments.count && row.payments.amount != null" class="text-xs text-slate-500 dark:text-slate-400">{{ formatMoney(row.payments.amount) }}</span>
                                     </Link>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-end text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm font-semibold text-slate-900 dark:text-slate-100">
                                     <Link :href="detailUrl(row.user.id)" :class="cellLink">{{ row.total }}</Link>
                                 </td>
                             </tr>

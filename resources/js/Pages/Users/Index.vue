@@ -161,7 +161,8 @@ function initial(user) {
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('phone') }}</th>
+                                <!-- Phone gets its own column from xl (the sidebar opens at lg); below, it rides under the username. -->
+                                <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('phone') }}</th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('role') }}</th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
                                 <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
@@ -176,14 +177,15 @@ function initial(user) {
                                         <div class="min-w-0">
                                             <p class="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{{ user.fullname || user.name }}</p>
                                             <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ user.username || '-' }}</p>
+                                            <p v-if="user.phones?.[0]" class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 xl:hidden"><WhatsAppLink :phone="user.phones[0]" /><span dir="ltr">{{ user.phones[0] }}</span></p>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
+                                <td class="hidden whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">
                                     <span v-if="user.phones?.[0]" class="inline-flex items-center gap-1.5"><WhatsAppLink :phone="user.phones[0]" /><span dir="ltr">{{ user.phones[0] }}</span></span>
                                     <template v-else>-</template>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3">
+                                <td class="px-4 py-3">
                                     <div class="flex flex-wrap gap-1">
                                         <Badge v-if="user.is_superadmin" :label="t('super_admin')" color="primary" />
                                         <!-- Access comes from the role; a superadmin has everything anyway. -->
@@ -191,7 +193,7 @@ function initial(user) {
                                         <Badge v-else :label="t('no_role')" color="slate" />
                                     </div>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3">
+                                <td class="px-4 py-3">
                                     <div class="flex flex-wrap gap-1">
                                         <Badge v-if="user.approved" :label="t('approved')" color="emerald" />
                                         <Badge v-else :label="t('pending')" color="amber" />
@@ -202,21 +204,21 @@ function initial(user) {
                                     </p>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-end">
-                                    <div class="flex items-center justify-end gap-1">
-                                        <IconButton v-if="!user.approved" icon="check" :label="t('approve')" variant="success" plain size="sm" @click="approve(user.id)" />
+                                    <div class="flex items-center justify-end gap-0.5">
+                                        <IconButton v-if="!user.approved" icon="check" :label="t('approve')" variant="success" plain size="sm" icon-only @click="approve(user.id)" />
                                         <!-- Log in as: admins only, never a superadmin, yourself or a blocked account. -->
                                         <IconButton v-if="canImpersonate && !user.is_superadmin && user.id !== currentUserId && user.approved && user.is_active"
-                                            icon="login" :label="t('impersonate.action')" variant="primary" plain size="sm" :data-help="'users-impersonate-' + user.username" @click="impersonate(user.id)" />
-                                        <IconButton :href="route('users.edit', user.id)" icon="pencil" :label="t('edit')" plain size="sm" :data-help="'users-edit-' + user.username" />
+                                            icon="login" :label="t('impersonate.action')" variant="primary" plain size="sm" icon-only :data-help="'users-impersonate-' + user.username" @click="impersonate(user.id)" />
+                                        <IconButton :href="route('users.edit', user.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only :data-help="'users-edit-' + user.username" />
                                         <!-- Reset password: superadmin only, never on yourself (use your profile). -->
-                                        <IconButton v-if="canManageAccess && user.id !== currentUserId" icon="key" :label="t('reset_password')" plain size="sm" :data-help="'users-reset-' + user.username" @click="openReset(user)" />
-                                        <IconButton v-if="twoFactorOn && can('users', 'edit') && user.id !== currentUserId" icon="refresh" :label="t('two_factor.reset_action')" plain size="sm" :data-help="'users-2fa-reset-' + user.username" @click="resetTwoFactorId = user.id" />
+                                        <IconButton v-if="canManageAccess && user.id !== currentUserId" icon="key" :label="t('reset_password')" plain size="sm" icon-only :data-help="'users-reset-' + user.username" @click="openReset(user)" />
+                                        <IconButton v-if="twoFactorOn && can('users', 'edit') && user.id !== currentUserId" icon="refresh" :label="t('two_factor.reset_action')" plain size="sm" icon-only :data-help="'users-2fa-reset-' + user.username" @click="resetTwoFactorId = user.id" />
                                         <!-- Disable / enable sign-in. -->
                                         <IconButton v-if="user.id !== currentUserId"
                                             :icon="user.is_active ? 'xcircle' : 'check'" :label="user.is_active ? t('disable') : t('enable')"
-                                            :variant="user.is_active ? 'neutral' : 'success'" plain size="sm" :data-help="'users-toggle-' + user.username" @click="toggleActive(user.id)" />
+                                            :variant="user.is_active ? 'neutral' : 'success'" plain size="sm" icon-only :data-help="'users-toggle-' + user.username" @click="toggleActive(user.id)" />
                                         <!-- Delete: the backend refuses the last superadmin and self. -->
-                                        <IconButton v-if="user.id !== currentUserId" icon="trash" :label="t('delete')" variant="danger" plain size="sm" :data-help="'users-delete-' + user.username" @click="deleteId = user.id" />
+                                        <IconButton v-if="user.id !== currentUserId" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only :data-help="'users-delete-' + user.username" @click="deleteId = user.id" />
                                     </div>
                                 </td>
                             </tr>

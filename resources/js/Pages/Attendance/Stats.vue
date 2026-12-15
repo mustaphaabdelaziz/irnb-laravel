@@ -211,10 +211,11 @@ const card = 'rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:r
 
             <section :class="[card, 'overflow-x-auto']">
                 <h2 class="px-4 pt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ t('att.stats.by_category') }}</h2>
-                <table class="mt-2 w-full min-w-[60rem] text-sm">
+                <!-- No forced width: it fits when there is room; when there isn't, the category column stays pinned. -->
+                <table class="mt-2 w-full text-sm">
                     <thead>
                         <tr class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-                            <th class="p-2 text-start font-semibold">{{ t('att.category') }}</th>
+                            <th class="sticky start-0 z-[1] bg-slate-50 p-2 text-start font-semibold shadow-[inset_-1px_0_0_theme(colors.slate.200)] rtl:shadow-[inset_1px_0_0_theme(colors.slate.200)] dark:shadow-[inset_-1px_0_0_theme(colors.slate.800)] dark:rtl:shadow-[inset_1px_0_0_theme(colors.slate.800)] dark:bg-slate-800">{{ t('att.category') }}</th>
                             <th class="p-2 text-end font-semibold">{{ t('att.state.held') }}</th>
                             <th class="p-2 text-end font-semibold">{{ t('att.state.cancelled') }}</th>
                             <th class="p-2 text-end font-semibold">{{ t('att.kind.preseason') }}</th>
@@ -233,7 +234,7 @@ const card = 'rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:r
                             class="border-t border-slate-100 dark:border-slate-800"
                             :class="{ 'bg-primary-50/60 dark:bg-primary-500/10': row.category_id === categoryId }"
                         >
-                            <td class="p-2 font-medium">{{ row.name }}</td>
+                            <td class="sticky start-0 z-[1] p-2 font-medium shadow-[inset_-1px_0_0_theme(colors.slate.200)] rtl:shadow-[inset_1px_0_0_theme(colors.slate.200)] dark:shadow-[inset_-1px_0_0_theme(colors.slate.800)] dark:rtl:shadow-[inset_1px_0_0_theme(colors.slate.800)]" :class="row.category_id === categoryId ? 'bg-primary-50 dark:bg-slate-800' : 'bg-white dark:bg-slate-900'">{{ row.name }}</td>
                             <td class="p-2 text-end tabular-nums">{{ row.held }}</td>
                             <td class="p-2 text-end tabular-nums">{{ row.cancelled }}</td>
                             <td class="p-2 text-end tabular-nums"><bdi dir="ltr">{{ preseasonText(row.preseason) }}</bdi></td>

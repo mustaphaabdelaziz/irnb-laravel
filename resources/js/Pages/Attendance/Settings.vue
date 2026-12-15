@@ -315,12 +315,15 @@ function destroyCustom(s) {
                     <h2 class="mb-1 font-bold text-slate-900 dark:text-slate-100">{{ t('att.codes') }}</h2>
                     <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">{{ t('att.codes_help') }}</p>
                     <div class="overflow-x-auto">
-                        <table class="w-full min-w-[46rem] text-sm">
+                        <!-- Column priority: below xl the color picker sits in the status cell and the label
+                             inputs may shrink, so the table fits the card at every desktop width (the sidebar
+                             opens at lg, so lg is narrower than md); phones keep the old minimum width and scroll. -->
+                        <table class="w-full min-w-[46rem] text-sm md:min-w-0">
                             <thead>
                                 <tr class="text-xs text-slate-500 dark:text-slate-400">
                                     <th class="py-1 text-start font-semibold">{{ t('att.col.status') }}</th>
                                     <th class="py-1 text-start font-semibold">{{ t('att.col.code') }}</th>
-                                    <th class="py-1 text-start font-semibold">{{ t('att.col.color') }}</th>
+                                    <th class="hidden py-1 text-start font-semibold xl:table-cell">{{ t('att.col.color') }}</th>
                                     <th v-for="l in LOCALES" :key="l" class="py-1 text-start font-semibold">{{ t(`att.col.label_${l}`) }}</th>
                                     <th class="py-1 text-start font-semibold">{{ t('att.col.points') }}</th>
                                 </tr>
@@ -332,17 +335,19 @@ function destroyCustom(s) {
                                             <span class="h-3 w-3 rounded-full" :style="{ backgroundColor: settingsForm.codes[s].color }"></span>
                                             {{ t(`att.status.${s}`) }}
                                         </span>
+                                        <!-- Below xl: the color picker lives here instead of in its own column -->
+                                        <input v-model="settingsForm.codes[s].color" type="color" :aria-label="`${t('att.col.color')} · ${t(`att.status.${s}`)}`" :title="t('att.col.color')" class="mt-1 block h-7 w-10 cursor-pointer rounded border border-slate-300 bg-transparent p-0.5 dark:border-slate-700 xl:hidden" />
                                         <InputError :message="codeError(s)" />
                                         <InputError :message="colorError(s)" />
                                     </td>
                                     <td class="py-2 pe-2">
                                         <input v-model="settingsForm.codes[s].code" :data-help="s === 'late' ? 'set-code-late' : null" type="text" maxlength="3" dir="auto" :aria-label="`${t('att.col.code')} · ${t(`att.status.${s}`)}`" :class="[input, 'w-16 text-center font-mono uppercase']" />
                                     </td>
-                                    <td class="py-2 pe-2">
+                                    <td class="hidden py-2 pe-2 xl:table-cell">
                                         <input v-model="settingsForm.codes[s].color" type="color" :aria-label="`${t('att.col.color')} · ${t(`att.status.${s}`)}`" class="h-9 w-12 cursor-pointer rounded border border-slate-300 bg-transparent p-0.5 dark:border-slate-700" />
                                     </td>
                                     <td v-for="l in LOCALES" :key="l" class="py-2 pe-2">
-                                        <input v-model="settingsForm.codes[s].label[l]" type="text" maxlength="40" :dir="l === 'ar' ? 'rtl' : 'ltr'" :placeholder="builtin(s, l)" :aria-label="`${t(`att.col.label_${l}`)} · ${t(`att.status.${s}`)}`" :class="[input, 'w-full min-w-[8rem]']" />
+                                        <input v-model="settingsForm.codes[s].label[l]" type="text" maxlength="40" :dir="l === 'ar' ? 'rtl' : 'ltr'" :placeholder="builtin(s, l)" :aria-label="`${t(`att.col.label_${l}`)} · ${t(`att.status.${s}`)}`" :class="[input, 'w-full min-w-[6.5rem] xl:min-w-[8rem]']" />
                                     </td>
                                     <td class="py-2">
                                         <input v-model.number="settingsForm.points[s]" type="number" step="0.25" min="-5" max="5" :aria-label="`${t('att.col.points')} · ${t(`att.status.${s}`)}`" :class="[input, 'w-20']" />
@@ -427,9 +432,9 @@ function destroyCustom(s) {
                                 <td class="py-2 pe-2 text-slate-600 dark:text-slate-300">{{ t(`att.custom.behaviour.${s.behaviour}`) }}</td>
                                 <td class="py-2 pe-2 text-xs text-slate-500 dark:text-slate-400">{{ s.is_active ? t('att.custom.shown') : t('att.custom.hidden') }}</td>
                                 <td class="whitespace-nowrap py-2 text-end">
-                                    <IconButton icon="pencil" :label="t('att.edit')" plain size="sm" @click="editCustom(s)" />
-                                    <IconButton :icon="s.is_active ? 'archive' : 'restore'" :label="s.is_active ? t('att.custom.hide') : t('att.custom.show')" :variant="s.is_active ? 'neutral' : 'success'" plain size="sm" @click="toggleCustom(s)" />
-                                    <IconButton icon="trash" :label="t('att.delete')" variant="danger" plain size="sm" :disabled="s.used" :title="s.used ? t('att.error.code_in_use') : t('att.delete')" @click="destroyCustom(s)" />
+                                    <IconButton icon="pencil" :label="t('att.edit')" plain size="sm" icon-only @click="editCustom(s)" />
+                                    <IconButton :icon="s.is_active ? 'archive' : 'restore'" :label="s.is_active ? t('att.custom.hide') : t('att.custom.show')" :variant="s.is_active ? 'neutral' : 'success'" plain size="sm" icon-only @click="toggleCustom(s)" />
+                                    <IconButton icon="trash" :label="t('att.delete')" variant="danger" plain size="sm" icon-only :disabled="s.used" :title="s.used ? t('att.error.code_in_use') : t('att.delete')" @click="destroyCustom(s)" />
                                 </td>
                             </tr>
                         </tbody>

@@ -135,6 +135,20 @@ function onRowActivate(event, row) {
 }
 
 const cellPad = computed(() => (props.dense ? 'px-3 py-1.5' : 'px-3 py-2.5'));
+
+// Figures and dates never wrap. Text wraps but keeps a floor: on a table wider
+// than its box the browser squeezes text columns first, and a name five lines
+// tall reads worse than a table that scrolls.
+function fitClass(column) {
+    if (isNumeric(column) || column.format === 'date') return 'whitespace-nowrap tabular-nums';
+
+    return 'min-w-[7rem]';
+}
+
+// The first column names the row. On a table wider than its box it stays put
+// while the figures scroll under it, so a reader never loses which row is which.
+// Opaque background: the figures must not show through it.
+const STICKY_FIRST = 'sticky start-0 bg-card shadow-[inset_-1px_0_0_hsl(var(--border))] rtl:shadow-[inset_1px_0_0_hsl(var(--border))]';
 </script>
 
 <template>
@@ -143,13 +157,14 @@ const cellPad = computed(() => (props.dense ? 'px-3 py-1.5' : 'px-3 py-2.5'));
         <table class="w-full border-collapse text-sm">
             <thead>
                 <tr>
+                    <!-- Labels may wrap: a long label must not set a column of short figures to its width. -->
                     <th
-                        v-for="column in columns"
+                        v-for="(column, index) in columns"
                         :key="column.key"
                         scope="col"
                         :aria-sort="ariaSort(column)"
-                        class="sticky top-0 z-10 whitespace-nowrap bg-card text-xs shadow-[inset_0_-1px_0_hsl(var(--border))] font-semibold text-muted-foreground"
-                        :class="[cellPad, alignClass(column)]"
+                        class="sticky top-0 bg-card align-bottom text-xs shadow-[inset_0_-1px_0_hsl(var(--border))] font-semibold text-muted-foreground"
+                        :class="[cellPad, alignClass(column), index === 0 ? 'start-0 z-20' : 'z-10']"
                     >
                         <button
                             v-if="column.sortable"
@@ -178,16 +193,16 @@ const cellPad = computed(() => (props.dense ? 'px-3 py-1.5' : 'px-3 py-2.5'));
                 <tr
                     v-for="{ row, key, cells } in bodyRows"
                     :key="key"
-                    class="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40"
+                    class="group border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40"
                     :class="[clickable ? 'cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-none' : '', rowClass?.(row)]"
                     :tabindex="clickable ? 0 : undefined"
                     @click="onRowActivate($event, row)"
                     @keydown.enter="onRowActivate($event, row)"
                 >
                     <td
-                        v-for="{ column, value, text } in cells"
+                        v-for="({ column, value, text }, index) in cells"
                         :key="column.key"
-                        :class="[cellPad, alignClass(column), isNumeric(column) ? 'whitespace-nowrap tabular-nums' : '']"
+                        :class="[cellPad, alignClass(column), fitClass(column), index === 0 ? STICKY_FIRST + ' z-[1] group-hover:bg-[color-mix(in_srgb,hsl(var(--muted))_40%,hsl(var(--card)))]' : '']"
                     >
                         <slot :name="`cell-${column.key}`" :row="row" :value="value" :formatted="text">
                             <template v-if="isNumeric(column)"><bdi>{{ text }}</bdi><span v-if="column.format === 'money' && text !== '—'" class="ms-1 text-xs text-muted-foreground">{{ currencyLabel }}</span></template>
@@ -202,7 +217,7 @@ const cellPad = computed(() => (props.dense ? 'px-3 py-1.5' : 'px-3 py-2.5'));
                     <td
                         v-for="(column, index) in columns"
                         :key="column.key"
-                        :class="[cellPad, alignClass(column), isNumeric(column) ? 'whitespace-nowrap tabular-nums' : '']"
+                        :class="[cellPad, alignClass(column), isNumeric(column) ? 'whitespace-nowrap tabular-nums' : '', index === 0 ? STICKY_FIRST + ' z-[1]' : '']"
                     >
                         <template v-if="column.total === 'sum' && totalsRow[column.key] !== undefined">
                             <bdi>{{ format(column, totalsRow[column.key]) }}</bdi><span v-if="column.format === 'money' && format(column, totalsRow[column.key]) !== '—'" class="ms-1 text-xs font-normal text-muted-foreground">{{ currencyLabel }}</span>

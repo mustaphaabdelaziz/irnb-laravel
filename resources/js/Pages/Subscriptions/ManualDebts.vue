@@ -37,7 +37,7 @@ const statusOptions = computed(() => [
 
 const STATUS_COLOR = { paid: 'emerald', partial: 'amber', unpaid: 'rose', exempt: 'slate' };
 
-const th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
+const th = 'px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
 const playerLink = 'font-medium text-slate-900 hover:text-primary-600 hover:underline dark:text-slate-100 dark:hover:text-primary-300';
 const leftClass = (debt) => debt.remaining > 0
     ? 'font-semibold text-rose-700 dark:text-rose-400'
@@ -119,30 +119,36 @@ const leftClass = (debt) => debt.remaining > 0
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
+                                <!-- Column priority: below xl the player cell also carries season + date added
+                                     (the sidebar opens at lg, so lg is narrower than md); overflow-x stays as a safety net. -->
                                 <th :class="[th, 'text-start']">{{ t('player') }}</th>
                                 <th :class="[th, 'text-start']">{{ t('label') }}</th>
-                                <th :class="[th, 'text-start']">{{ t('season') }}</th>
+                                <th :class="[th, 'hidden text-start xl:table-cell']">{{ t('season') }}</th>
                                 <th :class="[th, 'text-end']">{{ t('owed') }}</th>
                                 <th :class="[th, 'text-end']">{{ t('paid') }}</th>
                                 <th :class="[th, 'text-end']">{{ t('remaining') }}</th>
-                                <th :class="[th, 'text-start']">{{ t('date_added') }}</th>
+                                <th :class="[th, 'hidden text-start xl:table-cell']">{{ t('date_added') }}</th>
                                 <th :class="[th, 'text-start']">{{ t('status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                             <tr v-for="debt in debts.data" :key="debt.id" class="hover:bg-slate-50 dark:hover:bg-slate-800">
-                                <td class="px-4 py-3 text-sm">
+                                <td class="min-w-[10rem] px-3 py-3 text-sm">
                                     <Link v-if="debt.player" :href="route('players.show', debt.player.id)" :class="playerLink">{{ debt.player.fullname }}</Link>
                                     <span v-else class="text-slate-400">-</span>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" dir="ltr">{{ debt.player?.membership_id }}</p>
+                                    <p class="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-slate-500 dark:text-slate-400">
+                                        <span v-if="debt.player?.membership_id" class="font-mono" dir="ltr">{{ debt.player.membership_id }}</span>
+                                        <span v-if="debt.season" class="xl:hidden"><template v-if="debt.player?.membership_id">· </template>{{ debt.season }}</span>
+                                        <span class="xl:hidden"><template v-if="debt.player?.membership_id || debt.season">· </template>{{ formatDate(debt.created_at) }}</span>
+                                    </p>
                                 </td>
-                                <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">{{ debt.label || t('previous_debt') }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ debt.season || '-' }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-end text-sm tabular-nums">{{ formatMoney(debt.owed) }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-end text-sm tabular-nums text-emerald-700 dark:text-emerald-400">{{ formatMoney(debt.paid) }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-end text-sm tabular-nums" :class="leftClass(debt)">{{ formatMoney(debt.remaining) }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(debt.created_at) }}</td>
-                                <td class="px-4 py-3"><Badge :label="t(debt.status)" :color="STATUS_COLOR[debt.status]" /></td>
+                                <td class="px-3 py-3 text-sm text-slate-700 dark:text-slate-200">{{ debt.label || t('previous_debt') }}</td>
+                                <td class="hidden whitespace-nowrap px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ debt.season || '-' }}</td>
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums">{{ formatMoney(debt.owed) }}</td>
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums text-emerald-700 dark:text-emerald-400">{{ formatMoney(debt.paid) }}</td>
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums" :class="leftClass(debt)">{{ formatMoney(debt.remaining) }}</td>
+                                <td class="hidden whitespace-nowrap px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ formatDate(debt.created_at) }}</td>
+                                <td class="whitespace-nowrap px-3 py-3"><Badge :label="t(debt.status)" :color="STATUS_COLOR[debt.status]" /></td>
                             </tr>
                             <tr v-if="!debts.data?.length">
                                 <td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>

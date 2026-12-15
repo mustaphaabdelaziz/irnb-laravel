@@ -444,7 +444,10 @@ function submitImport() {
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
-                                <th class="w-12 px-4 py-3 text-start">
+                                <!-- Column priority: below xl (the sidebar opens at lg, so lg is narrower than md)
+                                     condition + branches move under the designation so the table fits;
+                                     overflow-x stays as a safety net. -->
+                                <th class="w-10 px-3 py-3 text-start">
                                     <input
                                         type="checkbox"
                                         :checked="allItemsSelected"
@@ -454,14 +457,14 @@ function submitImport() {
                                         @change="toggleAllItems"
                                     />
                                 </th>
-                                <th v-if="isSerialized" class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('identifier') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('designation') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('equipment.quantity') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('condition') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('branches') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('equipment.holder') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
+                                <th v-if="isSerialized" class="px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('identifier') }}</th>
+                                <th class="px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('designation') }}</th>
+                                <th class="px-3 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('equipment.quantity') }}</th>
+                                <th class="px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
+                                <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('condition') }}</th>
+                                <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('branches') }}</th>
+                                <th class="px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('equipment.holder') }}</th>
+                                <th class="px-3 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -470,7 +473,7 @@ function submitImport() {
                                 :key="item.id"
                                 :class="selectedItems.includes(item.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''"
                             >
-                                <td class="w-12 px-4 py-3">
+                                <td class="w-10 px-3 py-3">
                                     <input
                                         type="checkbox"
                                         :checked="selectedItems.includes(item.id)"
@@ -480,15 +483,25 @@ function submitImport() {
                                         @change="toggleItem(item.id)"
                                     />
                                 </td>
-                                <td v-if="isSerialized" class="px-4 py-3 font-mono text-sm text-slate-700 dark:text-slate-200">{{ item.unique_identifier }}</td>
-                                <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">{{ item.designation || '—' }}</td>
-                                <td class="px-4 py-3 text-end text-sm">
+                                <td v-if="isSerialized" class="px-3 py-3 font-mono text-sm text-slate-700 dark:text-slate-200">{{ item.unique_identifier }}</td>
+                                <td class="min-w-[8rem] px-3 py-3 text-sm text-slate-700 dark:text-slate-200">
+                                    {{ item.designation || '—' }}
+                                    <!-- Below xl the condition and branch columns are hidden: their info sits here. -->
+                                    <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 xl:hidden">
+                                        <span>{{ stateLabel(item.condition) }}</span>
+                                        <span v-if="!item.branches?.length">· {{ t('equipment.all_branches') }}</span>
+                                        <template v-else>
+                                            <span v-for="b in item.branches" :key="b.id">· {{ b.localized_name || b.name }}</span>
+                                        </template>
+                                    </span>
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums">
                                     <span class="font-semibold text-slate-900 dark:text-slate-100">{{ item.available_quantity ?? 0 }}</span>
                                     <span class="text-slate-400"> / {{ item.quantity ?? 1 }}</span>
                                 </td>
-                                <td class="px-4 py-3"><Badge :label="stateLabel(item.status)" :color="statusColor(item.status)" /></td>
-                                <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ stateLabel(item.condition) }}</td>
-                                <td class="px-4 py-3 text-sm">
+                                <td class="whitespace-nowrap px-3 py-3"><Badge :label="stateLabel(item.status)" :color="statusColor(item.status)" /></td>
+                                <td class="hidden px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ stateLabel(item.condition) }}</td>
+                                <td class="hidden px-3 py-3 text-sm xl:table-cell">
                                     <!-- No tags means club-wide, not missing data. -->
                                     <span v-if="!item.branches?.length" class="text-xs text-slate-400">{{ t('equipment.all_branches') }}</span>
                                     <span v-else class="flex flex-wrap gap-1">
@@ -498,30 +511,32 @@ function submitImport() {
                                         </span>
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
+                                <td class="px-3 py-3 text-sm text-slate-600 dark:text-slate-300">
                                     <!-- Every open rental of the lot, each with its own Return. -->
                                     <ul v-if="item.open_rentals?.length" class="space-y-1">
                                         <li v-for="r in item.open_rentals" :key="r.id" class="flex flex-wrap items-center gap-1.5">
                                             <RentalTypeBadge :type="r.type" />
                                             <span>{{ r.recipient_name || '—' }}</span>
                                             <span v-if="(r.quantity ?? 1) > 1" class="text-xs text-slate-400">({{ r.quantity - (r.returned_quantity ?? 0) }})</span>
-                                            <IconButton v-if="can('equipment', 'edit')" icon="back" :label="t('return')" variant="success" plain size="sm" :data-help="'eq-holder-return-' + r.id" @click="openReturn(item, r)" />
+                                            <IconButton v-if="can('equipment', 'edit')" icon="back" :label="t('return')" variant="success" plain size="sm" icon-only :data-help="'eq-holder-return-' + r.id" @click="openReturn(item, r)" />
                                         </li>
                                     </ul>
                                     <span v-else>-</span>
                                 </td>
-                                <td class="px-4 py-3 text-end">
-                                    <div class="flex items-center justify-end gap-1">
+                                <td class="whitespace-nowrap px-3 py-3 text-end">
+                                    <!-- icon-only: a name sliding open would widen the column and shift the whole table.
+                                         Up to 9 actions: below xl they wrap into rows of four instead of widening the table. -->
+                                    <div class="ms-auto flex max-w-[7.5rem] flex-wrap items-center justify-end gap-0.5 xl:max-w-none">
                                         <!-- Driven by available units, not status: a lot of 20 with 10 out is still lendable. -->
-                                        <IconButton v-if="(item.available_quantity ?? 0) > 0 && can('equipment', 'edit')" icon="send" :label="t('rent')" variant="primary" plain size="sm" :data-help="'eq-rent-' + item.id" @click="openRent(item)" />
-                                        <IconButton v-if="(item.quantity ?? 1) > 1 && (item.available_quantity ?? 0) > 0 && can('equipment', 'edit')" icon="alert" :label="t('equipment.mark_damaged')" plain size="sm" :data-help="'eq-split-' + item.id" @click="openSplit(item)" />
-                                        <IconButton v-if="item.status === 'Available' && !item.open_rentals?.length && can('equipment', 'edit')" icon="wrench" :label="t('send_to_repair')" plain size="sm" :data-help="'eq-repair-' + item.id" @click="repairItemId = item.id" />
-                                        <IconButton v-if="item.status === 'Under Repair' && can('equipment', 'edit')" icon="check" :label="t('mark_fixed')" variant="success" plain size="sm" :data-help="'eq-fixed-' + item.id" @click="fixedCondition = 'Good'; fixedItemId = item.id" />
-                                        <IconButton v-if="['Available','Rented'].includes(item.status) && can('equipment', 'edit')" icon="xcircle" :label="t('lost')" variant="danger" plain size="sm" :data-help="'eq-lost-' + item.id" @click="lostItemId = item.id" />
-                                        <IconButton v-if="item.status === 'Lost' && can('equipment', 'edit')" icon="restore" :label="t('restore')" variant="success" plain size="sm" :data-help="'eq-restore-' + item.id" @click="foundItemId = item.id" />
-                                        <IconButton :href="route('equipment.items.history', item.id)" icon="calendar" :label="t('history')" plain size="sm" :data-help="'eq-history-' + item.id" />
-                                        <IconButton v-if="can('equipment', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" @click="openEdit(item)" />
-                                        <IconButton v-if="!item.open_rentals?.length && can('equipment', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="deleteItemId = item.id" />
+                                        <IconButton v-if="(item.available_quantity ?? 0) > 0 && can('equipment', 'edit')" icon="send" :label="t('rent')" variant="primary" plain size="sm" icon-only :data-help="'eq-rent-' + item.id" @click="openRent(item)" />
+                                        <IconButton v-if="(item.quantity ?? 1) > 1 && (item.available_quantity ?? 0) > 0 && can('equipment', 'edit')" icon="alert" :label="t('equipment.mark_damaged')" plain size="sm" icon-only :data-help="'eq-split-' + item.id" @click="openSplit(item)" />
+                                        <IconButton v-if="item.status === 'Available' && !item.open_rentals?.length && can('equipment', 'edit')" icon="wrench" :label="t('send_to_repair')" plain size="sm" icon-only :data-help="'eq-repair-' + item.id" @click="repairItemId = item.id" />
+                                        <IconButton v-if="item.status === 'Under Repair' && can('equipment', 'edit')" icon="check" :label="t('mark_fixed')" variant="success" plain size="sm" icon-only :data-help="'eq-fixed-' + item.id" @click="fixedCondition = 'Good'; fixedItemId = item.id" />
+                                        <IconButton v-if="['Available','Rented'].includes(item.status) && can('equipment', 'edit')" icon="xcircle" :label="t('lost')" variant="danger" plain size="sm" icon-only :data-help="'eq-lost-' + item.id" @click="lostItemId = item.id" />
+                                        <IconButton v-if="item.status === 'Lost' && can('equipment', 'edit')" icon="restore" :label="t('restore')" variant="success" plain size="sm" icon-only :data-help="'eq-restore-' + item.id" @click="foundItemId = item.id" />
+                                        <IconButton :href="route('equipment.items.history', item.id)" icon="calendar" :label="t('history')" plain size="sm" icon-only :data-help="'eq-history-' + item.id" />
+                                        <IconButton v-if="can('equipment', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(item)" />
+                                        <IconButton v-if="!item.open_rentals?.length && can('equipment', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteItemId = item.id" />
                                     </div>
                                 </td>
                             </tr>

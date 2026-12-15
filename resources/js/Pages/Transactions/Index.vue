@@ -377,11 +377,15 @@ function bulkDestroy() {
                                             class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </th>
                                     <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('date') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('type') }}</th>
+                                    <!-- Column priority (the sidebar opens at lg, leaving less room than md):
+                                         cash register gets its own column from xl, type and player from 2xl.
+                                         Below that, player + register ride under the title; the type is
+                                         already told by the amount's sign and colour. -->
+                                    <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 2xl:table-cell">{{ t('type') }}</th>
                                     <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('title') }}</th>
                                     <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('category') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('cash_register') }}</th>
-                                    <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('player') }}</th>
+                                    <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('cash_register') }}</th>
+                                    <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 2xl:table-cell">{{ t('player') }}</th>
                                     <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
                                     <!-- Pinned to the end edge so edit/delete stay reachable however far the row scrolls. -->
                                     <th class="sticky end-0 bg-slate-50 px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-950 dark:text-slate-400">{{ t('actions') }}</th>
@@ -395,21 +399,29 @@ function bulkDestroy() {
                                             class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(tx.transaction_date) }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3">
+                                    <td class="hidden whitespace-nowrap px-4 py-3 2xl:table-cell">
                                         <Badge :label="typeLabel(tx)" :color="isIncome(tx) ? 'emerald' : 'rose'" />
                                     </td>
-                                    <td class="max-w-xs px-4 py-3 text-sm">
-                                        <Link :href="route('transactions.show', tx.id)" :data-help="txIndex === 0 ? 'tx-row-first' : undefined" class="block truncate font-medium text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300">{{ titleOf(tx) }}</Link>
-                                        <span v-if="tx.description" class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ tx.description }}</span>
+                                    <!-- Wraps instead of truncating: max-width is ignored on table cells, so a
+                                         one-line truncated description made this column as wide as its text. -->
+                                    <td class="min-w-[12rem] px-4 py-3 text-sm">
+                                        <Link :href="route('transactions.show', tx.id)" :data-help="txIndex === 0 ? 'tx-row-first' : undefined" class="line-clamp-2 break-words font-medium text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300">{{ titleOf(tx) }}</Link>
+                                        <span v-if="tx.description" class="line-clamp-1 break-all text-xs text-slate-500 dark:text-slate-400" :title="tx.description">{{ tx.description }}</span>
+                                        <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400 2xl:hidden">
+                                            <Link v-if="tx.player_summary" :href="route('players.show', tx.player_summary.id)" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
+                                            <span class="xl:hidden">{{ caisseName(tx) }}</span>
+                                        </span>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+                                    <!-- Category, register and player names wrap: register names run long
+                                         ("صندوق أقل من 14 سنة — كرة القدم") and would set the column to their width. -->
+                                    <td class="min-w-[7rem] px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
                                         <span class="inline-flex items-center gap-1.5">
                                             <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ backgroundColor: tx.finance_category?.color || '#94a3b8' }" aria-hidden="true"></span>
                                             {{ categoryName(tx) }}
                                         </span>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ caisseName(tx) }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-sm">
+                                    <td class="hidden min-w-[7rem] px-4 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ caisseName(tx) }}</td>
+                                    <td class="hidden min-w-[8rem] px-4 py-3 text-sm 2xl:table-cell">
                                         <template v-if="tx.player_summary">
                                             <Link :href="route('players.show', tx.player_summary.id)" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
                                             <span class="block font-mono text-xs text-slate-400">{{ tx.player_summary.membership_id }}</span>
@@ -421,9 +433,9 @@ function bulkDestroy() {
                                     </td>
                                     <td class="sticky end-0 whitespace-nowrap bg-white px-3 py-2 text-end shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50 rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-900 dark:group-hover:bg-slate-800">
                                         <div class="flex items-center justify-end gap-1">
-                                            <IconButton :href="route('transactions.show', tx.id)" icon="eye" :label="t('details')" variant="primary" plain size="sm" />
-                                            <IconButton v-if="canEdit" :href="route('transactions.edit', tx.id)" icon="pencil" :label="t('edit')" plain size="sm" />
-                                            <IconButton v-if="canDelete" icon="trash" :label="t('delete')" variant="danger" plain size="sm" :data-help="txIndex === 0 ? 'tx-delete-first' : undefined" @click="deleteId = tx.id" />
+                                            <IconButton :href="route('transactions.show', tx.id)" icon="eye" :label="t('details')" variant="primary" plain size="sm" icon-only />
+                                            <IconButton v-if="canEdit" :href="route('transactions.edit', tx.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only />
+                                            <IconButton v-if="canDelete" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only :data-help="txIndex === 0 ? 'tx-delete-first' : undefined" @click="deleteId = tx.id" />
                                         </div>
                                     </td>
                                 </tr>

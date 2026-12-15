@@ -147,55 +147,64 @@ function destroy() {
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50 dark:bg-slate-950">
                         <tr>
-                            <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
-                            <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_branches') }}</th>
-                            <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_required') }}</th>
-                            <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_validity') }}</th>
-                            <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_max_age') }}</th>
-                            <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_copies') }}</th>
-                            <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_records') }}</th>
-                            <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
+                            <!-- Column priority: below xl (the sidebar opens at lg, so lg is narrower than md)
+                                 validity + age move under the name so the table fits; overflow-x stays as a safety net. -->
+                            <th class="px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
+                            <th class="px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_branches') }}</th>
+                            <th class="px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_required') }}</th>
+                            <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('doc_validity') }}</th>
+                            <th class="hidden px-3 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('doc_max_age') }}</th>
+                            <th class="px-3 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_copies') }}</th>
+                            <th class="px-3 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('doc_records') }}</th>
+                            <th class="px-3 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         <tr v-for="type in documentTypes" :key="type.id" :data-help="type.code === 'photo' ? 'doc-row-photo' : null" :class="{ 'opacity-60': !type.is_active }">
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <p class="text-sm font-medium text-slate-900 dark:text-slate-100">
                                     {{ type.localized_name || type.name }}
                                     <span v-if="!type.is_active" class="ms-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('inactive') }}</span>
                                 </p>
                                 <p class="font-mono text-xs text-slate-400">{{ type.code }}</p>
+                                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 xl:hidden">
+                                    {{ validityLabels[type.validity] || type.validity }} · {{ ageRangeLabel(t, type) ?? t('doc_all_ages') }}
+                                </p>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <div class="flex max-w-xs flex-wrap gap-1">
                                     <Badge v-for="id in type.branch_ids" :key="id" :label="branchName(id)" color="primary" />
                                     <Badge v-if="!type.branch_ids?.length" :label="t('doc_no_branch')" color="slate" />
                                 </div>
                             </td>
-                            <td class="px-4 py-3">
-                                <Badge v-if="type.is_required" :label="t('doc_required')" color="primary" />
-                                <Badge v-else :label="t('doc_optional')" color="slate" />
-                                <Badge v-if="type.required_for_matches" :label="t('doc_required_for_matches')" color="amber" />
+                            <td class="px-3 py-3">
+                                <div class="flex flex-wrap gap-1">
+                                    <Badge v-if="type.is_required" :label="t('doc_required')" color="primary" />
+                                    <Badge v-else :label="t('doc_optional')" color="slate" />
+                                    <Badge v-if="type.required_for_matches" :label="t('doc_required_for_matches')" color="amber" />
+                                </div>
                             </td>
-                            <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ validityLabels[type.validity] || type.validity }}</td>
-                            <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
+                            <td class="hidden px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ validityLabels[type.validity] || type.validity }}</td>
+                            <td class="hidden px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">
                                 {{ ageRangeLabel(t, type) ?? t('doc_all_ages') }}
                             </td>
-                            <td class="px-4 py-3 text-end text-sm text-slate-600 dark:text-slate-300">{{ type.copies }}</td>
-                            <td class="px-4 py-3 text-end text-sm text-slate-600 dark:text-slate-300">{{ type.player_documents_count }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-end">
-                                <div class="flex justify-end gap-1">
-                                    <IconButton icon="pencil" :label="t('edit')" plain size="sm" @click="openEdit(type)" />
+                            <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums text-slate-600 dark:text-slate-300">{{ type.copies }}</td>
+                            <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums text-slate-600 dark:text-slate-300">{{ type.player_documents_count }}</td>
+                            <td class="whitespace-nowrap px-3 py-3 text-end">
+                                <!-- icon-only: a name sliding open would widen the column and shift the whole table -->
+                                <div class="flex items-center justify-end gap-0.5">
+                                    <IconButton icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(type)" />
                                     <IconButton
                                         :icon="type.is_active ? 'archive' : 'restore'"
                                         :label="type.is_active ? t('doc_deactivate') : t('doc_activate')"
                                         :variant="type.is_active ? 'neutral' : 'success'"
                                         plain
                                         size="sm"
+                                        icon-only
                                         @click="toggleActive(type)"
                                     />
                                     <!-- Refused server-side too while any player has a record of this type. -->
-                                    <IconButton v-if="type.player_documents_count === 0" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="deleteId = type.id" />
+                                    <IconButton v-if="type.player_documents_count === 0" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = type.id" />
                                 </div>
                             </td>
                         </tr>

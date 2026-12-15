@@ -142,41 +142,42 @@ function destroy() {
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('season') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('student_pricing') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('worker_pricing') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('categories') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('branches') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
+                                <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
+                                <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('season') }}</th>
+                                <th class="px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('student_pricing') }}</th>
+                                <th class="px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('worker_pricing') }}</th>
+                                <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('categories') }}</th>
+                                <th class="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('branches') }}</th>
+                                <th class="px-3 py-3 text-end text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                             <tr v-for="(sub, i) in subscriptions.data" :key="sub.id" class="hover:bg-slate-50 dark:hover:bg-slate-800">
-                                <td class="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{{ sub.name }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
+                                <td class="px-3 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{{ sub.name }}</td>
+                                <td class="whitespace-nowrap px-3 py-3 text-sm text-slate-600 dark:text-slate-300">
                                     <Badge v-if="sub.kind === 'exceptional'" :label="t('subscription_kind_exceptional')" color="amber" />
                                     <template v-else>{{ sub.year_label }}</template>
                                 </td>
-                                <td class="px-4 py-3 text-end text-sm">{{ formatMoney(sub.amount_student) }}</td>
-                                <td class="px-4 py-3 text-end text-sm">{{ formatMoney(sub.amount_worker) }}</td>
-                                <td class="px-4 py-3">
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums">{{ formatMoney(sub.amount_student) }}</td>
+                                <td class="whitespace-nowrap px-3 py-3 text-end text-sm tabular-nums">{{ formatMoney(sub.amount_worker) }}</td>
+                                <td class="px-3 py-3">
                                     <div class="flex flex-wrap gap-1">
                                         <Badge v-for="cat in sub.categories" :key="cat.id" :label="cat.localized_name || cat.name" color="primary" />
                                         <span v-if="!sub.categories?.length" class="text-xs text-slate-400 dark:text-slate-400">{{ t('all') }}</span>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-3 py-3">
                                     <div class="flex flex-wrap gap-1">
                                         <Badge v-for="b in sub.branches" :key="b.id" :label="b.localized_name || b.name" color="emerald" />
                                         <span v-if="!sub.branches?.length" class="text-xs text-slate-400 dark:text-slate-400">{{ t('no_branch') }}</span>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-end">
-                                    <div class="flex items-center justify-end gap-1">
-                                        <IconButton :href="route('subscriptions.show', sub.id)" icon="eye" :label="t('details')" variant="primary" plain size="sm" :data-help="i === 0 ? 'sub-open' : null" />
-                                        <IconButton :href="route('subscriptions.edit', sub.id)" icon="pencil" :label="t('edit')" plain size="sm" />
-                                        <IconButton icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="confirmDelete(sub.id)" />
+                                <!-- icon-only: a name sliding open would widen the column and shift the whole table -->
+                                <td class="whitespace-nowrap px-3 py-3 text-end">
+                                    <div class="flex items-center justify-end gap-0.5">
+                                        <IconButton :href="route('subscriptions.show', sub.id)" icon="eye" :label="t('details')" variant="primary" plain size="sm" icon-only :data-help="i === 0 ? 'sub-open' : null" />
+                                        <IconButton :href="route('subscriptions.edit', sub.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only />
+                                        <IconButton icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="confirmDelete(sub.id)" />
                                     </div>
                                 </td>
                             </tr>

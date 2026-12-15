@@ -72,15 +72,16 @@ const columns = computed(() => [
     <section class="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <h2 class="px-4 pt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ t('att.stats.players') }}</h2>
         <p v-if="!rows.length" class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('att.stats.no_data') }}</p>
-        <table v-else class="mt-2 w-full min-w-[64rem] text-sm">
+        <!-- No forced width: it fits when there is room; when there isn't, the player column stays pinned. -->
+        <table v-else class="mt-2 w-full text-sm">
             <thead>
                 <tr class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
                     <th
-                        v-for="col in columns"
+                        v-for="(col, index) in columns"
                         :key="col.key"
                         :aria-sort="ariaSort(col.key)"
-                        class="p-2 font-semibold"
-                        :class="col.start ? 'text-start' : 'text-end'"
+                        class="p-2 align-bottom font-semibold"
+                        :class="[col.start ? 'text-start' : 'text-end', index === 0 ? 'sticky start-0 z-[1] bg-slate-50 shadow-[inset_-1px_0_0_theme(colors.slate.200)] rtl:shadow-[inset_1px_0_0_theme(colors.slate.200)] dark:shadow-[inset_-1px_0_0_theme(colors.slate.800)] dark:rtl:shadow-[inset_1px_0_0_theme(colors.slate.800)] dark:bg-slate-800' : '']"
                     >
                         <button type="button" class="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100" @click="sortBy(col.key)">
                             <span v-if="col.color" class="h-2 w-2 rounded-full" :style="{ backgroundColor: col.color }"></span>
@@ -92,8 +93,8 @@ const columns = computed(() => [
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="row in sorted" :key="row.player_id" class="border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40">
-                    <td class="whitespace-nowrap p-2 font-medium">
+                <tr v-for="row in sorted" :key="row.player_id" class="group border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                    <td class="sticky start-0 z-[1] min-w-[10rem] bg-white p-2 font-medium shadow-[inset_-1px_0_0_theme(colors.slate.200)] rtl:shadow-[inset_1px_0_0_theme(colors.slate.200)] dark:shadow-[inset_-1px_0_0_theme(colors.slate.800)] dark:rtl:shadow-[inset_1px_0_0_theme(colors.slate.800)] group-hover:bg-slate-50 dark:bg-slate-900 dark:group-hover:bg-slate-800">
                         <Link v-if="can('players', 'view')" :href="profileHref(row)" class="text-primary-700 hover:underline dark:text-primary-300">{{ row.name }}</Link>
                         <template v-else>{{ row.name }}</template>
                     </td>

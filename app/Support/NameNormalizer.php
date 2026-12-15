@@ -43,14 +43,28 @@ final class NameNormalizer
 
     public static function key(?string $value): string
     {
+        // Spaces, hyphens and punctuation never distinguish two jobs.
+        return (string) preg_replace('/[^a-z0-9\p{Arabic}]/u', '', self::fold($value));
+    }
+
+    /**
+     * Text folded for a search: lower case, one alef / taa / yaa form, no
+     * harakat — but words, digits and punctuation kept, so a token typed by
+     * the user, folded the same way, is found inside it with LIKE.
+     * Mirror of foldText in resources/js/lib/nameKey.js.
+     */
+    public static function searchText(?string $value): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', self::fold($value)));
+    }
+
+    private static function fold(?string $value): string
+    {
         $value = mb_strtolower(trim((string) $value));
         $value = strtr($value, self::LATIN);
         $value = strtr($value, self::ARABIC);
 
         // Harakat (fatha, damma, kasra, shadda, sukun …) are decoration, not spelling.
-        $value = (string) preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{065F}\x{0670}]/u', '', $value);
-
-        // Spaces, hyphens and punctuation never distinguish two jobs.
-        return (string) preg_replace('/[^a-z0-9\p{Arabic}]/u', '', $value);
+        return (string) preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{065F}\x{0670}]/u', '', $value);
     }
 }

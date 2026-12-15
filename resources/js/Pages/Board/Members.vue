@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -101,8 +102,8 @@ const pickerSearch = ref('');
 const pickerError = ref('');
 const pickerBusy = ref(false);
 const pickerPlayers = computed(() => {
-    const q = pickerSearch.value.trim().toLowerCase();
-    const list = q ? props.players.filter((p) => `${p.name} ${p.membership_id}`.toLowerCase().includes(q)) : props.players;
+    const words = searchWords(pickerSearch.value);
+    const list = words.length ? props.players.filter((p) => matchesWords(words, p.name, p.membership_id)) : props.players;
     return list.slice(0, 40);
 });
 // Only active members are «on the board»: a former member can be picked again.
@@ -175,8 +176,8 @@ const form = useForm({
 const playerSearch = ref('');
 const showPlayerList = ref(false);
 const filteredPlayers = computed(() => {
-    const q = playerSearch.value.trim().toLowerCase();
-    const list = q ? props.players.filter((p) => `${p.name} ${p.membership_id}`.toLowerCase().includes(q)) : props.players;
+    const words = searchWords(playerSearch.value);
+    const list = words.length ? props.players.filter((p) => matchesWords(words, p.name, p.membership_id)) : props.players;
     return list.slice(0, 30);
 });
 function pickPlayer(p) {
@@ -352,7 +353,7 @@ function fmt(d) { return d ? String(d).slice(0, 10) : ''; }
                     </div>
                     <div class="relative">
                         <span class="pointer-events-none absolute inset-y-0 start-3 flex items-center text-slate-400"><Icon name="search" /></span>
-                        <input v-model="pickerSearch" data-help="board-picker-search" :placeholder="t('search_for_member')" autocomplete="off" autofocus
+                        <input :value="pickerSearch" @input="pickerSearch = $event.target.value" data-help="board-picker-search" :placeholder="t('search_for_member')" autocomplete="off" autofocus
                             class="w-full rounded-lg border-slate-200 bg-white ps-9 text-sm dark:border-slate-700 dark:bg-slate-800" />
                     </div>
                     <p v-if="pickerError" class="text-xs text-rose-500 dark:text-rose-400">{{ pickerError }}</p>
@@ -431,7 +432,7 @@ function fmt(d) { return d ? String(d).slice(0, 10) : ''; }
                             <span class="mb-1 block font-medium text-slate-600 dark:text-slate-300">{{ t('player') }}</span>
                             <div class="flex items-center gap-2">
                                 <div class="relative flex-1">
-                                    <input v-model="playerSearch" data-help="board-form-player" @focus="showPlayerList = true" @input="showPlayerList = true; form.player_id = null"
+                                    <input :value="playerSearch" data-help="board-form-player" @focus="showPlayerList = true" @input="playerSearch = $event.target.value; showPlayerList = true; form.player_id = null"
                                         :placeholder="t('search_for_member')" autocomplete="off"
                                         class="w-full rounded-lg border-slate-200 bg-white text-sm dark:border-slate-700 dark:bg-slate-800" />
                                     <ul v-if="showPlayerList && filteredPlayers.length" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">

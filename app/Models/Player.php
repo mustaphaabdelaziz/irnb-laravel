@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\SerializesClubDates;
 use App\Support\Media;
+use App\Support\NameNormalizer;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +24,12 @@ class Player extends Model
 
     /** What the fullname accessor reads: add these to any query that narrows its columns. */
     public const NAME_COLUMNS = ['firstname', 'lastname', 'nickname', 'father', 'grandfather', 'gender'];
+
+    /** The name parts folded into search_name, kept in step on every save. */
+    public const SEARCH_NAME_COLUMNS = ['lastname', 'firstname', 'nickname', 'father', 'grandfather'];
+
+    /** search_name is an index for scopeSearch, never shown. */
+    protected $hidden = ['search_name'];
 
     protected $fillable = [
         'membership_id',
@@ -72,6 +79,19 @@ class Player extends Model
     protected static function booted(): void
     {
         static::saving(function (Player $player) {
+            if ($player->exists && ! $player->isDirty(self::SEARCH_NAME_COLUMNS)) {
+                return;
+            }
+            $attributes = $player->getAttributes();
+            // A model read with narrowed columns: the parts it lacks come from its row.
+            if ($player->exists && array_diff(self::SEARCH_NAME_COLUMNS, array_keys($attributes)) !== []) {
+                $attributes += static::query()->whereKey($player->getKey())
+                    ->first(self::SEARCH_NAME_COLUMNS)?->getAttributes() ?? [];
+            }
+            $player->search_name = static::searchNameFor($attributes);
+        });
+
+        static::saving(function (Player $player) {
             if (! $player->isDirty(['status_id', 'left_at'])) {
                 return;
             }
@@ -90,6 +110,19 @@ class Player extends Model
                 Coach::syncPlayerName($player);
             }
         });
+    }
+
+    /**
+     * The name parts folded into one line for the search (see scopeSearch):
+     * «إبراهيم» and «ابراهيم» are the same word there. Takes a row's raw
+     * attributes, so the one-time fill can use it without loading models.
+     */
+    public static function searchNameFor(array $attributes): string
+    {
+        return NameNormalizer::searchText(implode(' ', array_map(
+            fn (string $column) => (string) ($attributes[$column] ?? ''),
+            self::SEARCH_NAME_COLUMNS,
+        )));
     }
 
     public static function leftStatusId(): ?int
@@ -261,7 +294,9 @@ class Player extends Model
      * SOME column (AND across tokens, OR across columns). That makes the search
      * order-independent and works with a full name, a partial one, and with or
      * without the بن connector — while still requiring all tokens to land on the
-     * same player.
+     * same player. The name parts are matched on search_name, folded like the
+     * token (NameNormalizer::searchText), so hamza, taa marbuta, alef maqsura
+     * and harakat never hide a player.
      *
      * A search left with no usable token (e.g. just "بن") matches NO players, not
      * every player: this scope also backs an id subquery (transaction search), where
@@ -269,11 +304,11 @@ class Player extends Model
      */
     public function scopeSearch(Builder $query, string $search): void
     {
-        $columns = ['firstname', 'lastname', 'nickname', 'father', 'grandfather', 'membership_id'];
-
         // بن / بنت are connectors in the rendered full name, not part of any column.
+        // A pasted full name also holds the nickname's brackets.
         $tokens = collect(preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [])
-            ->reject(fn ($token) => $token === 'بن' || $token === 'بنت')
+            ->map(fn (string $token) => trim($token, '()'))
+            ->reject(fn ($token) => $token === '' || $token === 'بن' || $token === 'بنت')
             ->values();
 
         if ($tokens->isEmpty()) {
@@ -282,12 +317,15 @@ class Player extends Model
             return;
         }
 
-        $query->where(function (Builder $outer) use ($tokens, $columns) {
+        $query->where(function (Builder $outer) use ($tokens) {
             foreach ($tokens as $token) {
-                $outer->where(function (Builder $inner) use ($token, $columns) {
-                    foreach ($columns as $column) {
-                        $inner->orWhereLike($column, '%'.$token.'%');
+                $outer->where(function (Builder $inner) use ($token) {
+                    // The name parts, folded on both sides: «ابراهيم» finds «إبراهيم».
+                    $folded = NameNormalizer::searchText($token);
+                    if ($folded !== '') {
+                        $inner->orWhereLike('players.search_name', '%'.$folded.'%');
                     }
+                    $inner->orWhereLike('players.membership_id', '%'.$token.'%');
 
                     // Every branch's ID, and the old one from before conversion.
                     $inner->orWhereExists(fn ($q) => $q->from('branch_player')

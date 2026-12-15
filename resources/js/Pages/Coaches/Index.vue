@@ -12,6 +12,7 @@ import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { computed, ref } from 'vue';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 import { localToday } from '@/lib/localDate';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
@@ -54,12 +55,12 @@ const form = useForm(blank());
 const kinds = computed(() => KINDS.filter((k) => k !== 'player' || props.options.players !== null));
 
 const shown = computed(() => {
-    const q = query.value.trim().toLowerCase();
+    const words = searchWords(query.value);
     return props.coaches.filter((c) => (showInactive.value || c.is_active)
         // Paid / volunteer is money: filtered only with Finance → view (no is_paid without it).
         && (!props.canSeeMoney || pay.value === 'all' || (pay.value === 'paid') === c.is_paid)
         && (branchFilter.value === '' || c.branch_ids.includes(Number(branchFilter.value)))
-        && (!q || [c.name, c.phone, ...c.teams, ...c.branch_names].some((v) => (v || '').toLowerCase().includes(q))));
+        && matchesWords(words, c.name, c.phone, ...c.teams, ...c.branch_names));
 });
 
 function open(coach = null) {
@@ -112,7 +113,7 @@ const money = (value) => (value === null || value === undefined || value === '' 
 
         <div class="mx-auto max-w-6xl space-y-4">
             <div class="flex flex-wrap items-center gap-3">
-                <TextInput v-model="query" class="w-full sm:w-72" :placeholder="t('coach.filter_placeholder')" />
+                <TextInput :model-value="query" @input="query = $event.target.value" class="w-full sm:w-72" :placeholder="t('coach.filter_placeholder')" />
                 <select v-if="canSeeMoney" v-model="pay" class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
                     <option value="all">{{ t('all') }}</option>
                     <option value="paid">{{ t('coach.paid') }}</option>

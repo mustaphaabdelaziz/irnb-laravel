@@ -92,7 +92,11 @@ const { params: filterParams, loading: filtering } = useListFilters('players.ind
     documents: documentsFilter.value,
     archived: archivedView.value ? 1 : undefined,
     per_page: perPage.value,
-}), { only: ['players', 'filters', 'categoryStats', 'statusStats', 'positionStats', 'ageStats', 'familyStats', 'documentStats'] });
+}), {
+    only: ['players', 'filters', 'categoryStats', 'statusStats', 'positionStats', 'ageStats', 'familyStats', 'documentStats'],
+    // Typing a search reloads the rows only; the charts follow once it pauses.
+    quick: { params: ['search'], only: ['players', 'filters'], settle: 800 },
+});
 
 // A filter reload changes the height of the charts above the filter bar, which
 // would slide the bar (and the box being typed in) up or down the screen.

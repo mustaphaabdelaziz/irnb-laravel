@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 
 const props = defineProps({
     modelValue: { type: [String, Number], default: '' },
@@ -24,14 +25,11 @@ const hasValue = computed(() => props.modelValue !== '' && props.modelValue !== 
 
 // Every typed word must appear somewhere in the label, description or keywords:
 // "benali amine" and "amine benali" find the same person, and a membership ID
-// typed on its own finds them too.
+// typed on its own finds them too. Folded: «ابراهيم» finds «إبراهيم».
 const filtered = computed(() => {
-    const tokens = queryText.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!tokens.length) return props.options;
-    return props.options.filter((o) => {
-        const haystack = [o.label, o.description, o.keywords].filter(Boolean).join(' ').toLowerCase();
-        return tokens.every((token) => haystack.includes(token));
-    });
+    const words = searchWords(queryText.value);
+    if (!words.length) return props.options;
+    return props.options.filter((o) => matchesWords(words, o.label, o.description, o.keywords));
 });
 
 watch([queryText, open], () => { active.value = 0; });
@@ -67,7 +65,7 @@ function onBlur(e) {
         </button>
 
         <div v-if="open" class="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg">
-            <input v-model="queryText" @keydown="onKey" autofocus
+            <input :value="queryText" @input="queryText = $event.target.value" @keydown="onKey" autofocus
                 class="w-full rounded-t-lg border-0 border-b border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm focus:ring-0" :placeholder="placeholder" />
             <ul class="max-h-56 overflow-y-auto py-1">
                 <li v-for="(o, i) in filtered" :key="o.value" @mousedown.prevent="choose(o)"

@@ -27,6 +27,9 @@ function commit() {
     if (val !== (props.modelValue ?? '')) emit('update:modelValue', val);
 }
 
+// The input is bound by hand, not with v-model: v-model ignores the text while
+// a phone keyboard is still composing a word (Gboard / Samsung underline it),
+// so nothing was searched until a space or a picked suggestion.
 watch(query, () => {
     clearTimeout(timer);
     timer = setTimeout(commit, props.debounce);
@@ -68,7 +71,8 @@ onBeforeUnmount(() => clearTimeout(timer));
         </div>
         <input
             ref="input"
-            v-model="query"
+            :value="query"
+            @input="query = $event.target.value"
             type="search"
             :placeholder="placeholder"
             :aria-label="placeholder || t('search')"

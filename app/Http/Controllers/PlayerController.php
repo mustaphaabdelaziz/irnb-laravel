@@ -127,7 +127,9 @@ class PlayerController extends Controller
         // collapses the category chart to a single 100% slice and the user can
         // no longer switch category by clicking it.
         // Per registration: a two-branch player counts in both bars (the page says so).
-        $categoryStats = RegistrationCounts::byCategory(
+        // Every chart is a closure: while a search is typed the page reloads only
+        // the rows, and asks for the charts once the typing settles.
+        $categoryStats = fn () => RegistrationCounts::byCategory(
             $this->statsQuery($request, 'category_id'),
             $this->filteredBranches($request),
             $this->chartsIncludeLeft($request),
@@ -137,7 +139,7 @@ class PlayerController extends Controller
 
         // One branch: that registration's status. Otherwise once per person, overall.
         $statusCol = 'player_statuses.name_'.$locale;
-        $statusStats = ($shownBranch !== null
+        $statusStats = fn () => ($shownBranch !== null
             ? RegistrationCounts::byStatus($this->statsQuery($request, 'status'), [$shownBranch], includeLeft: true)
                 ->map(fn (object $row) => ['status_id' => $row->key, 'name' => $row->name, 'count' => $row->total])
             : $this->statsQuery($request, 'status')
@@ -153,7 +155,7 @@ class PlayerController extends Controller
                 ]))
             ->values();
 
-        $positionRows = $shownBranch !== null
+        $positionStats = fn () => ($shownBranch !== null
             ? RegistrationCounts::rows($this->statsQuery($request, 'position_id'), [$shownBranch], $this->chartsIncludeLeft($request))
                 ->leftJoin('positions', 'positions.id', '=', 'reg.position_id')
                 ->groupBy('reg.position_id', 'positions.name')
@@ -161,8 +163,7 @@ class PlayerController extends Controller
             : $this->statsQuery($request, 'position_id')
                 ->leftJoin('positions', 'positions.id', '=', 'players.position_id')
                 ->groupBy('players.position_id', 'positions.name')
-                ->selectRaw('players.position_id, positions.name, COUNT(*) as total');
-        $positionStats = $positionRows
+                ->selectRaw('players.position_id, positions.name, COUNT(*) as total'))
             ->orderByDesc('total')
             ->get()
             ->map(fn ($row) => [
@@ -174,9 +175,9 @@ class PlayerController extends Controller
 
         // Age buckets in SQL. This previously loaded every player's birthdate
         // into PHP and counted them in a loop on each request.
-        $ageStats = $this->ageStats($request);
+        $ageStats = fn () => $this->ageStats($request);
 
-        $familyStats = $this->familyStats($request);
+        $familyStats = fn () => $this->familyStats($request);
 
         // Lookup lists are closures: the page's filter reloads ask only for the
         // filter-dependent props, so these queries are skipped on every search.

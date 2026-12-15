@@ -139,6 +139,7 @@ class PlayerSearchTest extends TestCase
         $this->assertSame([], $this->search('بن'));
         $this->assertSame([], $this->search('بن بن'));
     }
+
     #[Test]
     public function a_lower_case_membership_id_finds_the_player(): void
     {
@@ -151,6 +152,83 @@ class PlayerSearchTest extends TestCase
         ]);
 
         $this->assertEquals([$player->id], Player::query()->search('fb-2010-00001')->pluck('id')->all());
+    }
+
+    private function arabicPlayer(array $names): Player
+    {
+        static $n = 0;
+
+        return Player::create($names + ['membership_id' => 'AR-'.++$n, 'is_student' => true, 'outstanding_debt' => 0]);
+    }
+
+    private function found(string $term): array
+    {
+        return Player::query()->search($term)->orderBy('id')->pluck('id')->all();
+    }
+
+    #[Test]
+    public function hamza_or_none_finds_the_same_player(): void
+    {
+        $withHamza = $this->arabicPlayer(['firstname' => 'إبراهيم', 'lastname' => 'حني']);
+        $without = $this->arabicPlayer(['firstname' => 'انيس', 'lastname' => 'بكير']);
+
+        $this->assertEquals([$withHamza->id], $this->found('ابراهيم'));
+        $this->assertEquals([$withHamza->id], $this->found('إبراهيم'));
+        $this->assertEquals([$without->id], $this->found('أنيس'));
+        $this->assertEquals([$without->id], $this->found('انيس'));
+    }
+
+    #[Test]
+    public function taa_marbuta_alef_maqsura_and_harakat_do_not_count(): void
+    {
+        $player = $this->arabicPlayer(['firstname' => 'حمزة', 'lastname' => 'موسى', 'father' => 'عبد الله']);
+
+        $this->assertEquals([$player->id], $this->found('حمزه'));
+        $this->assertEquals([$player->id], $this->found('موسي'));
+        $this->assertEquals([$player->id], $this->found('حَمْزَة'));
+        $this->assertEquals([$player->id], $this->found('حمزة بن عبد الله'));
+        $this->assertEquals([$player->id], $this->found('موسى حمزة (عبد)'));
+    }
+
+    #[Test]
+    public function the_search_name_follows_a_renamed_player(): void
+    {
+        $player = $this->arabicPlayer(['firstname' => 'أنيس', 'lastname' => 'حني']);
+        $player->update(['firstname' => 'آدم']);
+
+        $this->assertSame('حني ادم', $player->fresh()->search_name);
+        $this->assertEquals([$player->id], $this->found('ادم'));
+        $this->assertEquals([], $this->found('انيس'));
+    }
+
+    #[Test]
+    public function a_rename_through_narrowed_columns_keeps_the_other_parts(): void
+    {
+        $player = $this->arabicPlayer(['firstname' => 'أنيس', 'lastname' => 'حني', 'father' => 'داود']);
+
+        Player::query()->select(['id', 'firstname'])->find($player->id)->update(['firstname' => 'آدم']);
+
+        $this->assertSame('حني ادم داود', $player->fresh()->search_name);
+    }
+
+    #[Test]
+    public function the_search_name_is_never_sent_to_the_page(): void
+    {
+        $this->assertArrayNotHasKey('search_name', Player::first()->toArray());
+    }
+
+    #[Test]
+    public function the_migration_fills_players_written_without_the_model(): void
+    {
+        $id = DB::table('players')->insertGetId([
+            'membership_id' => 'RAW-1', 'firstname' => 'إسحاق', 'lastname' => 'حني', 'is_student' => true,
+            'outstanding_debt' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->assertEquals([], $this->found('اسحاق'));
+
+        (require database_path('migrations/2026_12_15_200000_add_search_name_to_players.php'))->up();
+
+        $this->assertEquals([$id], $this->found('اسحاق'));
     }
 
     #[Test]

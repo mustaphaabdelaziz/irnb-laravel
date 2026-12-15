@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 import { router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import IconButton from '@/Components/IconButton.vue';
@@ -74,8 +75,8 @@ const saving = ref(false);
 const memberError = ref('');
 const roster = computed(() => (open.value ? props.rosters[open.value.key] ?? [] : []));
 const shown = computed(() => {
-    const q = query.value.trim().toLowerCase();
-    return q ? roster.value.filter((p) => p.name.toLowerCase().includes(q)) : roster.value;
+    const words = searchWords(query.value);
+    return words.length ? roster.value.filter((p) => matchesWords(words, p.name)) : roster.value;
 });
 const before = ref([]); // the group's members when the dialog opened: what the ticks are compared with
 const openedFrom = ref(''); // the date the dialog opened with: a changed date alone is worth a save
@@ -187,7 +188,7 @@ function savePlayers() {
                     <input v-model="from" type="date" :class="[input, 'mt-1 block']" />
                     <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('att.group_from_help') }}</span>
                 </label>
-                <input v-model="query" type="text" :placeholder="t('att.group_find')" :aria-label="t('att.group_find')" :class="[input, 'block w-full']" />
+                <input :value="query" @input="query = $event.target.value" type="text" :placeholder="t('att.group_find')" :aria-label="t('att.group_find')" :class="[input, 'block w-full']" />
                 <p v-if="!roster.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('att.group_no_players') }}</p>
                 <label v-if="shown.length" data-help="group-players-all" class="flex items-center gap-2 border-b border-slate-100 pb-1 text-sm font-medium dark:border-slate-800">
                     <input type="checkbox" :checked="allShown" :indeterminate="someShown" class="rounded border-slate-300 text-primary-600 dark:border-slate-700 dark:bg-slate-900" @change="toggleAll($event.target.checked)" />

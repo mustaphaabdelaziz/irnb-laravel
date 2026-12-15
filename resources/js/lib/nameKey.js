@@ -26,13 +26,42 @@ const HARAKAT = /[ؐ-ًؚ-ٰٟ]/g;
 // Spaces, hyphens and punctuation never distinguish two names.
 const NOISE = /[^a-z0-9\p{Script=Arabic}]/gu;
 
-export function nameKey(value) {
+function fold(value) {
     return String(value ?? '')
         .trim()
         .toLowerCase()
         .replace(SWAP, (ch) => LATIN[ch] ?? ARABIC[ch])
-        .replace(HARAKAT, '')
-        .replace(NOISE, '');
+        .replace(HARAKAT, '');
+}
+
+export function nameKey(value) {
+    return fold(value).replace(NOISE, '');
+}
+
+/**
+ * Text folded for a search, words and punctuation kept: «إبراهيم» and
+ * «ابراهيم» fold the same. Mirror of NameNormalizer::searchText.
+ */
+export function foldText(value) {
+    return fold(value).replace(/\s+/g, ' ');
+}
+
+/**
+ * The words typed in a search box, folded, for matchesWords. The بن / بنت
+ * connectors and a nickname's brackets of a pasted full name are dropped,
+ * like Player::scopeSearch.
+ */
+export function searchWords(query) {
+    return foldText(query).split(' ')
+        .map((word) => word.replace(/^\(+|\)+$/g, ''))
+        .filter((word) => word && word !== 'بن' && word !== 'بنت');
+}
+
+/** Every word is somewhere in the texts, folded (an empty word list matches all). */
+export function matchesWords(words, ...texts) {
+    if (!words.length) return true;
+    const haystack = foldText(texts.filter((t) => t !== null && t !== undefined).join(' '));
+    return words.every((word) => haystack.includes(word));
 }
 
 // A shorter name only counts as part of a longer one from this many letters on,

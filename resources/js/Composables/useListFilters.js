@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 const isEmpty = (v) => v === '' || v === null || v === undefined || v === false
     || (Array.isArray(v) && v.length === 0);
@@ -35,11 +35,17 @@ export function asList(value) {
  * Inertia interrupts a still-running visit when a new one starts, so a slow
  * response can never overwrite the results of a newer query.
  *
+ * With `quick`, a change of only the `quick.params` (the search box) reloads
+ * only `quick.only` (the rows), so each keystroke stays light; the rest of
+ * `only` (charts, totals) follows once the typing has paused `quick.settle` ms
+ * after the rows arrived. Any other change reloads everything at once.
+ *
  * @param {string} routeName  the index route to reload
  * @param {() => Record<string, unknown>} getParams  current filter values; empty ones are dropped
- * @param {{ only?: string[] }} [options]  props that change with the filters
+ * @param {{ only?: string[], quick?: { params: string[], only: string[], settle?: number } }} [options]
+ *        props that change with the filters
  */
-export function useListFilters(routeName, getParams, { only = [] } = {}) {
+export function useListFilters(routeName, getParams, { only = [], quick = null } = {}) {
     const loading = ref(false);
 
     const params = computed(() => Object.fromEntries(
@@ -50,28 +56,63 @@ export function useListFilters(routeName, getParams, { only = [] } = {}) {
     // would otherwise dim and restore the list on every keystroke, which reads
     // as the page reloading.
     let slow = null;
+    // The deferred reload of what a quick reload left out.
+    let settle = null;
 
-    function apply() {
+    function visit(props, { track = true, onSuccess } = {}) {
         router.get(route(routeName), params.value, {
-            only,
+            only: props,
             preserveState: true,
             preserveScroll: true,
             replace: true,
             showProgress: false,
             onStart: () => {
+                if (!track) return;
                 clearTimeout(slow);
                 slow = setTimeout(() => { loading.value = true; }, 400);
             },
+            onSuccess,
             onFinish: () => {
+                if (!track) return;
                 clearTimeout(slow);
                 loading.value = false;
             },
         });
     }
 
+    function apply(now, before) {
+        clearTimeout(settle);
+        if (quick && before !== undefined && onlyQuickChanged(JSON.parse(now), JSON.parse(before), quick.params)) {
+            const rest = only.filter((prop) => !quick.only.includes(prop));
+            visit(quick.only, {
+                onSuccess: () => {
+                    if (rest.length) settle = setTimeout(() => visit(rest, { track: false }), quick.settle ?? 800);
+                },
+            });
+            return;
+        }
+        visit(only);
+    }
+
     // `params` is a fresh object whenever any source ref changes; compare the
     // serialized query so e.g. '' -> undefined doesn't fire a request.
     watch(() => JSON.stringify(params.value), apply);
 
+    // A pending chart reload must not fire after the page is gone.
+    onBeforeUnmount(() => clearTimeout(settle));
+
     return { params, loading };
+}
+
+/**
+ * Only keys of `keys` differ between two param sets.
+ *
+ * @param {Record<string, unknown>} now
+ * @param {Record<string, unknown>} before
+ * @param {string[]} keys
+ */
+export function onlyQuickChanged(now, before, keys) {
+    const changed = [...new Set([...Object.keys(now), ...Object.keys(before)])]
+        .filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key]));
+    return changed.length > 0 && changed.every((key) => keys.includes(key));
 }

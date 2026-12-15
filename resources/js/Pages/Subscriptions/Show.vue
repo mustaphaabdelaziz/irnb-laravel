@@ -12,6 +12,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { ref, computed } from 'vue';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { paymentStatusColor } from '@/lib/statusLabels';
 import TarificationResult from './Partials/TarificationResult.vue';
@@ -69,7 +70,7 @@ const search = ref('');
 
 // Like Player::scopeSearch: every word must match; بن / بنت are only connectors.
 const searchTokens = computed(() =>
-    search.value.trim().toLowerCase().split(/\s+/).filter(w => w && w !== 'بن' && w !== 'بنت')
+    searchWords(search.value)
 );
 
 // ── Category + player status filters (several of each) ───────────────
@@ -120,8 +121,7 @@ const searchedList = computed(() => props.playerSubscriptions.filter((ps) => {
     if (!checked(statusFilter.value, ps.player?.status_id)) return false;
     if (paymentFilter.value.length && !paymentFilter.value.includes(paymentGroup(ps))) return false;
     if (!searchTokens.value.length) return true;
-    const haystack = `${ps.player?.fullname ?? ''} ${ps.player?.membership_id ?? ''}`.toLowerCase();
-    return searchTokens.value.every(w => haystack.includes(w));
+    return matchesWords(searchTokens.value, ps.player?.fullname, ps.player?.membership_id);
 }));
 
 // ── Tabs ─────────────────────────────────────────────────────────────
@@ -173,10 +173,10 @@ const pickablePlayers = computed(() => [
 ]);
 
 const filteredAvailable = computed(() => {
-    const q = playerSearch.value.trim().toLowerCase();
-    if (!q) return pickablePlayers.value;
+    const words = searchWords(playerSearch.value);
+    if (!words.length) return pickablePlayers.value;
     return pickablePlayers.value.filter(p =>
-        `${p.fullname} ${p.membership_id}`.toLowerCase().includes(q)
+        matchesWords(words, p.fullname, p.membership_id)
     );
 });
 
@@ -350,7 +350,7 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                         <MultiSelectFilter v-if="statusOptions.length > 1" v-model="statusFilter" :options="statusOptions"
                             :label="t('player_status')" :placeholder="t('all_statuses')" class="w-44" />
                         <template #search>
-                        <input v-model="search" type="search" :placeholder="t('search_name_or_id')" :aria-label="t('search')"
+                        <input :value="search" @input="search = $event.target.value" type="search" :placeholder="t('search_name_or_id')" :aria-label="t('search')"
                             class="w-44 sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-900 px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" />
                         </template>
                         </FilterBar>
@@ -480,7 +480,7 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
 
                     <!-- Search -->
                     <div class="mt-4">
-                        <input v-model="playerSearch" data-help="sub-player-search" type="text" :placeholder="t('search_name_or_id')"
+                        <input :value="playerSearch" @input="playerSearch = $event.target.value" data-help="sub-player-search" type="text" :placeholder="t('search_name_or_id')"
                             class="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" />
                     </div>
 

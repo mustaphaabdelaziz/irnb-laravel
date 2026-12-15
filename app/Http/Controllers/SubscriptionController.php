@@ -24,6 +24,7 @@ use App\Support\ClubIdentity;
 use App\Support\Export;
 use App\Support\ListFilter;
 use App\Support\Media;
+use App\Support\NameNormalizer;
 use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -184,12 +185,9 @@ class SubscriptionController extends Controller
                     $query->where(fn (Builder $q) => $q
                         ->where('label', 'like', $like)
                         ->orWhereHas('subscription', fn (Builder $s) => $s->where('name', 'like', $like))
+                        // Names folded like Player::scopeSearch: «ابراهيم» finds «إبراهيم».
                         ->orWhereHas('player', fn (Builder $p) => $p->where(fn (Builder $p) => $p
-                            ->where('firstname', 'like', $like)
-                            ->orWhere('lastname', 'like', $like)
-                            ->orWhere('nickname', 'like', $like)
-                            ->orWhere('father', 'like', $like)
-                            ->orWhere('grandfather', 'like', $like)
+                            ->where('search_name', 'like', '%'.NameNormalizer::searchText($word).'%')
                             ->orWhere('membership_id', 'like', $like))));
                 }
             })

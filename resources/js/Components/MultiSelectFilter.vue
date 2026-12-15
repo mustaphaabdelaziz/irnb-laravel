@@ -1,6 +1,7 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 
 /**
  * A list filter that takes several values: a button summarising the choice
@@ -62,12 +63,10 @@ const selected = computed(() => new Set((props.modelValue || []).map(String)));
 const searchable = computed(() => props.options.length > props.searchThreshold);
 
 const visible = computed(() => {
-    const tokens = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!tokens.length) return props.options;
-    return props.options.filter((o) => {
-        const haystack = `${o.label} ${o.group || ''}`.toLowerCase();
-        return tokens.every((token) => haystack.includes(token));
-    });
+    // Folded: «ابراهيم» finds «إبراهيم».
+    const words = searchWords(query.value);
+    if (!words.length) return props.options;
+    return props.options.filter((o) => matchesWords(words, o.label, o.group));
 });
 
 // Rows to render: a heading row before each run of options in a new group.
@@ -232,7 +231,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown,
             <input
                 v-if="searchable"
                 ref="searchBox"
-                v-model="query"
+                :value="query"
+                @input="query = $event.target.value"
                 type="search"
                 :aria-label="t('search')"
                 :placeholder="t('search')"

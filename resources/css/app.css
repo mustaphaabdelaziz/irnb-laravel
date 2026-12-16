@@ -73,6 +73,14 @@
         @apply bg-slate-950 text-slate-300;
     }
 
+    /* The browser gives <dialog> its own text colour (CanvasText). With the
+       page's color-scheme "light dark", a phone in system dark mode makes that
+       white even when the app shows its light theme: white text on the white
+       modal. Inherit the body colour of the app's own theme instead. */
+    dialog {
+        color: inherit;
+    }
+
     /* Arabic reads better with slightly looser leading and no Latin-style tracking. */
     [dir='rtl'] body {
         line-height: 1.7;

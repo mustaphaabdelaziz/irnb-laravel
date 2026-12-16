@@ -27,6 +27,9 @@ class Transaction extends Model
         'financeAccount.category:id,name,name_ar,name_fr,name_en',
     ];
 
+    /** Categories the player page records; such rows are corrected there, through the payment paths. */
+    public const PLAYER_PAYMENT_CATEGORIES = ['subscription', 'donation', 'debt_payment'];
+
     protected $fillable = [
         'title',
         'amount',
@@ -54,6 +57,10 @@ class Transaction extends Model
         'received_by_user_id',
         'status',
         'archived',
+        'replaces_transaction_id',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
         'receipt_url',
         'receipt_filename',
         'fiscal_year',
@@ -89,6 +96,7 @@ class Transaction extends Model
             'invoice_date' => 'date:Y-m-d',
             'cheque_date' => 'date:Y-m-d',
             'archived' => 'boolean',
+            'cancelled_at' => 'datetime',
             'fiscal_year' => 'integer',
         ];
     }
@@ -132,6 +140,24 @@ class Transaction extends Model
     public function receivedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'received_by_user_id');
+    }
+
+    /** Who cancelled it (null when unknown, or for a live transaction). */
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /**
+     * A payment taken on the player page: its correction must go through
+     * PlayerPaymentRecorder (subscription split, «دفع دين»), so debts stay right.
+     */
+    protected function isPlayerPayment(): Attribute
+    {
+        return Attribute::make(get: fn ($value, array $attributes) => ($attributes['related_entity_type'] ?? null) === 'Player'
+            && ! empty($attributes['related_entity_id'])
+            && (! empty($attributes['player_subscription_id'])
+                || in_array($attributes['category'] ?? null, self::PLAYER_PAYMENT_CATEGORIES, true)));
     }
 
     /**

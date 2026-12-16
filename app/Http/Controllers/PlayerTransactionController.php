@@ -135,6 +135,9 @@ class PlayerTransactionController extends Controller
     public function update(Request $request, Player $player, Transaction $transaction, TransactionCanceller $canceller): RedirectResponse
     {
         $this->assertTransactionBelongsToPlayer($transaction, $player);
+        if (! $transaction->is_player_payment) {
+            return $this->notAPlayerPayment($player);
+        }
         $validated = $request->validate($this->copyRules());
 
         $canceller->replacePlayerPayment($transaction, $player, $validated, $request->user(), UiLang::get('tx.cancel_reason_edit'));
@@ -147,6 +150,9 @@ class PlayerTransactionController extends Controller
     {
         $this->assertTransactionBelongsToPlayer($transaction, $player);
         $withCopy = $request->boolean('with_copy');
+        if ($withCopy && ! $transaction->is_player_payment) {
+            return $this->notAPlayerPayment($player);
+        }
         $validated = $request->validate(array_merge(
             ['reason' => ['required', 'string', 'max:500']],
             $withCopy ? $this->copyRules() : [],
@@ -163,6 +169,16 @@ class PlayerTransactionController extends Controller
         $canceller->cancel($transaction, $request->user(), $validated['reason']);
 
         return redirect()->route('players.show', $player)->with('success', 'flash.payment_removed');
+    }
+
+    /**
+     * Only a player payment is corrected here: the payment paths write player
+     * income, so an expense (or any general row) linked to the player would
+     * come back as income. Those are corrected on the Transactions page.
+     */
+    private function notAPlayerPayment(Player $player): RedirectResponse
+    {
+        return redirect()->route('players.show', $player)->with('error', 'flash.transaction_copy_transactions_page');
     }
 
     /**

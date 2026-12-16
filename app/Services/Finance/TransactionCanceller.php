@@ -13,6 +13,7 @@ use App\Services\FinanceService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * The only way a transaction leaves the books: cancelled (kept, with who,
@@ -30,8 +31,9 @@ class TransactionCanceller
     public function cancel(Transaction $transaction, ?User $user, string $reason, bool $log = true, bool $refreshPlayer = true): void
     {
         DB::transaction(function () use ($transaction, $user, $reason, $log) {
-            // Read again: a double submit must not cancel (and replace) twice.
-            if (Transaction::whereKey($transaction->id)->value('archived')) {
+            // Read again, locked: a double submit must not cancel (and replace)
+            // twice, even when both requests reach this line at once (MySQL).
+            if (Transaction::whereKey($transaction->id)->lockForUpdate()->value('archived')) {
                 throw ValidationException::withMessages(['reason' => __('validation.transaction_already_cancelled')]);
             }
 
@@ -89,10 +91,16 @@ class TransactionCanceller
             ->all();
         [$skipped, $cancellable] = $transactions->partition(fn (Transaction $tx) => in_array((int) $tx->fiscal_year, $closedYears, true));
 
-        DB::transaction(function () use ($cancellable, $user, $reason) {
+        $cancellable = DB::transaction(function () use ($cancellable, $user, $reason) {
+            // Read again, locked: a row another request cancelled meanwhile is
+            // left alone (no second reason, no second log entry).
+            $live = Transaction::whereKey($cancellable->modelKeys())->where('archived', false)
+                ->lockForUpdate()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $cancellable = $cancellable->filter(fn (Transaction $tx) => in_array((int) $tx->id, $live, true))->values();
+
             // One query instead of one observer round per row; totals are
             // recomputed once below.
-            Transaction::whereIn('id', $cancellable->modelKeys())->update([
+            Transaction::whereKey($cancellable->modelKeys())->where('archived', false)->update([
                 'archived' => true,
                 'cancelled_at' => now(),
                 'cancelled_by' => $user?->id,
@@ -112,6 +120,8 @@ class TransactionCanceller
             PlayerSubscription::whereIn('id', $cancellable->pluck('player_subscription_id')->filter()->unique())
                 ->get()
                 ->each(fn (PlayerSubscription $sub) => $this->debts->forSubscription($sub));
+
+            return $cancellable;
         });
 
         $this->refreshPlayers($cancellable);
@@ -156,6 +166,12 @@ class TransactionCanceller
      */
     public function replacePlayerPayment(Transaction $original, Player $player, array $copy, ?User $user, string $reason): array
     {
+        // The payment paths only write player income: an expense or a general
+        // row linked to a player would come back as income (the Correct page fixes those).
+        if (! $original->is_player_payment) {
+            throw new InvalidArgumentException("Transaction #{$original->id} is not a player payment.");
+        }
+
         $created = DB::transaction(function () use ($original, $player, $copy, $user, $reason) {
             // One event for the edit (PAYMENT_EDITED below), not a cancellation plus a new payment.
             $this->cancel($original, $user, $reason, log: false, refreshPlayer: false);

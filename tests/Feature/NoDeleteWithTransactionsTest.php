@@ -30,10 +30,10 @@ class NoDeleteWithTransactionsTest extends TestCase
 
     private function cancelledTx(array $extra = []): Transaction
     {
-        $tx = Transaction::create([
+        $tx = Transaction::create(array_merge([
             'amount' => 100, 'transaction_date' => '2026-03-01', 'transaction_type' => 'income',
             'category' => 'donation', 'payment_method' => 'cash', 'status' => 'Paid',
-        ] + $extra);
+        ], $extra));
         $tx->update(['archived' => true]);
 
         return $tx;
@@ -96,6 +96,20 @@ class NoDeleteWithTransactionsTest extends TestCase
         $this->assertNotNull(Player::find($player->id));
         $this->assertNotNull(Transaction::find($tx->id));
         $this->assertTrue(Transaction::find($tx->id)->archived);
+    }
+
+    #[Test]
+    public function a_row_linked_by_the_full_player_class_name_also_blocks_the_delete(): void
+    {
+        $player = $this->makePlayer();
+        $tx = $this->cancelledTx(['related_entity_type' => Player::class, 'related_entity_id' => $player->id]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->delete(route('players.forceDelete', $player))
+            ->assertSessionHas('error', 'flash.player_has_transactions');
+
+        $this->assertNotNull(Player::find($player->id));
+        $this->assertNotNull(Transaction::find($tx->id));
     }
 
     #[Test]

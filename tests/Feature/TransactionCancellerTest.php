@@ -231,6 +231,96 @@ class TransactionCancellerTest extends TestCase
     }
 
     #[Test]
+    public function replace_player_payment_turns_an_unlinked_debt_payment_into_oldest_first_payments(): void
+    {
+        $player = $this->makePlayer();
+        $older = PlayerSubscription::create([
+            'player_id' => $player->id, 'subscription_id' => null, 'transaction_id' => null, 'label' => 'Debt 2024',
+            'year' => 2024, 'status_at_time' => 'student', 'is_mandatory' => true, 'amount_owed' => 500, 'amount_paid' => 0,
+        ]);
+        $newer = $this->makeSub($player, 2000);
+        // An old flat «دفع دين»: income on the player, tied to no obligation.
+        $legacy = $this->tx(300, '2026-03-01', [
+            'category' => 'debt_payment', 'related_entity_type' => 'Player', 'related_entity_id' => $player->id,
+        ]);
+
+        $created = $this->canceller()->replacePlayerPayment($legacy, $player, ['amount' => 800], null, 'Typo');
+
+        $this->assertTrue($legacy->fresh()->archived);
+        $this->assertCount(2, $created);
+        $this->assertSame([$older->id, $newer->id], array_map(fn (Transaction $t) => $t->fresh()->player_subscription_id, $created));
+        foreach ($created as $row) {
+            $this->assertSame($legacy->id, $row->fresh()->replaces_transaction_id);
+            $this->assertSame('2026-03-01', $row->fresh()->transaction_date->format('Y-m-d'));
+        }
+        $this->assertSame(500.0, (float) $older->fresh()->amount_paid);
+        $this->assertSame(300.0, (float) $newer->fresh()->amount_paid);
+        $this->assertSame(1700.0, (float) $player->fresh()->outstanding_debt);
+    }
+
+    #[Test]
+    public function replace_player_payment_keeps_a_donation_a_donation(): void
+    {
+        $player = $this->makePlayer();
+        $this->makeSub($player, 2000);
+        $donation = app(PlayerPaymentRecorder::class)->playerLevel($player->fresh(), 'donation', 50, 'cash', 'Gift', null, null, now()->setDate(2026, 3, 1));
+
+        $created = $this->canceller()->replacePlayerPayment($donation, $player, ['amount' => 80], null, 'Typo');
+
+        $this->assertCount(1, $created);
+        $copy = $created[0]->fresh();
+        $this->assertTrue($donation->fresh()->archived);
+        $this->assertSame('donation', $copy->category);
+        $this->assertSame('income', $copy->transaction_type);
+        $this->assertNull($copy->player_subscription_id);
+        $this->assertSame($donation->id, $copy->replaces_transaction_id);
+        $this->assertSame('2026-03-01', $copy->transaction_date->format('Y-m-d'));
+        $this->assertEquals(80, $copy->amount);
+        // A donation pays no obligation: the debt does not move.
+        $this->assertSame(2000.0, (float) $player->fresh()->outstanding_debt);
+    }
+
+    #[Test]
+    public function replace_player_payment_refuses_a_row_that_is_not_a_player_payment(): void
+    {
+        $player = $this->makePlayer();
+        $expense = $this->tx(1000, '2026-03-01', [
+            'transaction_type' => 'expense', 'category' => 'transport',
+            'related_entity_type' => 'Player', 'related_entity_id' => $player->id,
+        ]);
+
+        try {
+            $this->canceller()->replacePlayerPayment($expense, $player, ['amount' => 1200], null, 'Typo');
+            $this->fail('A general row went through the player payment path.');
+        } catch (\InvalidArgumentException) {
+        }
+
+        $this->assertFalse($expense->fresh()->archived);
+        $this->assertSame(0, Transaction::where('transaction_type', 'income')->count());
+    }
+
+    #[Test]
+    public function cancel_many_skips_a_row_cancelled_meanwhile(): void
+    {
+        $tx = $this->tx();
+        $fired = false;
+        // Another request cancels the row between the batch's first read and its write.
+        DB::listen(function ($query) use ($tx, &$fired) {
+            if (! $fired && str_contains($query->sql, 'fiscal_years')) {
+                $fired = true;
+                DB::table('transactions')->where('id', $tx->id)->update(['archived' => true, 'cancel_reason' => 'first']);
+            }
+        });
+
+        [$done] = $this->canceller()->cancelMany([$tx->id], null, 'second');
+
+        $this->assertTrue($fired);
+        $this->assertSame(0, $done);
+        $this->assertSame('first', $tx->fresh()->cancel_reason);
+        $this->assertSame(0, DB::table('activity_logs')->where('action', ActivityAction::TRANSACTION_CANCELLED)->count());
+    }
+
+    #[Test]
     public function an_eloquent_delete_is_forbidden(): void
     {
         $tx = $this->tx();

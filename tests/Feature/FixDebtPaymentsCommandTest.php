@@ -84,6 +84,24 @@ class FixDebtPaymentsCommandTest extends TestCase
     }
 
     #[Test]
+    public function force_cancels_the_old_payment_with_when_and_why_and_links_its_replacements(): void
+    {
+        $this->artisan('finance:fix-debt-payments', ['--force' => true])->assertSuccessful();
+
+        $legacy = $this->legacy->fresh();
+        $this->assertNotNull($legacy->cancelled_at);
+        $this->assertSame('finance:fix-debt-payments', $legacy->cancel_reason);
+        // A console command has no acting user.
+        $this->assertNull($legacy->cancelled_by);
+
+        $created = Transaction::where('archived', false)->get();
+        $this->assertCount(2, $created);
+        foreach ($created as $tx) {
+            $this->assertSame($legacy->id, $tx->replaces_transaction_id);
+        }
+    }
+
+    #[Test]
     public function running_it_twice_repairs_once(): void
     {
         $this->artisan('finance:fix-debt-payments', ['--force' => true])->assertSuccessful();

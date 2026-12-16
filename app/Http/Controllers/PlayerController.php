@@ -327,7 +327,8 @@ class PlayerController extends Controller
             ->where('archived', false)
             ->orderByDesc('transaction_date')
             ->get()
-            ->each(fn (Transaction $transaction) => TransactionTitle::decorate($transaction));
+            // is_player_payment: only those are corrected here; any other row opens the Correct page.
+            ->each(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
         $financeAccounts = FinanceAccount::selectable()->get();
         $registers = new DefaultRegisterResolver($financeAccounts);
@@ -1245,8 +1246,9 @@ class PlayerController extends Controller
      */
     private function holdsTransactions(array $playerIds): bool
     {
+        // Both spellings of the link, as the player merge reads them.
         return Transaction::query()
-            ->where('related_entity_type', 'Player')
+            ->whereIn('related_entity_type', ['Player', Player::class])
             ->whereIn('related_entity_id', $playerIds)
             ->exists();
     }

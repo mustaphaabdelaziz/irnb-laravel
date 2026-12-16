@@ -58,7 +58,13 @@ class FixDebtPayments extends Command
             }
 
             DB::transaction(function () use ($tx, $player, $payments) {
-                $tx->update(['archived' => true]);
+                // Cancelled, never deleted: when and why on the row. cancelled_by
+                // stays null: a console command has no acting user.
+                $tx->update([
+                    'archived' => true,
+                    'cancelled_at' => now(),
+                    'cancel_reason' => 'finance:fix-debt-payments',
+                ]);
 
                 $created = $payments->debt(
                     $player,
@@ -70,10 +76,14 @@ class FixDebtPayments extends Command
                     $tx->transaction_date,
                 );
 
-                // A payment that was already part of a grouped receipt stays in it.
-                if ($tx->payment_group && $created !== []) {
+                // The new rows point back at the payment they replace; one that
+                // was already part of a grouped receipt stays in it.
+                if ($created !== []) {
                     Transaction::whereKey(array_map(fn (Transaction $t) => $t->id, $created))
-                        ->update(['payment_group' => $tx->payment_group]);
+                        ->update(array_filter([
+                            'replaces_transaction_id' => $tx->id,
+                            'payment_group' => $tx->payment_group,
+                        ]));
                 }
             });
 

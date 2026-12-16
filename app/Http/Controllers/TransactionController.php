@@ -6,6 +6,7 @@ use App\Http\Requests\Transaction\CancelTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
 use App\Models\BoardMeeting;
 use App\Models\CoachPayment;
+use App\Models\EquipmentItem;
 use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
 use App\Models\FiscalYear;
@@ -265,10 +266,17 @@ class TransactionController extends Controller
         // The edit form pre-fills the title with the generated label when none is stored.
         TransactionTitle::decorate($transaction->load(TransactionTitle::RELATIONS));
 
+        $coachLocked = CoachPayment::locksTransaction($transaction);
+
         return Inertia::render('Transactions/Edit', [
             'transaction' => $transaction,
             // A coach payment counts through it: amount and type are locked (see assertCoachPaymentKept).
-            'coachLocked' => CoachPayment::locksTransaction($transaction),
+            'coachLocked' => $coachLocked,
+            // A payment order or an equipment lot points at it: amount, type and category are
+            // locked. A coach's order keeps the coach rule (its category stays editable).
+            'moneyLock' => $coachLocked ? null : $this->moneyLock($transaction),
+            // A player payment keeps its type and category (see assertPlayerPaymentKind).
+            'playerPayment' => $transaction->is_player_payment,
             ...$this->formOptions($transaction),
         ]);
     }
@@ -287,13 +295,7 @@ class TransactionController extends Controller
             return redirect()->route('transactions.show', $transaction)->with('error', 'flash.transaction_already_cancelled');
         }
 
-        // The player path replaces the amount only: a type or category change would be dropped silently.
-        if ($transaction->is_player_payment
-            && CoachLedger::cents($validated['amount']) !== CoachLedger::cents($transaction->amount)
-            && ($validated['transaction_type'] !== $transaction->transaction_type
-                || (int) $validated['finance_category_id'] !== (int) $transaction->finance_category_id)) {
-            throw ValidationException::withMessages(['amount' => __('validation.player_payment_amount_alone')]);
-        }
+        $this->assertPlayerPaymentKind($transaction, $validated);
 
         $financeCategory = FinanceCategory::find($validated['finance_category_id']);
         $validated['category'] = Str::slug($financeCategory->name, '_');
@@ -301,6 +303,11 @@ class TransactionController extends Controller
         // Money changed: the original is cancelled and a corrected copy recorded (spec 2026-12-16).
         // Runs before the receipt block below so an upload is never stored twice.
         if (! CoachPayment::locksTransaction($transaction) && $this->changesMoney($transaction, $validated)) {
+            // A payment order or an equipment lot points at this row: a copy would leave it behind.
+            if ($refusal = $this->linkRefusal($transaction)) {
+                return back()->with('error', $refusal);
+            }
+
             $reason = UiLang::get('tx.cancel_reason_edit');
 
             if ($transaction->is_player_payment) {
@@ -372,7 +379,9 @@ class TransactionController extends Controller
             throw $e;
         }
 
-        if ($previousFile) {
+        // A corrected copy shares its original's file: while another row (a
+        // cancelled one included) still points at it, the file stays.
+        if ($previousFile && ! Transaction::where('receipt_filename', $previousFile)->whereKeyNot($transaction->id)->exists()) {
             // The previous file, wherever it lives: private, or public for a row the
             // receipts migration could not move.
             $receipts->delete($previousFile);
@@ -407,6 +416,32 @@ class TransactionController extends Controller
         $sentId = array_key_exists('related_entity_id', $validated) ? ($validated['related_entity_id'] ?: null) : $transaction->related_entity_id;
         if ($sentType !== $transaction->related_entity_type || (int) $sentId !== (int) $transaction->related_entity_id) {
             $errors['related_entity_id'] = __('validation.coach_payment_payee_locked');
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * A player payment is recorded by the payment paths with its type and
+     * category: an edit may change neither (its amount is corrected by cancel
+     * + copy through the player path).
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assertPlayerPaymentKind(Transaction $transaction, array $validated): void
+    {
+        if (! $transaction->is_player_payment) {
+            return;
+        }
+
+        $errors = [];
+        if ($validated['transaction_type'] !== $transaction->transaction_type) {
+            $errors['transaction_type'] = __('validation.player_payment_kind_locked');
+        }
+        if ((int) $validated['finance_category_id'] !== (int) $transaction->finance_category_id) {
+            $errors['finance_category_id'] = __('validation.player_payment_kind_locked');
         }
 
         if ($errors !== []) {
@@ -493,15 +528,48 @@ class TransactionController extends Controller
     }
 
     /**
-     * Why this transaction cannot get a general corrected copy (a flash key),
-     * or null when it can. A player payment is corrected on the player page;
-     * a coach payment points at this row and must not move.
+     * Why this transaction cannot get a general corrected copy (a flash), or
+     * null when it can. A player payment is corrected on the player page; a
+     * row another module points at must not move (see linkRefusal).
+     *
+     * @return string|array{key: string, params: array<string, string>}|null
      */
-    private function copyRefusal(Transaction $transaction): ?string
+    private function copyRefusal(Transaction $transaction): string|array|null
+    {
+        return $transaction->is_player_payment
+            ? 'flash.transaction_copy_player_page'
+            : $this->linkRefusal($transaction);
+    }
+
+    /**
+     * A coach payment, a payment order or an equipment lot points at this row
+     * by its id: a copy would leave the link on the cancelled original. Such a
+     * row is only cancelled; its money is not edited (a flash, or null).
+     *
+     * @return string|array{key: string, params: array<string, string>}|null
+     */
+    private function linkRefusal(Transaction $transaction): string|array|null
+    {
+        if (CoachPayment::locksTransaction($transaction)) {
+            return 'flash.transaction_copy_coach_locked';
+        }
+
+        return match ($this->moneyLock($transaction)) {
+            'payment_order' => [
+                'key' => 'flash.transaction_locked_payment_order',
+                'params' => ['reference' => PaymentOrder::where('transaction_id', $transaction->id)->first()?->reference ?? ''],
+            ],
+            'equipment' => 'flash.transaction_locked_equipment',
+            default => null,
+        };
+    }
+
+    /** Which module holds this expense by its id, besides a coach payment: 'payment_order', 'equipment' or null. */
+    private function moneyLock(Transaction $transaction): ?string
     {
         return match (true) {
-            $transaction->is_player_payment => 'flash.transaction_copy_player_page',
-            CoachPayment::locksTransaction($transaction) => 'flash.transaction_copy_coach_locked',
+            PaymentOrder::where('transaction_id', $transaction->id)->exists() => 'payment_order',
+            EquipmentItem::where('purchase_transaction_id', $transaction->id)->exists() => 'equipment',
             default => null,
         };
     }

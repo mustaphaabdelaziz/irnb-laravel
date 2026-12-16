@@ -206,8 +206,9 @@ final class TransactionHistory
 
     /**
      * The transaction's own logs. A log older than the row belongs to an
-     * earlier transaction that had the same id: finance reset deletes
-     * transactions but keeps the activity log, and SQLite can reuse the id.
+     * earlier transaction that had the same id: before transactions were only
+     * cancelled, the finance reset deleted them but kept the activity log, and
+     * SQLite can reuse the id. Older databases still hold such logs.
      *
      * @return Collection<int, ActivityLog>
      */

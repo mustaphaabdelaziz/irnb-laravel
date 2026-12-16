@@ -31,7 +31,7 @@ return [
     'branch_required' => 'Please choose at least one branch.',
 
     'coach_order_from_coach_page' => "To pay a coach, use Pay on the coach's page.",
-    'player_payment_amount_alone' => 'Change the amount on its own: a player payment\'s amount is corrected by cancelling it and recording a new payment.',
+    'player_payment_kind_locked' => "A player payment keeps its type and category. To change them, cancel it from the player's page and record the right payment.",
     'transaction_already_cancelled' => 'This transaction is already cancelled.',
     'coach_payment_amount_locked' => "A coach payment uses this amount, so it cannot change. Cancel, then pay again from the coach's page.",
     'coach_payment_payee_locked' => "A coach payment uses this record, so the payee cannot change. Cancel, then pay again from the coach's page.",

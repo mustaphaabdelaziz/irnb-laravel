@@ -11,7 +11,15 @@ use App\Models\HandoutPiece;
 use App\Models\Player;
 use App\Models\PlayerHandout;
 use App\Models\PlayerStatus;
+use App\Models\WebsiteConfig;
+use App\Services\Handouts\HandoutRoster;
 use App\Services\Handouts\SavePlayerHandout;
+use App\Services\Pdf\ClubHeader;
+use App\Services\Pdf\PdfService;
+use App\Support\ClubIdentity;
+use App\Support\Export;
+use App\Support\Media;
+use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -19,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Free items given to players (uniform, gift): who took which piece. Never
@@ -26,6 +35,8 @@ use Inertia\Response;
  */
 class HandoutController extends Controller
 {
+    public function __construct(private readonly HandoutRoster $roster) {}
+
     public function index(Request $request): Response
     {
         $search = trim((string) $request->query('search', ''));
@@ -103,8 +114,19 @@ class HandoutController extends Controller
     public function show(Handout $handout): Response
     {
         $handout->load(['pieces', 'categories', 'branches', 'statuses']);
+        $rows = $this->roster->rows($handout);
 
-        return Inertia::render('Handouts/Show', ['handout' => $handout]);
+        return Inertia::render('Handouts/Show', [
+            'handout' => $handout,
+            'rows' => $rows,
+            'stats' => HandoutRoster::stats($rows),
+            // Names for the status filter; the page offers only those present.
+            'playerStatuses' => PlayerStatus::orderBy('sort_order')->get(['id', 'name', 'name_ar', 'name_fr', 'name_en', 'code']),
+            'branches' => Branch::orderBy('name')->get(),
+            'availablePlayers' => fn () => $this->roster->unassigned($handout),
+            // Members of its branches in other categories, loaded when the add dialog asks.
+            'outsidePlayers' => Inertia::optional(fn () => $handout->categories->isEmpty() ? [] : $this->roster->unassigned($handout, outside: true)),
+        ]);
     }
 
     public function edit(Handout $handout): Response
@@ -206,6 +228,73 @@ class HandoutController extends Controller
         $playerHandout->delete();
 
         return back()->with('success', 'flash.handout_player_removed');
+    }
+
+    public function export(Request $request, Handout $handout): SymfonyResponse
+    {
+        $handout->load('pieces');
+        $rows = $this->roster->rows($handout, HandoutRoster::filtersFrom($request));
+
+        $headers = [
+            '#',
+            UiLang::get('col.membership_id'), UiLang::get('col.player_name'), UiLang::get('col.category'),
+            ...$handout->pieces->pluck('name')->all(),
+            UiLang::get('handout.state_column'), UiLang::get('handout.taken_at'), UiLang::get('handout.size'),
+            UiLang::get('handout.shirt_number'), UiLang::get('handout.handed_by'), UiLang::get('handout.note'),
+        ];
+
+        $data = [];
+        foreach ($rows as $i => $row) {
+            $data[] = [
+                $i + 1,
+                $row['player']['membership_id'] ?? '-',
+                $row['player']['fullname'] ?? '-',
+                $row['category']['name'] ?? '-',
+                ...$handout->pieces->map(fn ($piece) => in_array($piece->id, $row['piece_ids'], true) ? '✓' : '')->all(),
+                UiLang::get('handout.state.'.$row['state']),
+                $row['taken_at'] ?? '',
+                $row['size'] ?? '',
+                $row['shirt_number'] ?? '',
+                $row['handed_by_name'] ?? '',
+                $row['note'] ?? '',
+            ];
+        }
+
+        $filename = 'handout_'.str_replace([' ', '/', '\\'], '_', $handout->name);
+
+        return Export::download(Export::format($request), $filename, $headers, $data, $handout->name);
+    }
+
+    /** The filtered list as an A4 sheet with an empty signature column, to hand out on the field. */
+    public function printList(Request $request, Handout $handout, PdfService $pdf): SymfonyResponse
+    {
+        $handout->load(['pieces', 'branches']);
+        $rows = $this->roster->rows($handout, HandoutRoster::filtersFrom($request));
+
+        $branchIds = collect($rows)->pluck('category.branch_id')->filter()->unique();
+        $branch = $branchIds->count() === 1 ? Branch::find($branchIds->first()) : null;
+        $club = ClubHeader::data();
+        $config = WebsiteConfig::singleton();
+        // The header always reads the Arabic club name, whatever the app language.
+        $names = ClubIdentity::name($config);
+
+        $html = view('pdf.handout-list', [
+            'clubName' => $names['ar'] ?? reset($names),
+            'shortName' => trim((string) $config->club_short_name),
+            'logo' => Media::localFile($branch?->logo_url) ?? $club['logo'],
+            'handout' => $handout->name,
+            'pieces' => $handout->pieces->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->all(),
+            'stats' => HandoutRoster::stats($rows),
+            'rows' => $rows,
+            'printedOn' => now()->format('d/m/Y'),
+        ])->render();
+
+        return $pdf->stream(
+            $html,
+            'handout-'.$handout->id.'-'.now()->format('Y-m-d').'.pdf',
+            app()->getLocale() === 'ar',
+            landscape: $handout->pieces->count() > 4,
+        );
     }
 
     /**

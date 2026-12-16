@@ -315,6 +315,8 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::resource('handouts', HandoutController::class);
     Route::post('/handouts/{handout}/assign', [HandoutController::class, 'assign'])->name('handouts.assign');
     Route::post('/handouts/{handout}/assign-one', [HandoutController::class, 'assignOne'])->name('handouts.assignOne');
+    Route::get('/handouts/{handout}/export', [HandoutController::class, 'export'])->name('handouts.export');
+    Route::get('/handouts/{handout}/print-list', [HandoutController::class, 'printList'])->name('handouts.print-list');
     // {playerHandout} must belong to {handout} (Handout::playerHandouts()).
     Route::scopeBindings()->group(function () {
         Route::put('/handouts/{handout}/players/{playerHandout}', [HandoutController::class, 'updateRow'])->name('handouts.players.update');

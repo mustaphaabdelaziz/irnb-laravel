@@ -6,7 +6,7 @@ import Pagination from '@/Components/Pagination.vue';
 import SearchInput from '@/Components/SearchInput.vue';
 import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
 import Badge from '@/Components/Badge.vue';
-import ConfirmModal from '@/Components/ConfirmModal.vue';
+import CancelTransactionModal from '@/Components/Finance/CancelTransactionModal.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
@@ -58,6 +58,7 @@ const statusFilter = ref(asList(props.filters?.status));
 // '' = the server default: the current season, or every season once a date
 // range decides which days to show. Otherwise 'all' or one season key.
 const seasonFilter = ref(asList(props.filters?.fiscal_year)[0] ?? '');
+const stateFilter = ref(props.filters?.state === 'cancelled' ? 'cancelled' : '');
 const dateFrom = ref(props.filters?.date_from || '');
 const dateTo = ref(props.filters?.date_to || '');
 // Page size; empty = the server default (25), kept out of the URL. The server
@@ -85,6 +86,7 @@ const { params: filterParams, loading: filtering } = useListFilters('transaction
     finance_account_id: accountFilter.value,
     status: statusFilter.value,
     fiscal_year: seasonFilter.value,
+    state: stateFilter.value,
     date_from: dateFrom.value,
     date_to: dateTo.value,
     per_page: perPage.value,
@@ -102,6 +104,7 @@ function clearFilters() {
     accountFilter.value = [];
     statusFilter.value = [];
     seasonFilter.value = '';
+    stateFilter.value = '';
     dateFrom.value = '';
     dateTo.value = '';
 }
@@ -202,29 +205,19 @@ const typeLabel = (tx) => (isIncome(tx) ? t('income') : t('expense'));
 const titleOf = (tx) => tx.display_title || typeLabel(tx);
 
 const canEdit = computed(() => can('transactions', 'edit'));
-const canDelete = computed(() => can('transactions', 'delete'));
+const isCancelledView = computed(() => stateFilter.value === 'cancelled');
+// Cancelling uses the Transactions → delete right; cancelled rows are read-only.
+const canCancel = computed(() => can('transactions', 'delete') && !isCancelledView.value);
 
-// --- Delete (one, or the selection) ---
-const deleteId = ref(null);
-function destroy() {
-    const id = deleteId.value;
-    deleteId.value = null;
-    router.delete(route('transactions.destroy', id), { preserveScroll: true });
-}
+// --- Cancel (one, or the selection): never deleted, see CancelTransactionModal ---
+const cancelling = ref(null);
+const bulkCancelling = ref(false);
 
 // The selection resets whenever the filters replace the rows.
 const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = useBulkSelection(
     computed(() => props.transactions.data),
     filterParams,
 );
-const bulkDeletePending = ref(false);
-function bulkDestroy() {
-    bulkDeletePending.value = false;
-    router.post(route('transactions.bulkDestroy'), { ids: selected.value }, {
-        preserveScroll: true,
-        onSuccess: () => clearSelection(),
-    });
-}
 </script>
 
 <template>
@@ -270,6 +263,7 @@ function bulkDestroy() {
             </div>
         </template>
 
+        <p v-if="isCancelledView" data-help="tx-cancelled-note" class="mb-3 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-800 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-200 dark:ring-rose-500/30">{{ t('tx.cancelled_totals_note') }}</p>
         <StatStrip :tiles="strip" class="mb-4" />
 
         <div class="space-y-4">
@@ -305,6 +299,13 @@ function bulkDestroy() {
                         <option v-for="s in seasons" :key="s.value" :value="s.value">{{ t('tx.season_option', { season: s.label }) }}</option>
                     </select>
                 </label>
+                <label class="min-w-0 flex-1 sm:w-36 sm:flex-none">
+                    <span class="sr-only">{{ t('tx.state_cancelled') }}</span>
+                    <select v-model="stateFilter" data-help="tx-filter-state" :class="fieldClass">
+                        <option value="">{{ t('tx.state_active') }}</option>
+                        <option value="cancelled">{{ t('tx.state_cancelled') }}</option>
+                    </select>
+                </label>
                 <label class="flex min-w-[11rem] flex-1 items-center gap-2 text-sm text-slate-500 dark:text-slate-400 sm:min-w-0 sm:flex-none">
                     <span class="shrink-0">{{ t('tx.date_from') }}</span>
                     <input v-model="dateFrom" type="date" :max="dateTo || undefined" :class="fieldClass" />
@@ -334,7 +335,7 @@ function bulkDestroy() {
                     <span class="text-sm font-medium text-primary-800 dark:text-primary-200">{{ t('selected_count', { count: selected.length }) }}</span>
                     <div class="ms-auto flex flex-wrap items-center gap-2">
                         <IconButton icon="close" :label="t('cancel')" variant="ghost" @click="clearSelection" />
-                        <IconButton icon="trash" :label="t('delete_selected')" variant="danger" data-help="tx-bulk-delete" @click="bulkDeletePending = true" />
+                        <IconButton icon="xcircle" :label="t('tx.cancel')" variant="danger" data-help="tx-bulk-cancel" @click="bulkCancelling = true" />
                     </div>
                 </div>
 
@@ -343,11 +344,11 @@ function bulkDestroy() {
                     <ul class="divide-y divide-slate-100 dark:divide-slate-800 md:hidden">
                         <li v-for="tx in transactions.data" :key="tx.id" class="flex gap-3 px-4 py-3"
                             :class="selected.includes(tx.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''">
-                            <input v-if="canDelete" type="checkbox" :checked="selected.includes(tx.id)" :aria-label="t('select_row')" @change="toggleOne(tx.id)"
+                            <input v-if="canCancel && !tx.archived" type="checkbox" :checked="selected.includes(tx.id)" :aria-label="t('select_row')" @change="toggleOne(tx.id)"
                                 class="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                             <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex items-start justify-between gap-3">
-                                    <Link :href="route('transactions.show', tx.id)" class="min-w-0 break-words text-sm font-semibold text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300">{{ titleOf(tx) }}</Link>
+                                    <Link :href="route('transactions.show', tx.id)" class="min-w-0 break-words text-sm font-semibold text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300" :class="tx.archived ? 'line-through decoration-slate-400' : ''">{{ titleOf(tx) }}</Link>
                                     <span class="shrink-0 text-sm font-bold tabular-nums" :class="amountClass(tx)" dir="ltr">{{ signedAmount(tx) }}</span>
                                 </div>
                                 <p class="text-xs text-slate-500 dark:text-slate-400">{{ formatDate(tx.transaction_date) }} · {{ caisseName(tx) }}</p>
@@ -357,9 +358,11 @@ function bulkDestroy() {
                                         {{ categoryName(tx) }}
                                     </span>
                                     <Link v-if="tx.player_summary" :href="route('players.show', tx.player_summary.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
+                                    <Badge v-if="tx.archived" :label="t('tx.cancelled_badge')" color="rose" />
+                                    <Link v-for="r in tx.replacements" :key="r.id" :href="route('transactions.show', r.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300" dir="ltr">{{ t('tx.replaced_by', { id: r.id }) }}</Link>
                                     <div class="ms-auto flex items-center gap-1">
-                                        <IconButton v-if="canEdit" :href="route('transactions.edit', tx.id)" icon="pencil" :label="t('edit')" plain size="sm" />
-                                        <IconButton v-if="canDelete" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="deleteId = tx.id" />
+                                        <IconButton v-if="canEdit && !tx.archived" :href="route('transactions.edit', tx.id)" icon="pencil" :label="t('edit')" plain size="sm" />
+                                        <IconButton v-if="canCancel && !tx.archived" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" @click="cancelling = tx" />
                                     </div>
                                 </div>
                             </div>
@@ -372,7 +375,7 @@ function bulkDestroy() {
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                             <thead class="bg-slate-50 dark:bg-slate-950">
                                 <tr>
-                                    <th v-if="canDelete" class="w-10 px-3 py-3">
+                                    <th v-if="canCancel" class="w-10 px-3 py-3">
                                         <input type="checkbox" :checked="allSelected" :aria-label="t('select_all')" @change="toggleAll"
                                             class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </th>
@@ -394,8 +397,8 @@ function bulkDestroy() {
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 <tr v-for="(tx, txIndex) in transactions.data" :key="tx.id" class="group"
                                     :class="selected.includes(tx.id) ? 'bg-primary-50/50 dark:bg-primary-900/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800'">
-                                    <td v-if="canDelete" class="w-10 px-3 py-3">
-                                        <input type="checkbox" :checked="selected.includes(tx.id)" :aria-label="t('select_row')" :data-help="txIndex === 0 ? 'tx-select-first' : undefined" @change="toggleOne(tx.id)"
+                                    <td v-if="canCancel" class="w-10 px-3 py-3">
+                                        <input v-if="!tx.archived" type="checkbox" :checked="selected.includes(tx.id)" :aria-label="t('select_row')" :data-help="txIndex === 0 ? 'tx-select-first' : undefined" @change="toggleOne(tx.id)"
                                             class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                     </td>
                                     <td class="whitespace-nowrap px-3 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(tx.transaction_date) }}</td>
@@ -405,7 +408,11 @@ function bulkDestroy() {
                                     <!-- Wraps instead of truncating: max-width is ignored on table cells, so a
                                          one-line truncated description made this column as wide as its text. -->
                                     <td class="min-w-[12rem] px-3 py-3 text-sm">
-                                        <Link :href="route('transactions.show', tx.id)" :data-help="txIndex === 0 ? 'tx-row-first' : undefined" class="line-clamp-2 break-words font-medium text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300">{{ titleOf(tx) }}</Link>
+                                        <Link :href="route('transactions.show', tx.id)" :data-help="txIndex === 0 ? 'tx-row-first' : undefined" class="line-clamp-2 break-words font-medium text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300" :class="tx.archived ? 'line-through decoration-slate-400' : ''">{{ titleOf(tx) }}</Link>
+                                        <span v-if="tx.archived || tx.replacements?.length" class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                            <Badge v-if="tx.archived" :label="t('tx.cancelled_badge')" color="rose" />
+                                            <Link v-for="r in tx.replacements" :key="r.id" :href="route('transactions.show', r.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300" dir="ltr">{{ t('tx.replaced_by', { id: r.id }) }}</Link>
+                                        </span>
                                         <span v-if="tx.description" class="line-clamp-1 break-all text-xs text-slate-500 dark:text-slate-400" :title="tx.description">{{ tx.description }}</span>
                                         <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400 2xl:hidden">
                                             <Link v-if="tx.player_summary" :href="route('players.show', tx.player_summary.id)" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
@@ -434,13 +441,13 @@ function bulkDestroy() {
                                     <td class="sticky end-0 whitespace-nowrap bg-white px-3 py-2 text-end shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50 rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-900 dark:group-hover:bg-slate-800">
                                         <div class="flex items-center justify-end gap-1">
                                             <IconButton :href="route('transactions.show', tx.id)" icon="eye" :label="t('details')" variant="primary" plain size="sm" icon-only />
-                                            <IconButton v-if="canEdit" :href="route('transactions.edit', tx.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only />
-                                            <IconButton v-if="canDelete" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only :data-help="txIndex === 0 ? 'tx-delete-first' : undefined" @click="deleteId = tx.id" />
+                                            <IconButton v-if="canEdit && !tx.archived" :href="route('transactions.edit', tx.id)" icon="pencil" :label="t('edit')" plain size="sm" icon-only />
+                                            <IconButton v-if="canCancel && !tx.archived" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" icon-only :data-help="txIndex === 0 ? 'tx-cancel-first' : undefined" @click="cancelling = tx" />
                                         </div>
                                     </td>
                                 </tr>
                                 <tr v-if="!transactions.data.length">
-                                    <td :colspan="canDelete ? 9 : 8" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
+                                    <td :colspan="canCancel ? 9 : 8" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -460,8 +467,8 @@ function bulkDestroy() {
             </div>
         </div>
 
-        <ConfirmModal :show="!!deleteId" variant="danger" :title="t('tx.delete_title')" :message="t('tx.delete_message')" @confirm="destroy" @cancel="deleteId = null" />
-        <ConfirmModal :show="bulkDeletePending" variant="danger" :title="t('tx.bulk_delete_title')" :message="t('tx.bulk_delete_message', { count: selected.length })" @confirm="bulkDestroy" @cancel="bulkDeletePending = false" />
+        <CancelTransactionModal :show="!!cancelling" :transaction="cancelling" :finance-accounts="financeAccounts" @close="cancelling = null" />
+        <CancelTransactionModal :show="bulkCancelling" :ids="selected" @close="bulkCancelling = false" @done="clearSelection()" />
 
         <CategoryManager :show="showCategories" :categories="financeCategories" @close="showCategories = false" />
     </AuthenticatedLayout>

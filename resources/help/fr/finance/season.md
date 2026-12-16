@@ -49,9 +49,13 @@ Une fenêtre s'ouvre : « Clôturer cette année ? Les transactions seront verro
 :::
 
 :::warning
-La clôture verrouille toutes les transactions de la saison. Vous ne pouvez plus en ajouter, en modifier ni en supprimer. Il faut corriger quelque chose ? Cliquez sur « Rouvrir » sur la saison clôturée, puis clôturez-la à nouveau après la correction.
+La clôture verrouille toutes les transactions de la saison. Vous ne pouvez plus en ajouter, en modifier ni en annuler. Il faut corriger quelque chose ? Cliquez sur « Rouvrir » sur la saison clôturée, puis clôturez-la à nouveau après la correction.
 :::
 
 :::tip
 Une nouvelle saison commence toute seule avec la première transaction datée dans cette saison. « Ajouter une année » ne sert que pour fixer son solde initial à l'avance.
+:::
+
+:::tip
+Un exercice ne peut pas être supprimé tant qu'il contient une transaction, même annulée, car les transactions ne sont jamais supprimées. Seul un exercice vide peut l'être. Le bouton « réinitialiser les finances » qui effaçait les transactions n'existe plus.
 :::

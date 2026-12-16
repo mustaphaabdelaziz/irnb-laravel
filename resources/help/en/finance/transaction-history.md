@@ -37,6 +37,8 @@ Was the transaction edited before this history existed? The “Edited” line sh
 
 Was a player's payment corrected? The old payment carries a link to the new one, and the new one to the old.
 
+Was the transaction cancelled? A red banner “This transaction is cancelled” shows at the top of the page. It gives the name of who cancelled it, the date and time, then a “Reason:” line with what they wrote. If another transaction replaced it, the banner reads “This transaction was corrected and replaced” and shows a “New transaction:” link, such as “#13”. The new one carries the line “Corrects transaction #…”. All of this also shows in the “Transaction history” card, with the lines “Cancelled” and “Recorded as a correction of transaction”. A cancelled transaction is never deleted, so its story is always here.
+
 :::tip
 You see “as” after a name? An administrator was logged in with that user's account. The first name is the one who did the action.
 :::

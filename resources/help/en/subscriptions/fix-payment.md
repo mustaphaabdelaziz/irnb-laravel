@@ -52,5 +52,5 @@ A discount as an amount? Choose “Fixed amount”, and type the amount in the �
 :::
 
 :::warning
-The trash button in the payment's row cancels it. It no longer counts after that, and it does not come back on the player's page. Only a trace remains in the activity log. To correct an amount, use the pencil button.
+The “Cancel transaction” button in the payment's row cancels it, once you write the reason. It no longer counts after that, and it does not come back on the player's page. The payment stays on record as cancelled, and is never deleted. To correct an amount, use the pencil button.
 :::

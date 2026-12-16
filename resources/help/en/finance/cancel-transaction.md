@@ -1,15 +1,17 @@
 ---
-title: How do I delete one or several transactions
-summary: Delete a transaction entered twice or by mistake, from its row or by ticking several rows at once.
-pages: [transactions.index, transactions.show]
-keywords: [delete transaction, cancel transaction, duplicate transaction, duplicate, delete selected, delete several transactions, entry mistake, archive, trash]
-related: [finance/record-transaction, finance/find-export-import, subscriptions/fix-payment]
+title: How do I cancel one or several transactions
+summary: Cancel a transaction entered twice or by mistake, with a reason, and enter the right one in its place if needed. No transaction is ever deleted.
+pages: [transactions.index, transactions.show, transactions.correct]
+keywords: [cancel transaction, delete transaction, duplicate transaction, duplicate, cancellation reason, cancelled transaction, cancelled, correct a transaction, cancel several transactions, entry mistake, never deleted, archive]
+related: [finance/record-transaction, finance/find-export-import, finance/transaction-history, subscriptions/fix-payment]
 ---
 
-Entered a transaction twice or by mistake? Delete it from the “Transactions” list. You don't need to recalculate anything.
+Entered a transaction twice or by mistake? Cancel it from the “Transactions” list and give the reason. You don't need to recalculate anything.
+
+No transaction is ever deleted from the app, not even by the administrator. A cancelled transaction stays on record with its reason, the name of who cancelled it and the date. It no longer counts in the totals or in the caisse balance.
 
 :::example
-The electricity bill was entered twice, with the same amount. We delete the second row, the duplicate, and keep the first.
+The electricity bill was entered twice, with the same amount. We cancel the second row, the duplicate, and keep the first.
 :::
 
 :::step Open the “Transactions” page
@@ -22,41 +24,66 @@ Type the word “كهرباء” (electricity) in the “Search” box. Two “�
 ::figure fin-tx-search ring=tx-search,tx-row-first
 :::
 
-:::step Click the trash on the duplicate row
-At the end of the row, click the red button with a trash can. Hover over it to see its name: “Delete”. On a phone, the button is at the bottom of the transaction's card. The “Delete this transaction?” window opens. Can't see the button? You need the “Delete” permission on “Transactions”.
-::figure fin-tx-duplicate ring=tx-delete-first zoom=tx-delete-first
+:::step Click “Cancel transaction” on the duplicate row
+At the end of the row, click the red button with a circle and a ×. Hover over it to see its name: “Cancel transaction”. On a phone, the button is at the bottom of the transaction's card. You also find it on the transaction's own page, and in the payment's row on a player's page. Can't see the button? You need the “Delete” permission on “Transactions”.
+::figure fin-tx-duplicate ring=tx-cancel-first zoom=tx-cancel-first
 :::
 
-:::step Read the message, then click “Delete”
-The window says: “It stops counting in the totals and the caisse balance, and stays in the activity history.”. Click the red “Delete” button. The message “Transaction archived successfully.” appears. The transaction disappears, and the full list comes back, with no search. The figures at the top change.
-::figure fin-tx-delete-confirm ring=confirm-ok zoom=confirm-ok
+:::step Write the reason for cancelling
+The “Cancel the transaction” window opens. In the “Reason for cancelling” box, write a short reason, such as “duplicate”. The reason is required, up to 500 characters. The “Cancel transaction” button stays off until you write one. The window says: “A transaction is never deleted: it stays visible as cancelled, with the reason, your name and the date.”.
+::figure fin-tx-cancel-modal ring=tx-cancel-reason
 :::
 
-:::step Tick several transactions
-Want to delete several transactions at once? Click the box at the start of each row to tick it. A coloured bar appears above the list. It shows how many are ticked, such as “1 selected”. The box in the column header ticks every row on the page. The × button in the bar clears the selection.
+:::step Click “Cancel transaction” to confirm
+Click the red “Cancel transaction” button in the window. The message “Transaction cancelled.” appears. The transaction leaves the list, and the figures at the top change.
+::figure fin-tx-cancel-modal ring=tx-cancel-confirm zoom=tx-cancel-confirm
+:::
+
+:::step Enter the right transaction in its place, if needed
+Cancelling because the amount was wrong? Before you confirm, tick “Enter the corrected transaction instead”.
+::figure fin-tx-cancel-modal ring=tx-cancel-with-copy zoom=tx-cancel-with-copy
+:::
+
+Is it a player's payment (a subscription, a donation or a debt payment)? The amount, payment method, caisse and description boxes appear in the same window. Fill in the right values, then click “Cancel transaction”. The first one is cancelled and the second recorded, together.
+
+Any other transaction, such as an expense or a general income? The button becomes “Continue to the corrected transaction”. The “Correct transaction #…” page opens. It is the full transaction form with a “Reason for cancelling” box.
+
+:::step Fix the fields and save
+Change what is wrong, then click “Cancel the original and save the correction”. The original is cancelled and the correct one recorded, together.
+::figure fin-tx-correct ring=txf-cancel-reason
+:::
+
+The new transaction shows “Corrects transaction #…”. The cancelled one shows “Replaced by #…”, with a link to the new one. You need the “Add” permission on “Transactions” to enter a correct one in its place.
+
+:::step Cancel several transactions at once
+Click the box at the start of each row to tick it. A coloured bar appears above the list. It shows how many are ticked, such as “1 selected”. The box in the column header ticks every row on the page. The × button in the bar clears the selection.
 ::figure fin-tx-bulk ring=tx-select-first,tx-bulk-bar
 :::
 
-:::step Click “Delete selected”
-In the bar, click the button with a trash can. Hover over it to see its name: “Delete selected”. The “Delete the selected entries?” window opens.
-::figure fin-tx-bulk ring=tx-bulk-delete zoom=tx-bulk-delete
+:::step Click “Cancel transaction” in the bar
+In the bar, click the red “Cancel transaction” button. The window opens with a title such as “Cancel 1 transactions”. Write the reason, which is the same for every ticked row, then click “Cancel transaction”. A message such as “1 transaction(s) cancelled.” appears. There is no corrected transaction here: bulk cancelling has no replacement.
+::figure fin-tx-bulk-cancel-modal ring=tx-cancel-reason
 :::
 
-:::step Click “Delete” to confirm
-Click the red “Delete” button in the window. A message such as “1 transaction(s) deleted.” appears.
-::figure fin-tx-bulk-confirm ring=confirm-ok zoom=confirm-ok
+The limit is 500 transactions at a time. Transactions of a closed season are not cancelled.
+
+If some are in the selection, the app skips them. It writes, for example: “3 transaction(s) cancelled, 2 skipped (closed fiscal year).”
+
+Just one transaction from a closed season? The app refuses to cancel it. It writes: “Season … is closed. Reopen it to change its transactions.”. Reopen the season first from the “Finance” page, then cancel.
+
+:::step Find the cancelled transactions
+The list hides cancelled ones. In the state box, which shows “Active”, choose “Cancelled”. The rows appear struck through, with a “Cancelled” badge. The totals at the top and the Excel export follow what you see. In the “Cancelled” state, the figures cover cancelled transactions only, and none of them counts in a balance.
+::figure fin-tx-state ring=tx-filter-state zoom=tx-filter-state
 :::
-
-The limit is 500 transactions at a time. Transactions of a closed season are not deleted.
-
-If some are in the selection, the app skips them. It writes, for example: “3 transaction(s) deleted, 2 skipped (closed fiscal year).”
-
-Just one transaction from a closed season? The app refuses to delete it. It writes: “Season … is closed. Reopen it to change its transactions.”.
 
 :::tip
-Is the transaction a subscription payment? Deleting it here does recalculate the player's debt. But it is easier to fix it from the player's page, as in “How do I fix a payment or give a discount”.
+Editing a transaction's amount, type or category with the pencil button is saved as a cancellation and a replacement: the old one is cancelled and a new one recorded in its place. The other fields, such as the title, description and date, are edited in place, with no cancellation.
+:::
+
+:::tip
+Is the transaction a subscription payment? It is easier to fix it from the player's page, as in “How do I fix a payment or give a discount”. Cancelling it here also recalculates the player's debt.
 :::
 
 :::warning
-Deleting can't be undone in the app. The transaction leaves the totals and the caisse balance, and no button brings it back. Its only trace stays in the “activity history”. If you're not sure, fix it by editing instead of deleting.
+A transaction can't be deleted, and a cancelled one can't be brought back. Cancelled by mistake? Record a new transaction with the right value. For the same reason, a player can't be permanently deleted while they have any transaction, cancelled ones included. Archive them instead.
 :::

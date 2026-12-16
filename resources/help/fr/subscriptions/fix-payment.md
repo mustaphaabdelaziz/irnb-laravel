@@ -52,5 +52,5 @@ Une remise en montant ? Choisissez « Montant fixe », et tapez le montant dans 
 :::
 
 :::warning
-Le bouton corbeille dans la ligne du paiement l'annule. Il ne compte plus ensuite, et il ne revient pas sur la page du joueur. Il n'en reste une trace que dans le journal d'activité. Pour corriger un montant, utilisez le bouton crayon.
+Le bouton « Annuler la transaction » dans la ligne du paiement l'annule, une fois le motif écrit. Il ne compte plus ensuite, et il ne revient pas sur la page du joueur. Le paiement reste conservé comme annulé, et n'est jamais supprimé. Pour corriger un montant, utilisez le bouton crayon.
 :::

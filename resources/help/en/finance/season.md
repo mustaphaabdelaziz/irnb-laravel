@@ -49,9 +49,13 @@ A window appears: “Close this year? Transactions will be locked and the balanc
 :::
 
 :::warning
-Closing locks all of the season's transactions. You can't add, edit or delete any of them. Need a correction? Click “Reopen” on the closed season, then close it again after the fix.
+Closing locks all of the season's transactions. You can't add, edit or cancel any of them. Need a correction? Click “Reopen” on the closed season, then close it again after the fix.
 :::
 
 :::tip
 A new season starts on its own with the first transaction dated in it. You only need “Add Year” to set its opening balance in advance.
+:::
+
+:::tip
+A fiscal year cannot be deleted while it holds any transaction, cancelled ones included, because transactions are never deleted. Only an empty year can be deleted. The “reset finance” button that wiped transactions no longer exists.
 :::

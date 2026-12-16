@@ -37,6 +37,8 @@ La transaction a été modifiée avant l'ajout de cet historique ? La ligne « M
 
 Le paiement d'un joueur a été corrigé ? L'ancien paiement porte un lien vers le nouveau, et le nouveau vers l'ancien.
 
+La transaction a été annulée ? Un bandeau rouge « Cette transaction est annulée » s'affiche en haut de la page. Il donne le nom de la personne qui l'a annulée, la date et l'heure, puis une ligne « Motif : » avec ce qu'elle a écrit. Si une autre transaction l'a remplacée, le bandeau indique « Cette transaction a été corrigée et remplacée » et montre un lien « Nouvelle transaction : », comme « #13 ». La nouvelle porte la ligne « Corrige la transaction n°… ». Tout cela figure aussi dans la carte « Historique de la transaction », avec les lignes « Annulée » et « Enregistrée en correction de la transaction ». Une transaction annulée n'est jamais supprimée : son histoire est toujours là.
+
 :::tip
 Vous voyez « en tant que » après un nom ? Un administrateur s'est connecté avec le compte de cet utilisateur. Le premier nom est celui qui a fait l'action.
 :::

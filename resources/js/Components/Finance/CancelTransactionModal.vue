@@ -30,7 +30,9 @@ const { statusLabel } = useStatusLabel();
 
 const isBulk = computed(() => Array.isArray(props.ids));
 const playerPayment = computed(() => !isBulk.value && !!props.transaction?.is_player_payment);
-const canCopy = computed(() => !isBulk.value && can('transactions', 'add'));
+// A payment order, equipment lot or coach payment points at the row: the server refuses a copy.
+const copyLocked = computed(() => !isBulk.value && !!props.transaction?.copy_locked);
+const canCopy = computed(() => !isBulk.value && !copyLocked.value && can('transactions', 'add'));
 // The transaction form's methods, plus the original's own if it is outside them.
 const methods = computed(() => paymentMethodOptions(props.transaction?.payment_method));
 
@@ -103,6 +105,7 @@ function submit() {
                     <input v-model="form.with_copy" type="checkbox" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-700" />
                     {{ t('tx.cancel_with_copy') }}
                 </label>
+                <p v-else-if="copyLocked" class="text-xs text-slate-500 dark:text-slate-400" data-help="tx-cancel-copy-locked">{{ t('tx.cancel_copy_locked') }}</p>
                 <InputError :message="form.errors.with_copy" />
 
                 <template v-if="playerPayment && form.with_copy">

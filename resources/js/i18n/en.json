@@ -3662,6 +3662,7 @@
     "tx.cancel_reason_edit": "Edit",
     "tx.cancel_title": "Cancel the transaction",
     "tx.cancel_with_copy": "Enter the corrected transaction instead",
+    "tx.cancel_copy_locked": "This transaction is tied to a payment order, equipment or a coach, so it can only be cancelled, with no corrected copy.",
     "tx.cancelled_badge": "Cancelled",
     "tx.cancelled_totals_note": "The figures below cover cancelled transactions only; they do not count in any balance.",
     "tx.cheque_date": "Cheque date",

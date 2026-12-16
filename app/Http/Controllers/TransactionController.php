@@ -92,6 +92,9 @@ class TransactionController extends Controller
             ->withQueryString()
             ->through(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
+        $locked = Transaction::copyLockedIds($transactions->getCollection()->pluck('id'));
+        $transactions->getCollection()->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id])));
+
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
             // Everything below until `filters` follows the filters, so the page reloads it with the list.
@@ -167,6 +170,7 @@ class TransactionController extends Controller
 
         TransactionTitle::decorate($transaction);
         $transaction->append('is_player_payment');
+        $transaction->setAttribute('copy_locked', $this->linkRefusal($transaction) !== null);
 
         $history = TransactionHistory::entries($transaction);
 
@@ -298,7 +302,10 @@ class TransactionController extends Controller
         $this->assertPlayerPaymentKind($transaction, $validated);
 
         $financeCategory = FinanceCategory::find($validated['finance_category_id']);
-        $validated['category'] = Str::slug($financeCategory->name, '_');
+        // The legacy slug follows the category only when it changes: a rename-by-edit would turn a donation into a non-player payment.
+        $validated['category'] = (int) $validated['finance_category_id'] === (int) $transaction->finance_category_id
+            ? $transaction->category
+            : Str::slug($financeCategory->name, '_');
 
         // Money changed: the original is cancelled and a corrected copy recorded (spec 2026-12-16).
         // Runs before the receipt block below so an upload is never stored twice.

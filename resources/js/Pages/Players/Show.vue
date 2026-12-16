@@ -28,7 +28,7 @@ import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
 import { ref, computed, watch } from 'vue';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
-import { paymentStatusColor } from '@/lib/statusLabels';
+import { paymentMethodOptions, paymentStatusColor } from '@/lib/statusLabels';
 import { useCan } from '@/Composables/useCan';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
@@ -862,9 +862,7 @@ function formatPlainDate(val) {
                     <div>
                         <InputLabel :value="t('payment_method')" />
                         <select v-model="editForm.payment_method" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                            <option value="cash">{{ t('cash') }}</option>
-                            <option value="ccp">{{ t('ccp') }}</option>
-                            <option value="baridimob">{{ t('baridimob') }}</option>
+                            <option v-for="method in paymentMethodOptions(editForm.payment_method)" :key="method" :value="method">{{ statusLabel('payment_method', method) }}</option>
                         </select>
                     </div>
                     <div>

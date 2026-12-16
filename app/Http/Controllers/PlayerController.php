@@ -330,6 +330,9 @@ class PlayerController extends Controller
             // is_player_payment: only those are corrected here; any other row opens the Correct page.
             ->each(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
+        $locked = Transaction::copyLockedIds($transactions->pluck('id'));
+        $transactions->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id])));
+
         $financeAccounts = FinanceAccount::selectable()->get();
         $registers = new DefaultRegisterResolver($financeAccounts);
 

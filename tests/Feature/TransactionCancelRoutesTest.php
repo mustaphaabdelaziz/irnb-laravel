@@ -641,4 +641,63 @@ class TransactionCancelRoutesTest extends TestCase
         $this->actingAs($admin)->get(route('transactions.edit', $this->equipmentExpense()))
             ->assertInertia(fn ($page) => $page->where('moneyLock', 'equipment'));
     }
+
+    #[Test]
+    public function an_expense_with_a_player_payment_slug_is_not_a_player_payment(): void
+    {
+        $player = $this->makePlayer();
+        $expense = $this->playerExpense($player);
+        $expense->update(['category' => 'donation']);
+        $before = Transaction::count();
+
+        $this->assertFalse($expense->fresh()->is_player_payment);
+        $this->actingAs($this->admin())->post(route('players.transactions.cancel', [$player, $expense]), [
+            'reason' => 'Typo', 'with_copy' => true, 'amount' => 1200,
+        ])->assertSessionHas('error', 'flash.transaction_copy_transactions_page');
+
+        $this->assertFalse($expense->fresh()->archived);
+        $this->assertSame($before, Transaction::count());
+    }
+
+    #[Test]
+    public function a_player_payment_description_edit_keeps_it_a_player_payment(): void
+    {
+        $player = $this->makePlayer();
+        // An Arabic category name slugs to a transliteration, never to «donation».
+        $arabic = FinanceCategory::create(['type' => 'income', 'name' => 'تبرعات', 'is_active' => true]);
+        $tx = $this->tx(['related_entity_type' => 'Player', 'related_entity_id' => $player->id, 'finance_category_id' => $arabic->id]);
+        $this->assertTrue($tx->fresh()->is_player_payment);
+
+        $this->actingAs($this->admin())->put(route('transactions.update', $tx), $this->formFrom($tx, [
+            'description' => 'note', 'related_entity_type' => 'Player', 'related_entity_id' => $player->id,
+        ]))->assertRedirect(route('transactions.show', $tx));
+
+        $fresh = $tx->fresh();
+        $this->assertSame('note', $fresh->description);
+        $this->assertSame('donation', $fresh->category);
+        $this->assertTrue($fresh->is_player_payment);
+    }
+
+    #[Test]
+    public function rows_carry_copy_locked_for_payment_order_equipment_and_coach_rows(): void
+    {
+        $admin = $this->admin();
+        $order = $this->orderExpense();
+        $equipment = $this->equipmentExpense();
+        $coach = $this->lockedCoachTx($admin);
+        $plain = $this->expense(['title' => 'Plain']);
+
+        $rows = $this->actingAs($admin)->get(route('transactions.index', ['fiscal_year' => 'all', 'per_page' => 100]))->viewData('page')['props']['transactions']['data'];
+        $flags = collect($rows)->pluck('copy_locked', 'id');
+
+        $this->assertTrue($flags[$order->id]);
+        $this->assertTrue($flags[$equipment->id]);
+        $this->assertTrue($flags[$coach->id]);
+        $this->assertFalse($flags[$plain->id]);
+
+        $this->actingAs($admin)->get(route('transactions.show', $order))
+            ->assertInertia(fn ($page) => $page->where('transaction.copy_locked', true));
+        $this->actingAs($admin)->get(route('transactions.show', $plain))
+            ->assertInertia(fn ($page) => $page->where('transaction.copy_locked', false));
+    }
 }

@@ -154,12 +154,36 @@ class Transaction extends Model
      */
     protected function isPlayerPayment(): Attribute
     {
-        return Attribute::make(get: fn ($value, array $attributes) => ($attributes['related_entity_type'] ?? null) === 'Player'
+        return Attribute::make(get: fn ($value, array $attributes) => ($attributes['transaction_type'] ?? 'income') === 'income'
+            && ($attributes['related_entity_type'] ?? null) === 'Player'
             && ! empty($attributes['related_entity_id'])
             && (! empty($attributes['player_subscription_id'])
                 || in_array($attributes['category'] ?? null, self::PLAYER_PAYMENT_CATEGORIES, true)));
     }
 
+    /**
+     * Which of these transactions another module points at by id (a coach
+     * payment, a payment order, an equipment lot)? Such a row can only be
+     * cancelled, never copied: the controller's linkRefusal() says the same per
+     * row. Three queries for any number of rows, so lists carry it without N+1.
+     *
+     * @param  iterable<int>  $ids
+     * @return array<int, true> the locked ids as keys
+     */
+    public static function copyLockedIds(iterable $ids): array
+    {
+        $ids = collect($ids)->map(fn ($id) => (int) $id)->unique()->values()->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        return collect()
+            ->merge(CoachPayment::whereIn('transaction_id', $ids)->pluck('transaction_id'))
+            ->merge(PaymentOrder::whereIn('transaction_id', $ids)->pluck('transaction_id'))
+            ->merge(EquipmentItem::whereIn('purchase_transaction_id', $ids)->pluck('purchase_transaction_id'))
+            ->mapWithKeys(fn ($id) => [(int) $id => true])
+            ->all();
+    }
     /**
      * The player a transaction is about. Only meaningful when
      * related_entity_type is 'Player' — callers check the type first

@@ -3662,6 +3662,7 @@
     "tx.cancel_reason_edit": "Modification",
     "tx.cancel_title": "Annuler la transaction",
     "tx.cancel_with_copy": "Saisir la transaction corrigée à la place",
+    "tx.cancel_copy_locked": "Cette transaction est liée à un ordre de paiement, à du matériel ou à un entraîneur : elle ne peut qu’être annulée, sans copie corrigée.",
     "tx.cancelled_badge": "Annulée",
     "tx.cancelled_totals_note": "Les chiffres ci-dessous ne concernent que les transactions annulées ; elles ne comptent pas dans les soldes.",
     "tx.cheque_date": "Date du chèque",

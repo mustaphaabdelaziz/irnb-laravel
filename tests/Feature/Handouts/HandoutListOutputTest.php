@@ -37,9 +37,6 @@ class HandoutListOutputTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Task 6 removes these two lines once the Vue pages and the build exist.
-        $this->withoutVite();
-        config(['inertia.testing.ensure_pages_exist' => false]);
 
         $this->handout = Handout::create(['name' => 'Kit 2026']);
         foreach (['Shirt', 'Shorts'] as $i => $name) {

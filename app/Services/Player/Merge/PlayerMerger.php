@@ -40,6 +40,7 @@ class PlayerMerger
         ['player_academic_years', 'player_id'],
         ['branch_player', 'player_id'],
         ['player_documents', 'player_id'],
+        ['player_handouts', 'player_id'],
     ];
 
     /** Pivots: the duplicate's row goes when the keeper already has the same one. */
@@ -74,6 +75,7 @@ class PlayerMerger
             $paidAgain = $this->settleClashes($this->clashes->find($k, $d));
             $this->movePivots($k, $d);
             $this->dropSameGroupSpells($k, $d);
+            $this->settleHandouts($k, $d);
             foreach (self::REPOINT as [$table, $column]) {
                 DB::table($table)->where($column, $d)->update([$column => $k]);
             }
@@ -218,6 +220,20 @@ class PlayerMerger
             $held = DB::table($table)->where('player_id', $k)->pluck($other);
             DB::table($table)->where('player_id', $d)->whereIn($other, $held)->delete();
             DB::table($table)->where('player_id', $d)->update(['player_id' => $k]);
+        }
+    }
+
+    /**
+     * A player is on a handout once. When both are on it, the row with more
+     * pieces taken stays (the keeper's on a tie); the other goes, pieces with it.
+     */
+    private function settleHandouts(int $k, int $d): void
+    {
+        $taken = fn (int $row) => DB::table('player_handout_pieces')->where('player_handout_id', $row)->count();
+        $mine = DB::table('player_handouts')->where('player_id', $k)->pluck('id', 'handout_id');
+        foreach (DB::table('player_handouts')->where('player_id', $d)->whereIn('handout_id', $mine->keys())->get(['id', 'handout_id']) as $theirs) {
+            $keep = $mine[$theirs->handout_id];
+            DB::table('player_handouts')->where('id', $taken($theirs->id) > $taken($keep) ? $keep : $theirs->id)->delete();
         }
     }
 

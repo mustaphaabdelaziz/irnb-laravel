@@ -17,7 +17,7 @@ final class MergePreview
         'game_events.related_player_id', 'suspensions.player_id', 'activity_player.player_id',
         'branch_player.player_id', 'training_group_members.player_id', 'coaches.player_id',
         'player_duplicate_decisions.player_a_id', 'player_duplicate_decisions.player_b_id',
-        'player_duplicate_decisions.kept_player_id',
+        'player_duplicate_decisions.kept_player_id', 'player_handouts.player_id',
     ];
 
     /** @return array<string, int> table => rows that move (non-zero only) */

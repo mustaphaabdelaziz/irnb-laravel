@@ -28,7 +28,7 @@ This step is for a player registered in two branches, like ياسين بوزيد
 :::
 
 :::step Get to know the buttons
-On the right of the page is the “Outstanding Debt” card. Under the amount, a button with a $ in a circle records a payment. On a phone, you find this card under the “Basic Information” card. The card below it has three buttons: the pencil to edit, the card to print the “Member Card”, and the red bin to delete. Hold the mouse over a button to see its name.
+On the right of the page is the “Outstanding Debt” card. Under the amount, a button with a $ in a circle records a payment. On a phone, you find this card under the “Basic Information” card. The card below it has three buttons: the pencil to edit, the card to print the “Member Card”, and the red bin to delete. A player who has transactions, cancelled ones included, can never be permanently deleted. Hold the mouse over a button to see its name.
 ::figure player-show ring=player-actions zoom=player-edit
 :::
 

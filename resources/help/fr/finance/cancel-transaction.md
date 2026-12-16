@@ -56,7 +56,7 @@ Modifiez ce qui est faux, puis cliquez sur « Annuler l'originale et enregistrer
 La nouvelle transaction porte la mention « Corrige la transaction n°… ». L'annulée porte « Remplacée par n°… », avec un lien vers la nouvelle. Il vous faut le droit « Ajouter » sur « Transactions » pour saisir une bonne transaction à sa place.
 
 :::step Annulez plusieurs transactions à la fois
-Cliquez sur la case au début de chaque ligne pour la cocher. Une barre colorée apparaît au-dessus de la liste. Elle indique le nombre de lignes cochées, comme « 1 sélectionné ». La case de l'en-tête de colonne coche toutes les lignes de la page. Le bouton × de la barre vide la sélection.
+Cliquez sur la case au début de chaque ligne pour la cocher. Une barre colorée apparaît au-dessus de la liste. Elle indique le nombre de lignes cochées, comme « 1 sélectionné(s) ». La case de l'en-tête de colonne coche toutes les lignes de la page. Le bouton × de la barre vide la sélection.
 ::figure fin-tx-bulk ring=tx-select-first,tx-bulk-bar
 :::
 
@@ -78,6 +78,10 @@ La liste cache les annulées. Dans la zone d'état, qui affiche « Actives », c
 
 :::tip
 Modifier le montant, le type ou la catégorie d'une transaction avec le bouton crayon s'enregistre comme une annulation et un remplacement : l'ancienne est annulée et une nouvelle enregistrée à sa place. Les autres champs, comme le titre, la description et la date, se modifient sur place, sans annulation.
+:::
+
+:::tip
+Deux exceptions. Le paiement d'un joueur garde son type et sa catégorie : seul son montant se corrige. Une dépense liée à un ordre de paiement ou à un achat d'équipement garde son montant, son type et sa catégorie, et ne reçoit pas de transaction corrigée : elle peut seulement être annulée. L'application l'indique et renvoie à la page de l'ordre de paiement ou de l'équipement.
 :::
 
 :::tip

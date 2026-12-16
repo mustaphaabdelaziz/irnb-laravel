@@ -81,6 +81,10 @@ Editing a transaction's amount, type or category with the pencil button is saved
 :::
 
 :::tip
+Two exceptions. A player's payment keeps its type and category: only its amount is corrected. An expense tied to a payment order or an equipment purchase keeps its amount, type and category, and gets no corrected transaction: it can only be cancelled. The app says so and points you to the payment order's or the equipment's page.
+:::
+
+:::tip
 Is the transaction a subscription payment? It is easier to fix it from the player's page, as in “How do I fix a payment or give a discount”. Cancelling it here also recalculates the player's debt.
 :::
 

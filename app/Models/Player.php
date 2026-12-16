@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Contracts\TargetsPlayers;
 use App\Models\Concerns\SerializesClubDates;
 use App\Support\Media;
 use App\Support\NameNormalizer;
@@ -261,7 +262,7 @@ class Player extends Model
      * can still be put on it by hand. $onlyCategory narrows to one category,
      * on that same registration.
      */
-    public function scopeEligibleFor(Builder $query, Subscription $subscription, bool $anyCategory = false, ?int $onlyCategory = null): void
+    public function scopeEligibleFor(Builder $query, TargetsPlayers $subscription, bool $anyCategory = false, ?int $onlyCategory = null): void
     {
         $own = $subscription->categories->pluck('id');
         $branches = $subscription->branches->pluck('id');
@@ -395,6 +396,12 @@ class Player extends Model
     public function playerSubscriptions(): HasMany
     {
         return $this->hasMany(PlayerSubscription::class);
+    }
+
+    /** Free items (uniform, gift) this player is listed for. */
+    public function playerHandouts(): HasMany
+    {
+        return $this->hasMany(PlayerHandout::class);
     }
 
     public function emergencyContacts(): HasMany

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Contracts\TargetsPlayers;
+use App\Models\Concerns\CoversPlayerStatuses;
 use App\Models\Concerns\SerializesClubDates;
 use App\Services\Player\RegistrationDisplay;
 use App\Support\FiscalPeriod;
@@ -12,9 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-class Subscription extends Model
+class Subscription extends Model implements TargetsPlayers
 {
     use HasFactory;
+    use CoversPlayerStatuses;
     use SerializesClubDates;
 
     /** Bound to a season; `year` holds the season's END year (2026 = 2025/2026). */
@@ -69,24 +72,6 @@ class Subscription extends Model
     public function statuses(): BelongsToMany
     {
         return $this->belongsToMany(PlayerStatus::class, 'player_status_subscription');
-    }
-
-    /**
-     * Whether a player with this status may be charged: no status always,
-     * `left` never, otherwise any status when none is ticked, else a ticked one.
-     */
-    public function coversStatus(mixed $statusId): bool
-    {
-        if ($statusId === null || $statusId === '') {
-            return true;
-        }
-
-        // Once per subscription: the page asks for every assignee.
-        if ((int) $statusId === once(fn () => Player::leftStatusId())) {
-            return false;
-        }
-
-        return $this->statuses->isEmpty() || $this->statuses->contains('id', (int) $statusId);
     }
 
     public function playerSubscriptions(): HasMany

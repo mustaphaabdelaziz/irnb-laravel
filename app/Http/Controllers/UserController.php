@@ -30,10 +30,10 @@ class UserController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
+                $q->whereFolded('name', $search)
                     ->orWhere('username', 'like', "%{$search}%")
-                    ->orWhere('firstname', 'like', "%{$search}%")
-                    ->orWhere('lastname', 'like', "%{$search}%")
+                    ->orWhereFolded('firstname', $search)
+                    ->orWhereFolded('lastname', $search)
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('membership_id', 'like', "%{$search}%");
             });

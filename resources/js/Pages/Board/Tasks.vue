@@ -17,6 +17,7 @@ import { barDataset, baseOptions, mutedInk, seriesColor } from '@/lib/chartTheme
 import { columnTotals } from '@/lib/statTable';
 import '@/lib/registerCharts';
 import { Bar } from 'vue-chartjs';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 
 const props = defineProps({
     columns: { type: Object, default: () => ({}) },
@@ -41,8 +42,8 @@ const search = ref('');
 const fMember = ref(null);
 const fPriority = ref('');
 function matches(tk) {
-    const q = search.value.trim().toLowerCase();
-    return (!q || (tk.title || '').toLowerCase().includes(q))
+    const words = searchWords(search.value);
+    return matchesWords(words, tk.title)
         && (!fMember.value || tk.board_member_id === fMember.value)
         && (!fPriority.value || tk.priority === fPriority.value);
 }
@@ -238,7 +239,7 @@ function onDrop(col) {
         <div class="mb-4 flex flex-wrap items-center gap-2">
             <div class="relative">
                 <span class="pointer-events-none absolute inset-y-0 start-3 flex items-center text-slate-400"><Icon name="search" /></span>
-                <input v-model="search" :placeholder="t('search')" class="w-48 rounded-xl border-slate-200 bg-white ps-9 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                <input :value="search" @input="search = $event.target.value" :placeholder="t('search')" class="w-48 rounded-xl border-slate-200 bg-white ps-9 text-sm dark:border-slate-700 dark:bg-slate-800" />
             </div>
             <select v-model="fMember" class="rounded-xl border-slate-200 bg-white text-sm dark:border-slate-700 dark:bg-slate-800">
                 <option :value="null">{{ t('assignee') }}</option>

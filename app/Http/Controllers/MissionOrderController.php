@@ -45,9 +45,9 @@ class MissionOrderController extends Controller
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['q'] ?? null, fn ($q, $text) => $q->where(function ($q) use ($text) {
                 $like = '%'.$text.'%';
-                $q->where('destination', 'like', $like)
+                $q->whereFolded('destination', $text)
                     ->orWhere('legacy_reference', 'like', $like)
-                    ->orWhereHas('travelers', fn ($t) => $t->where('name', 'like', $like));
+                    ->orWhereHas('travelers', fn ($t) => $t->whereFolded('name', $text));
                 // "2026/3" finds the order printed under mail entry 3 of 2026 (active or cancelled with it).
                 if (preg_match('#(\d{4})\s*/\s*0*(\d+)\s*$#u', $text, $m)) {
                     $q->orWhereIn('mission_orders.id', MailEntry::query()->select('source_id')

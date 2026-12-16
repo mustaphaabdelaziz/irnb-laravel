@@ -43,8 +43,8 @@ class PaymentOrderController extends Controller
             ->when($filters['method'] ?? null, fn ($q, $method) => $q->where('payment_method', $method))
             ->when($filters['supplier'] ?? null, fn ($q, $id) => $q->where('beneficiary_type', 'supplier')->where('beneficiary_id', $id))
             ->when($filters['q'] ?? null, fn ($q, $text) => $q->where(function ($q) use ($text, $like) {
-                $q->where('subject', 'like', $like)
-                    ->orWhere('beneficiary_name', 'like', $like)
+                $q->whereFolded('subject', $text)
+                    ->orWhereFolded('beneficiary_name', $text)
                     ->orWhere('legacy_reference', 'like', $like);
                 // "7" or "07/2026" finds order number 7 (of 2026).
                 if (preg_match('/^0*(\d+)(?:\/(\d{4}))?$/', trim($text), $m)) {

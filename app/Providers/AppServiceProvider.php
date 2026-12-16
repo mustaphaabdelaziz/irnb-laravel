@@ -7,8 +7,10 @@ use App\Services\Backup\BackupService;
 use App\Services\Backup\BackupSettings;
 use App\Services\Help\HelpArticleParser;
 use App\Services\Help\HelpLibrary;
+use App\Support\ArabicFold;
 use App\Support\ClubTimezone;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -58,6 +60,10 @@ class AppServiceProvider extends ServiceProvider
         ClubTimezone::apply();
 
         Event::listen(CommandStarting::class, BackupBeforeMigrating::class);
+
+        // Arabic-spelling-insensitive text search: «ابراهيم» finds «إبراهيم».
+        QueryBuilder::macro('whereFolded', fn (string $column, string $text) => ArabicFold::where($this, $column, $text));
+        QueryBuilder::macro('orWhereFolded', fn (string $column, string $text) => ArabicFold::where($this, $column, $text, 'or'));
 
         // Inside the NativePHP desktop app the server runs on a dynamic
         // localhost port, so public-disk URLs must be relative to resolve

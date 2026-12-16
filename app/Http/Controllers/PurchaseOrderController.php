@@ -43,10 +43,10 @@ class PurchaseOrderController extends Controller
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['supplier'] ?? null, fn ($q, $id) => $q->where('supplier_id', $id))
             ->when($filters['q'] ?? null, fn ($q, $text) => $q->where(function ($q) use ($text, $like) {
-                $q->where('requested_by', 'like', $like)
+                $q->whereFolded('requested_by', $text)
                     ->orWhere('legacy_reference', 'like', $like)
-                    ->orWhereHas('supplier', fn ($q) => $q->where('name', 'like', $like))
-                    ->orWhereHas('lines', fn ($q) => $q->where('designation', 'like', $like));
+                    ->orWhereHas('supplier', fn ($q) => $q->whereFolded('name', $text))
+                    ->orWhereHas('lines', fn ($q) => $q->whereFolded('designation', $text));
                 // "3" or "03/2026" finds order number 3 (of 2026).
                 if (preg_match('/^0*(\d+)(?:\/(\d{4}))?$/', trim($text), $m)) {
                     $q->orWhere(fn ($q) => $q->where('number', (int) $m[1])

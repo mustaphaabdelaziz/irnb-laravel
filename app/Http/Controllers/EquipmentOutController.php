@@ -72,7 +72,7 @@ class EquipmentOutController extends Controller
     private function applySearch(Builder $query, string $search): Builder
     {
         return $query->where(fn (Builder $w) => $w
-            ->where('external_name', 'like', "%{$search}%")
+            ->whereFolded('external_name', $search)
             ->orWhereHasMorph('rentable', [Player::class], fn (Builder $p) => $p->search($search)));
     }
 }

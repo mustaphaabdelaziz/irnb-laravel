@@ -52,7 +52,8 @@ const results = computed(() => {
                 <label class="relative block">
                     <Icon name="search" class="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-xl text-slate-400" />
                     <input
-                        v-model="query"
+                        :value="query"
+                        @input="query = $event.target.value"
                         type="search"
                         data-help="help-search"
                         :placeholder="t('help.search_placeholder')"

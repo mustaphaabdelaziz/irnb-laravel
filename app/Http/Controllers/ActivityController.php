@@ -45,10 +45,9 @@ class ActivityController extends Controller
             ->when($filters['from'], fn (Builder $q, $from) => $q->whereRaw('coalesce(ends_on, starts_on) >= ?', [$from]))
             ->when($filters['to'], fn (Builder $q, $to) => $q->where('starts_on', '<=', $to))
             ->when($filters['search'] !== '', function (Builder $q) use ($filters) {
-                $like = '%'.$filters['search'].'%';
-                $q->where(fn (Builder $w) => $w->where('title', 'like', $like)
-                    ->orWhere('location', 'like', $like)
-                    ->orWhere('partners', 'like', $like));
+                $q->where(fn (Builder $w) => $w->whereFolded('title', $filters['search'])
+                    ->orWhereFolded('location', $filters['search'])
+                    ->orWhereFolded('partners', $filters['search']));
             });
 
         // Totals over the whole filtered set, not just the page.

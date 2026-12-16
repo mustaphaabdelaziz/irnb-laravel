@@ -41,8 +41,8 @@ class MailEntryController extends Controller
             ->when($filters['year'] ?? null, fn ($q, $year) => $q->where('year', $year))
             ->when($filters['q'] ?? null, fn ($q, $text) => $q->where(function ($q) use ($text) {
                 $like = '%'.$text.'%';
-                $q->where('correspondent', 'like', $like)
-                    ->orWhere('subject', 'like', $like)
+                $q->whereFolded('correspondent', $text)
+                    ->orWhereFolded('subject', $text)
                     ->orWhere('legacy_reference', 'like', $like)
                     ->orWhere('sender_reference', 'like', $like);
                 // "2026/3", "و 2026/03", "IN-2026/03" find entry 3 of 2026; a bare "3" finds number 3 of any year.

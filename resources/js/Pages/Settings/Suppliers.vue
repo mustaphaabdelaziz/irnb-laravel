@@ -11,6 +11,7 @@ import { useCan } from '@/Composables/useCan.js';
 import { computed, ref } from 'vue';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
+import { matchesWords, searchWords } from '@/lib/nameKey';
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -28,9 +29,9 @@ const form = useForm(blank());
 const editForm = useForm(blank());
 
 const shown = computed(() => {
-    const q = query.value.trim().toLowerCase();
-    if (!q) return props.suppliers;
-    return props.suppliers.filter((s) => [s.name, s.activity, s.rib].some((v) => (v || '').toLowerCase().includes(q)));
+    const words = searchWords(query.value);
+    if (!words.length) return props.suppliers;
+    return props.suppliers.filter((s) => matchesWords(words, s.name, s.activity, s.rib));
 });
 
 function add() {

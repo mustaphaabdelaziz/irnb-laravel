@@ -13,6 +13,7 @@ import { categoriesForBranch } from '@/lib/categoryPicker';
 import { groupsFor } from '@/lib/groupPicker';
 import { useAttendanceCodes } from '@/Composables/useAttendanceCodes';
 import SessionCoaches from './Partials/SessionCoaches.vue';
+import { foldText } from '@/lib/nameKey';
 
 const props = defineProps({
     session: { type: Object, required: true },
@@ -71,8 +72,8 @@ const counts = computed(() => rows.value.reduce((acc, r) => ((acc[r.status] = (a
 
 // ---- Add a player by hand: any active player, searched by full name ----
 const query = ref('');
-// Lower-cased without accents or Arabic vowel marks, so "eric" finds "Éric".
-const fold = (v) => String(v ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+// Folded like the player search: "eric" finds "Éric", «ابراهيم» finds «إبراهيم».
+const fold = (v) => foldText(String(v ?? '').normalize('NFKD').replace(/\p{M}/gu, ''));
 const matches = computed(() => {
     const q = fold(query.value.trim());
     if (!q) return [];
@@ -265,7 +266,7 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
                     </li>
                 </ul>
                 <div v-if="editable && candidates.length" class="border-t border-slate-100 p-3 dark:border-slate-800">
-                    <input v-model="query" data-help="att-guest" type="search" :placeholder="t('att.add_player_search')" :aria-label="t('att.add_player')" :class="[input, 'w-full']" />
+                    <input :value="query" @input="query = $event.target.value" data-help="att-guest" type="search" :placeholder="t('att.add_player_search')" :aria-label="t('att.add_player')" :class="[input, 'w-full']" />
                     <ul v-if="matches.length" class="mt-2 max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-lg ring-1 ring-slate-200 dark:divide-slate-800 dark:ring-slate-700">
                         <li v-for="(c, j) in matches" :key="c.id" :data-help="j === 0 ? 'att-guest-result' : null">
                             <button type="button" class="flex w-full flex-wrap items-center justify-between gap-x-3 px-3 py-1.5 text-start text-sm hover:bg-slate-50 dark:hover:bg-slate-800" @click="addPlayer(c)">

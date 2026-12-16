@@ -103,7 +103,8 @@ onUnmounted(() => {
             <input
                 ref="input"
                 data-help="palette-input"
-                v-model="query"
+                :value="query"
+                @input="query = $event.target.value"
                 type="text"
                 role="combobox"
                 aria-expanded="true"

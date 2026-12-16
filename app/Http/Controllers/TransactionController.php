@@ -447,13 +447,13 @@ class TransactionController extends Controller
             $search = (string) $request->input('search');
             $like = "%{$search}%";
             $query->where(fn (Builder $q) => $q
-                ->where('title', 'like', $like)
-                ->orWhere('description', 'like', $like)
+                ->whereFolded('title', $search)
+                ->orWhereFolded('description', $search)
                 // The category by its name in any language — never the stored
                 // slug, a transliteration for Arabic names.
                 ->orWhereIn('finance_category_id', FinanceCategory::query()
-                    ->where(fn (Builder $c) => $c->where('name', 'like', $like)
-                        ->orWhere('name_ar', 'like', $like)
+                    ->where(fn (Builder $c) => $c->whereFolded('name', $search)
+                        ->orWhereFolded('name_ar', $search)
                         ->orWhere('name_fr', 'like', $like)
                         ->orWhere('name_en', 'like', $like))
                     ->select('id'))

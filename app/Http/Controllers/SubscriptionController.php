@@ -183,8 +183,8 @@ class SubscriptionController extends Controller
                 foreach ($words as $word) {
                     $like = '%'.$word.'%';
                     $query->where(fn (Builder $q) => $q
-                        ->where('label', 'like', $like)
-                        ->orWhereHas('subscription', fn (Builder $s) => $s->where('name', 'like', $like))
+                        ->whereFolded('label', $word)
+                        ->orWhereHas('subscription', fn (Builder $s) => $s->whereFolded('name', $word))
                         // Names folded like Player::scopeSearch: «ابراهيم» finds «إبراهيم».
                         ->orWhereHas('player', fn (Builder $p) => $p->where(fn (Builder $p) => $p
                             ->where('search_name', 'like', '%'.NameNormalizer::searchText($word).'%')

@@ -143,8 +143,15 @@
         @apply border-slate-600 bg-slate-800;
     }
 
-    /* Native controls follow the theme: date/time picker glyph and popup, scrollbars. */
-    .dark {
+    /* Native controls follow the app's theme, not the phone's: date/time
+       picker glyph and popup, select lists, file buttons, scrollbars. The
+       light theme must say "light" too, or the page's color-scheme meta
+       ("light dark") lets a phone in system dark mode draw them dark. */
+    html {
+        color-scheme: light;
+    }
+
+    html.dark {
         color-scheme: dark;
     }
 

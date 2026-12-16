@@ -136,6 +136,66 @@ class TransactionCancellerTest extends TestCase
         $this->assertSame('Typo', $payment->fresh()->cancel_reason);
         $this->assertSame($payment->id, $created[0]->fresh()->replaces_transaction_id);
         $this->assertSame(1500.0, (float) $player->fresh()->outstanding_debt);
+        $this->assertSame(1, DB::table('activity_logs')->where('action', ActivityAction::PAYMENT_EDITED)->count());
+        $this->assertSame(0, DB::table('activity_logs')->where('action', ActivityAction::TRANSACTION_CANCELLED)->count());
+    }
+
+    #[Test]
+    public function replace_player_payment_keeps_the_payment_group_on_the_new_rows(): void
+    {
+        $player = $this->makePlayer();
+        $sub = $this->makeSub($player, 2000);
+        $payment = $this->pay($sub, 1200);
+        $payment->update(['payment_group' => 'grp-1']);
+
+        $created = $this->canceller()->replacePlayerPayment($payment->fresh(), $player, ['amount' => 500], null, 'Typo');
+
+        $this->assertNotEmpty($created);
+        foreach ($created as $row) {
+            $this->assertSame('grp-1', $row->fresh()->payment_group);
+            $this->assertSame($payment->id, $row->fresh()->replaces_transaction_id);
+        }
+    }
+
+    #[Test]
+    public function cancelling_a_debt_payment_raises_the_player_debt_again(): void
+    {
+        $player = $this->makePlayer();
+        $this->makeSub($player, 2000);
+        $rows = app(PlayerPaymentRecorder::class)->debt($player->fresh(), 800, 'cash', null, null, null);
+        app(RecalculatePlayerDebtService::class)->forPlayer($player->fresh());
+        $this->assertSame(1200.0, (float) $player->fresh()->outstanding_debt);
+
+        $this->canceller()->cancel($rows[0], null, 'Wrong player');
+
+        $this->assertSame(2000.0, (float) $player->fresh()->outstanding_debt);
+    }
+
+    #[Test]
+    public function cancelling_a_player_level_row_refreshes_the_player_debt(): void
+    {
+        $player = $this->makePlayer();
+        $this->makeSub($player, 2000);
+        $donation = app(PlayerPaymentRecorder::class)->playerLevel($player->fresh(), 'donation', 50, 'cash', null, null, null);
+        // A stale figure: only a recompute for the player can bring it back.
+        DB::table('players')->where('id', $player->id)->update(['outstanding_debt' => 999]);
+
+        $this->canceller()->cancel($donation, null, 'Oops');
+
+        $this->assertSame(2000.0, (float) $player->fresh()->outstanding_debt);
+    }
+
+    #[Test]
+    public function cancel_many_refreshes_the_debt_of_each_player(): void
+    {
+        $player = $this->makePlayer();
+        $this->makeSub($player, 2000);
+        $donation = app(PlayerPaymentRecorder::class)->playerLevel($player->fresh(), 'donation', 50, 'cash', null, null, null);
+        DB::table('players')->where('id', $player->id)->update(['outstanding_debt' => 999]);
+
+        $this->canceller()->cancelMany([$donation->id], null, 'Oops');
+
+        $this->assertSame(2000.0, (float) $player->fresh()->outstanding_debt);
     }
 
     #[Test]
@@ -151,5 +211,22 @@ class TransactionCancellerTest extends TestCase
         $this->assertSame([1, 1], [$done, $skipped]);
         $this->assertSame('Cleanup', $open->fresh()->cancel_reason);
         $this->assertFalse($closed->fresh()->archived);
+        $logged = DB::table('activity_logs')->where('action', ActivityAction::TRANSACTION_CANCELLED)->pluck('subject_id')->all();
+        $this->assertSame([$open->id], array_map('intval', $logged));
+    }
+
+    #[Test]
+    public function cancel_many_recomputes_the_subscription_and_the_player_debt(): void
+    {
+        $player = $this->makePlayer();
+        $sub = $this->makeSub($player, 2000);
+        $payment = $this->pay($sub, 1200);
+        $this->assertSame(800.0, (float) $player->fresh()->outstanding_debt);
+
+        [$done] = $this->canceller()->cancelMany([$payment->id], null, 'Bulk');
+
+        $this->assertSame(1, $done);
+        $this->assertSame(0.0, (float) $sub->fresh()->amount_paid);
+        $this->assertSame(2000.0, (float) $player->fresh()->outstanding_debt);
     }
 }

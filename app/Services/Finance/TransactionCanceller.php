@@ -27,7 +27,7 @@ class TransactionCanceller
         private readonly FinanceService $finance,
     ) {}
 
-    public function cancel(Transaction $transaction, ?User $user, string $reason, bool $log = true): void
+    public function cancel(Transaction $transaction, ?User $user, string $reason, bool $log = true, bool $refreshPlayer = true): void
     {
         DB::transaction(function () use ($transaction, $user, $reason, $log) {
             // Read again: a double submit must not cancel (and replace) twice.
@@ -50,6 +50,27 @@ class TransactionCanceller
                 ]);
             }
         });
+
+        // Rows tied to a subscription are covered by the observer; a payment on
+        // the player alone (debt, donation) only moves the player's debt here.
+        if ($refreshPlayer) {
+            $this->refreshPlayers([$transaction]);
+        }
+    }
+
+    /**
+     * Recompute the debt of each distinct player the given rows belong to.
+     *
+     * @param  iterable<Transaction>  $transactions
+     */
+    private function refreshPlayers(iterable $transactions): void
+    {
+        $ids = collect($transactions)
+            ->filter(fn (Transaction $tx) => $tx->related_entity_type === 'Player' && $tx->related_entity_id)
+            ->pluck('related_entity_id')
+            ->unique();
+
+        Player::whereIn('id', $ids)->get()->each(fn (Player $player) => $this->debts->forPlayer($player));
     }
 
     /**
@@ -93,6 +114,8 @@ class TransactionCanceller
                 ->each(fn (PlayerSubscription $sub) => $this->debts->forSubscription($sub));
         });
 
+        $this->refreshPlayers($cancellable);
+
         return [$cancellable->count(), $skipped->count()];
     }
 
@@ -135,7 +158,7 @@ class TransactionCanceller
     {
         $created = DB::transaction(function () use ($original, $player, $copy, $user, $reason) {
             // One event for the edit (PAYMENT_EDITED below), not a cancellation plus a new payment.
-            $this->cancel($original, $user, $reason, log: false);
+            $this->cancel($original, $user, $reason, log: false, refreshPlayer: false);
 
             $amount = (float) $copy['amount'];
             $method = $copy['payment_method'] ?? null;

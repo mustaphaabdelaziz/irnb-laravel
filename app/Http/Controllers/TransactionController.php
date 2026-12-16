@@ -76,7 +76,7 @@ class TransactionController extends Controller
 
     public function index(Request $request, ModuleStats $moduleStats): Response
     {
-        $query = Transaction::query()->where('archived', false);
+        $query = Transaction::query();
         $this->applyFilters($query, $request);
 
         $perPage = in_array((int) $request->input('per_page'), self::PER_PAGE, true)
@@ -84,12 +84,12 @@ class TransactionController extends Controller
             : self::PER_PAGE[0];
 
         $transactions = (clone $query)
-            ->with(['recordedBy', 'receivedBy', ...TransactionTitle::RELATIONS, ...Transaction::FINANCE_ACCOUNT_LABEL])
+            ->with(['recordedBy', 'receivedBy', ...TransactionTitle::RELATIONS, ...Transaction::FINANCE_ACCOUNT_LABEL, 'replacements:id,replaces_transaction_id'])
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString()
-            ->through(fn (Transaction $transaction) => TransactionTitle::decorate($transaction));
+            ->through(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
@@ -101,7 +101,7 @@ class TransactionController extends Controller
             // Select filters come back as lists, whatever shape was sent.
             // per_page echoes the size applied, never a refused one.
             'filters' => [
-                ...ListFilter::echo($request, self::LIST_FILTER_SPECS, ['search', 'date_from', 'date_to']),
+                ...ListFilter::echo($request, self::LIST_FILTER_SPECS, ['search', 'date_from', 'date_to', 'state']),
                 'per_page' => (string) $perPage,
             ],
             // Lookups as closures so filter reloads (partial) skip these queries.
@@ -123,8 +123,7 @@ class TransactionController extends Controller
 
     public function export(Request $request): SymfonyResponse
     {
-        $query = Transaction::query()->with(['recordedBy', ...TransactionTitle::RELATIONS, ...Transaction::FINANCE_ACCOUNT_LABEL])
-            ->where('archived', false);
+        $query = Transaction::query()->with(['recordedBy', ...TransactionTitle::RELATIONS, ...Transaction::FINANCE_ACCOUNT_LABEL]);
         $this->applyFilters($query, $request);
 
         // Same order as the list.
@@ -166,6 +165,7 @@ class TransactionController extends Controller
         ]);
 
         TransactionTitle::decorate($transaction);
+        $transaction->append('is_player_payment');
 
         $history = TransactionHistory::entries($transaction);
 
@@ -532,6 +532,9 @@ class TransactionController extends Controller
      */
     private function applyFilters(Builder $query, Request $request): void
     {
+        // Active by default; «ملغاة» lists the cancelled ones, never mixed in.
+        $query->where('archived', $request->input('state') === 'cancelled');
+
         if ($request->filled('search')) {
             $search = (string) $request->input('search');
             $like = "%{$search}%";
@@ -603,7 +606,7 @@ class TransactionController extends Controller
      */
     private function statsQuery(Request $request, string $except): Builder
     {
-        $query = Transaction::query()->where('archived', false);
+        $query = Transaction::query();
         $this->applyFilters($query, new Request(Arr::except($request->query(), [$except])));
 
         return $query;

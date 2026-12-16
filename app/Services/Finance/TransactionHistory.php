@@ -123,7 +123,7 @@ final class TransactionHistory
      * recorded in its place when it was a correction. Null for a live one.
      *
      * @param  list<array<string, mixed>>  $entries
-     * @return ?array{at: ?string, user: ?string, as_user: ?string, replaced_by: list<int>}
+     * @return ?array{at: ?string, user: ?string, as_user: ?string, reason: ?string, replaced_by: list<int>}
      */
     public static function cancellation(Transaction $transaction, array $entries): ?array
     {
@@ -136,10 +136,11 @@ final class TransactionHistory
         $source = $entries->last(fn (array $e) => $e['type'] === 'cancelled') ?? $replaced;
 
         return [
-            // Archived by a path that left no event (an old fix): the row's own clock.
-            'at' => $source['at'] ?? $transaction->updated_at?->format('Y-m-d H:i'),
-            'user' => $source['user'] ?? null,
+            // The log first (it knows an impersonator); else the row's own columns, else its clock.
+            'at' => $source['at'] ?? $transaction->cancelled_at?->format('Y-m-d H:i') ?? $transaction->updated_at?->format('Y-m-d H:i'),
+            'user' => $source['user'] ?? $transaction->cancelledBy?->fullname,
             'as_user' => $source['as_user'] ?? null,
+            'reason' => $transaction->cancel_reason,
             'replaced_by' => array_column($replaced['links'] ?? [], 'id'),
         ];
     }

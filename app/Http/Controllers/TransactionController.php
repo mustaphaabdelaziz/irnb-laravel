@@ -287,6 +287,14 @@ class TransactionController extends Controller
             return redirect()->route('transactions.show', $transaction)->with('error', 'flash.transaction_already_cancelled');
         }
 
+        // The player path replaces the amount only: a type or category change would be dropped silently.
+        if ($transaction->is_player_payment
+            && CoachLedger::cents($validated['amount']) !== CoachLedger::cents($transaction->amount)
+            && ($validated['transaction_type'] !== $transaction->transaction_type
+                || (int) $validated['finance_category_id'] !== (int) $transaction->finance_category_id)) {
+            throw ValidationException::withMessages(['amount' => __('validation.player_payment_amount_alone')]);
+        }
+
         $financeCategory = FinanceCategory::find($validated['finance_category_id']);
         $validated['category'] = Str::slug($financeCategory->name, '_');
 

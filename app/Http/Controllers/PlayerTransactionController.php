@@ -164,6 +164,7 @@ class PlayerTransactionController extends Controller
 
         return redirect()->route('players.show', $player)->with('success', 'flash.payment_removed');
     }
+
     /**
      * One payment event for the transactions a request created: the subject is
      * the main one (listed first), the amount is their total. Nothing created →

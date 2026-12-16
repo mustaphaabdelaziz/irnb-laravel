@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CoachPayment;
 use App\Models\FinanceCategory;
 use App\Models\Player;
 use App\Models\PlayerSubscription;
@@ -15,11 +16,14 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\AttendanceFixtures;
+use Tests\Support\CoachMoneyFixtures;
+use Tests\Support\CoachPresenceFixtures;
 use Tests\TestCase;
 
 class TransactionCancelRoutesTest extends TestCase
 {
-    use RefreshDatabase;
+    use AttendanceFixtures, CoachMoneyFixtures, CoachPresenceFixtures, RefreshDatabase;
 
     private FinanceCategory $category;
 
@@ -265,5 +269,103 @@ class TransactionCancelRoutesTest extends TestCase
 
         $this->actingAs($this->admin())->get(route('transactions.edit', $tx))
             ->assertRedirect(route('transactions.show', $tx));
+    }
+
+    private function lockedCoachTx(User $admin): Transaction
+    {
+        $coach = $this->paidCoach('1500', ['name' => 'Karim Coach', 'bank_name' => 'BNA', 'rib' => '00100000000000009999']);
+        $this->actingAs($admin)->post(route('coaches.payments.store', $coach), [
+            'payment_date' => '2026-12-14', 'gross' => '10000', 'withholding_rate' => '10', 'method' => 'expense',
+            'finance_account_id' => $this->cashBox()->id, 'payment_method' => 'cash',
+        ])->assertSessionHasNoErrors();
+
+        return Transaction::findOrFail(CoachPayment::sole()->transaction_id);
+    }
+
+    private function formFrom(Transaction $tx, array $extra = []): array
+    {
+        return array_merge([
+            'title' => $tx->title ?? 'Payment', 'amount' => $tx->amount, 'transaction_type' => $tx->transaction_type,
+            'finance_category_id' => $tx->finance_category_id, 'finance_account_id' => $tx->finance_account_id,
+            'transaction_date' => $tx->transaction_date->format('Y-m-d'), 'payment_method' => $tx->payment_method,
+            'related_entity_type' => null, 'related_entity_id' => null,
+        ], $extra);
+    }
+
+    #[Test]
+    public function a_player_payment_amount_edit_cannot_also_change_type_or_category(): void
+    {
+        Storage::fake('local');
+        $tx = $this->pay($this->makeSub($this->makePlayer()), 500);
+        $other = FinanceCategory::create(['type' => 'income', 'name' => 'Other', 'is_active' => true]);
+        $before = Transaction::count();
+
+        $this->actingAs($this->admin())->put(route('transactions.update', $tx), $this->formFrom($tx, [
+            'amount' => 300, 'finance_category_id' => $other->id,
+            'receipt' => UploadedFile::fake()->create('r.pdf', 10, 'application/pdf'),
+        ]))->assertSessionHasErrors(['amount' => __('validation.player_payment_amount_alone')]);
+
+        $this->assertFalse($tx->fresh()->archived);
+        $this->assertSame($before, Transaction::count());
+        $this->assertEmpty(Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function an_amount_edit_on_a_player_payment_goes_through_the_player_path(): void
+    {
+        $player = $this->makePlayer();
+        $sub = $this->makeSub($player);
+        $tx = $this->pay($sub, 500);
+
+        $this->actingAs($this->admin())->put(route('transactions.update', $tx), $this->formFrom($tx, ['amount' => 300]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue($tx->fresh()->archived);
+        $copy = Transaction::where('replaces_transaction_id', $tx->id)->firstOrFail();
+        $this->assertSame($sub->id, $copy->player_subscription_id);
+        $this->assertEquals(300, $copy->amount);
+        $this->assertEquals(1700, $player->fresh()->outstanding_debt);
+    }
+
+    #[Test]
+    public function a_cancelled_transaction_update_redirects_and_changes_nothing(): void
+    {
+        $tx = $this->tx();
+        $tx->update(['archived' => true]);
+
+        $this->actingAs($this->admin())->put(route('transactions.update', $tx), $this->copyFields($tx))
+            ->assertRedirect(route('transactions.show', $tx))
+            ->assertSessionHas('error', 'flash.transaction_already_cancelled');
+
+        $this->assertEquals(100, $tx->fresh()->amount);
+        $this->assertSame(1, Transaction::count());
+    }
+
+    #[Test]
+    public function a_copy_of_a_coach_locked_transaction_is_refused(): void
+    {
+        $admin = $this->admin();
+        $tx = $this->lockedCoachTx($admin);
+        $before = Transaction::count();
+
+        $this->actingAs($admin)->post(route('transactions.cancel', $tx), array_merge(
+            ['reason' => 'Oops', 'with_copy' => true], $this->copyFields($tx),
+        ))->assertSessionHas('error', 'flash.transaction_copy_coach_locked');
+
+        $this->assertFalse($tx->fresh()->archived);
+        $this->assertSame($before, Transaction::count());
+    }
+
+    #[Test]
+    public function an_amount_edit_on_a_coach_locked_row_is_refused(): void
+    {
+        $admin = $this->admin();
+        $tx = $this->lockedCoachTx($admin);
+
+        $this->actingAs($admin)->put(route('transactions.update', $tx), $this->formFrom($tx, ['amount' => '5000']))
+            ->assertSessionHasErrors('amount');
+
+        $this->assertFalse($tx->fresh()->archived);
+        $this->assertNull(Transaction::where('replaces_transaction_id', $tx->id)->first());
     }
 }

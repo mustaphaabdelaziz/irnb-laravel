@@ -145,6 +145,28 @@ class TransactionCancelRoutesTest extends TestCase
     }
 
     #[Test]
+    public function the_correct_page_payload_as_multipart_creates_the_copy(): void
+    {
+        Storage::fake('local');
+        $tx = $this->tx();
+
+        // Inertia forceFormData sends booleans as "1" and every value as a string, plus the receipt file.
+        $payload = array_map(fn ($v) => (string) $v, $this->copyFields($tx)) + [
+            'reason' => 'Wrong amount', 'with_copy' => '1', 'status' => 'Paid',
+            'description' => '', 'related_entity_id' => '', 'supplier_id' => '',
+            'receipt' => UploadedFile::fake()->image('r.jpg'),
+        ];
+
+        $this->actingAs($this->admin())->post(route('transactions.cancel', $tx), $payload)
+            ->assertSessionHasNoErrors();
+
+        $copy = Transaction::where('replaces_transaction_id', $tx->id)->firstOrFail();
+        $this->assertEquals(250, $copy->amount);
+        $this->assertTrue($tx->fresh()->archived);
+        $this->assertSame('Wrong amount', $tx->fresh()->cancel_reason);
+    }
+
+    #[Test]
     public function a_copy_needs_the_add_right_too(): void
     {
         $tx = $this->tx();
@@ -171,11 +193,10 @@ class TransactionCancelRoutesTest extends TestCase
     #[Test]
     public function the_correct_page_prefills_the_original_and_the_reason(): void
     {
-        // Correct.vue arrives with the UI tasks: no Vite manifest entry yet.
         $tx = $this->tx();
 
-        $this->withoutVite()->actingAs($this->admin())->get(route('transactions.correct', [$tx, 'reason' => 'Typo']))
-            ->assertOk()->assertInertia(fn ($page) => $page->component('Transactions/Correct', false)
+        $this->actingAs($this->admin())->get(route('transactions.correct', [$tx, 'reason' => 'Typo']))
+            ->assertOk()->assertInertia(fn ($page) => $page->component('Transactions/Correct')
                 ->where('transaction.id', $tx->id)->where('reason', 'Typo'));
     }
 

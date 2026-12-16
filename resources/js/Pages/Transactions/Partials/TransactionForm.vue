@@ -25,9 +25,12 @@ const props = defineProps({
     boardMeetings: { type: Array, default: () => [] },
     // A coach payment counts through this expense: its amount and type cannot change.
     coachLocked: { type: Boolean, default: false },
+    // Set on the Correct page: the form saves as «cancel the original + record this».
+    cancelReason: { type: String, default: null },
 });
 
 const isEdit = !!props.transaction;
+const isCorrect = props.cancelReason !== null;
 
 // Today on the user's clock: toISOString() is UTC, a day behind before 1 AM in Algeria.
 const today = localToday;
@@ -101,14 +104,26 @@ function submit() {
         supplier_id: data.supplier_id || null,
         board_meeting_id: data.board_meeting_id || null,
         related_entity_type: data.related_entity_id ? 'Player' : null,
-        ...(isEdit ? { _method: 'put' } : {}),
-    })).post(isEdit ? route('transactions.update', props.transaction.id) : route('transactions.store'), { forceFormData: true });
+        ...(isEdit && !isCorrect ? { _method: 'put' } : {}),
+        ...(isCorrect ? { with_copy: true } : {}),
+    })).post(
+        isCorrect ? route('transactions.cancel', props.transaction.id)
+            : isEdit ? route('transactions.update', props.transaction.id)
+                : route('transactions.store'),
+        { forceFormData: true },
+    );
 }
 </script>
 
 <template>
     <form @submit.prevent="submit" class="mx-auto max-w-2xl space-y-6">
         <div class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 space-y-4">
+            <div v-if="isCorrect" data-help="txf-cancel-reason">
+                <InputLabel :value="t('tx.cancel_reason')" />
+                <textarea v-model="form.reason" rows="2" maxlength="500" required class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700" />
+                <InputError :message="form.errors.reason" class="mt-1" />
+            </div>
+
             <div data-help="txf-title">
                 <InputLabel :value="t('title')" />
                 <TextInput v-model="form.title" class="mt-1 w-full" maxlength="150" required :placeholder="t('transaction_title_placeholder')" />
@@ -284,7 +299,7 @@ function submit() {
 
         <div class="flex items-center justify-end gap-3">
             <Link :href="route('transactions.index')"><SecondaryButton type="button">{{ t('cancel') }}</SecondaryButton></Link>
-            <PrimaryButton :disabled="form.processing" data-help="txf-save">{{ isEdit ? t('save_changes') : t('save') }}</PrimaryButton>
+            <PrimaryButton :disabled="form.processing" data-help="txf-save">{{ isCorrect ? t('tx.correct_save') : isEdit ? t('save_changes') : t('save') }}</PrimaryButton>
         </div>
     </form>
 </template>

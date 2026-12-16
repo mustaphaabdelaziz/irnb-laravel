@@ -1,6 +1,7 @@
 ﻿<script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Badge from '@/Components/Badge.vue';
+import CancelTransactionModal from '@/Components/Finance/CancelTransactionModal.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Modal from '@/Components/Modal.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -338,22 +339,10 @@ function submitEdit() {
     });
 }
 
-const showRemoveModal = ref(false);
-const removingId = ref(null);
-
+// Remove = cancel with a reason (never delete); the correction may be entered at once.
+const cancellingPayment = ref(null);
 function askRemove(tx) {
-    removingId.value = tx.id;
-    showRemoveModal.value = true;
-}
-
-function confirmRemove() {
-    router.delete(route('players.transactions.destroy', [props.player.id, removingId.value]), {
-        preserveScroll: true,
-        onSuccess: () => {
-            showRemoveModal.value = false;
-            removingId.value = null;
-        },
-    });
+    cancellingPayment.value = { ...tx, is_player_payment: true, related_entity_id: props.player.id };
 }
 
 // --- Edit / remove a subscription obligation line ---
@@ -675,7 +664,7 @@ function formatPlainDate(val) {
                     <template #actions="{ item }">
                         <IconButton v-if="item.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', item.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only />
                         <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(item)" />
-                        <IconButton v-if="can('transactions', 'delete')" icon="trash" :label="t('remove')" variant="danger" plain size="sm" icon-only @click="askRemove(item)" />
+                        <IconButton v-if="can('transactions', 'delete')" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" icon-only @click="askRemove(item)" />
                     </template>
                 </PhoneCardList>
                 <div v-else class="overflow-x-auto">
@@ -704,7 +693,7 @@ function formatPlainDate(val) {
                                     <div class="inline-flex items-center gap-1">
                                         <IconButton v-if="tx.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', tx.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only :data-help="txIndex === 0 ? 'player-history-ticket' : undefined" />
                                         <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" :data-help="txIndex === 0 ? 'player-history-edit' : undefined" @click="openEdit(tx)" />
-                                        <IconButton v-if="can('transactions', 'delete')" icon="trash" :label="t('remove')" variant="danger" plain size="sm" @click="askRemove(tx)" />
+                                        <IconButton v-if="can('transactions', 'delete')" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" @click="askRemove(tx)" />
                                     </div>
                                 </td>
                             </tr>
@@ -893,13 +882,7 @@ function formatPlainDate(val) {
             </form>
         </Modal>
 
-        <ConfirmModal
-            :show="showRemoveModal"
-            :title="t('remove')"
-            :message="t('remove_payment_warning')"
-            @confirm="confirmRemove"
-            @cancel="showRemoveModal = false"
-        />
+        <CancelTransactionModal :show="!!cancellingPayment" :transaction="cancellingPayment" :finance-accounts="financeAccounts" @close="cancellingPayment = null" />
 
         <!-- Edit subscription obligation modal -->
         <Modal :show="showSubEditModal" @close="showSubEditModal = false" max-width="md">

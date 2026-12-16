@@ -55,7 +55,7 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
 // ---- Weekly schedule ----
 const editingId = ref(null);
 const firstOf = (branchId) => categoriesForBranch(props.categories, branchId)[0]?.id ?? null;
-const scheduleForm = useForm({ branch_id: props.branches[0]?.id ?? null, category_id: firstOf(props.branches[0]?.id ?? null), group_id: null, weekday: 1, start_time: '18:00', end_time: '19:30', valid_from: today, valid_to: '', coaches: [] });
+const scheduleForm = useForm({ branch_id: props.branches[0]?.id ?? null, category_id: firstOf(props.branches[0]?.id ?? null), group_id: null, weekdays: [], start_time: '18:00', end_time: '19:30', valid_from: today, valid_to: '', coaches: [] });
 const scheduleCategories = computed(() => categoriesForBranch(props.categories, scheduleForm.branch_id, [scheduleForm.category_id]));
 // The groups of the chosen branch + category; none = the select is not shown.
 const scheduleGroups = computed(() => props.groups.filter((g) => (g.branch_id ?? null) === (scheduleForm.branch_id ?? null) && g.category_id === scheduleForm.category_id));
@@ -68,7 +68,7 @@ watch(() => [scheduleForm.branch_id, scheduleForm.category_id], () => {
 });
 function editSchedule(s) {
     editingId.value = s.id;
-    Object.assign(scheduleForm, { branch_id: s.branch_id, category_id: s.category_id, weekday: s.weekday, start_time: s.start_time, end_time: s.end_time, valid_from: s.valid_from, valid_to: s.valid_to ?? '',
+    Object.assign(scheduleForm, { branch_id: s.branch_id, category_id: s.category_id, weekdays: [s.weekday], start_time: s.start_time, end_time: s.end_time, valid_from: s.valid_from, valid_to: s.valid_to ?? '',
         coaches: (s.coaches ?? []).map((c) => ({ coach_id: c.coach_id, role: c.role, rate: c.rate ?? '' })),
     });
     // The watches run after the fields are set; keep a stored category selectable, then its group.
@@ -76,6 +76,11 @@ function editSchedule(s) {
         scheduleForm.category_id = s.category_id;
         nextTick(() => { scheduleForm.group_id = s.group_id ?? null; });
     });
+}
+// Several days at once: one weekly line per ticked day. Kept in week order.
+function toggleWeekday(n) {
+    const days = scheduleForm.weekdays;
+    scheduleForm.weekdays = days.includes(n) ? days.filter((d) => d !== n) : [...days, n].sort((a, b) => a - b);
 }
 function resetSchedule() {
     editingId.value = null;
@@ -214,9 +219,16 @@ function destroyCustom(s) {
                             <option v-for="g in scheduleGroups" :key="g.id" :value="g.id">{{ g.name }}</option>
                         </select>
                     </label>
-                    <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.weekday') }}
-                        <select v-model="scheduleForm.weekday" :class="[input, 'block']"><option v-for="n in 7" :key="n" :value="n">{{ weekdayName(n) }}</option></select>
-                    </label>
+                    <div role="group" :aria-label="t('att.weekday')" class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.weekday') }}
+                        <div class="flex flex-wrap gap-1">
+                            <button v-for="n in 7" :key="n" type="button" :aria-pressed="scheduleForm.weekdays.includes(n)"
+                                :class="['rounded-lg px-2.5 py-2 text-sm ring-1 transition-colors', scheduleForm.weekdays.includes(n)
+                                    ? 'bg-primary-600 font-semibold text-white ring-primary-600 hover:bg-primary-700'
+                                    : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800']"
+                                @click="toggleWeekday(n)">{{ weekdayName(n) }}</button>
+                        </div>
+                        <p v-if="scheduleForm.weekdays.length > 1" class="mt-1">{{ t('att.weekdays_hint') }}</p>
+                    </div>
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.start') }}<input v-model="scheduleForm.start_time" type="time" :class="[input, 'block']" /></label>
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.end') }}<input v-model="scheduleForm.end_time" type="time" :class="[input, 'block']" /></label>
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.valid_from') }}<input v-model="scheduleForm.valid_from" type="date" :class="[input, 'block']" /></label>

@@ -53,7 +53,7 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         $keep = $this->tx(300, 2026);
 
         $this->actingAs($this->admin())
-            ->post(route('transactions.bulkDestroy'), ['ids' => [$a->id, $b->id]])
+            ->post(route('transactions.bulkCancel'), ['ids' => [$a->id, $b->id], 'reason' => 'test'])
             ->assertRedirect()
             ->assertSessionHas('success', fn ($flash) => $flash['params']['count'] === 2 && $flash['params']['skipped'] === 0);
 
@@ -72,7 +72,7 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         FiscalYear::where('year', 2024)->update(['status' => 'closed']);
 
         $this->actingAs($this->admin())
-            ->post(route('transactions.bulkDestroy'), ['ids' => [$closed->id, $open->id]])
+            ->post(route('transactions.bulkCancel'), ['ids' => [$closed->id, $open->id], 'reason' => 'test'])
             ->assertSessionHas('success', fn ($flash) => $flash['key'] === 'flash.transactions_archived_some_skipped'
                 && $flash['params']['count'] === 1 && $flash['params']['skipped'] === 1);
 
@@ -94,7 +94,7 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         $payment = $this->tx(2000, 2026, ['category' => 'subscription', 'player_subscription_id' => $sub->id]);
         $this->assertEquals(0, $player->fresh()->outstanding_debt);
 
-        $this->actingAs($this->admin())->post(route('transactions.bulkDestroy'), ['ids' => [$payment->id]]);
+        $this->actingAs($this->admin())->post(route('transactions.bulkCancel'), ['ids' => [$payment->id], 'reason' => 'test']);
 
         $this->assertEquals(0, $sub->fresh()->amount_paid);
         $this->assertEquals(2000, $player->fresh()->outstanding_debt);
@@ -106,7 +106,7 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         $tx = $this->tx(100, 2026);
 
         $this->actingAs($this->userWith(['transactions' => ['view', 'add', 'edit']]))
-            ->post(route('transactions.bulkDestroy'), ['ids' => [$tx->id]])
+            ->post(route('transactions.bulkCancel'), ['ids' => [$tx->id], 'reason' => 'test'])
             ->assertForbidden();
 
         $this->assertFalse($tx->fresh()->archived);

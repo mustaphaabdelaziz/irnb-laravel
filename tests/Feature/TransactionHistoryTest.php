@@ -87,23 +87,21 @@ class TransactionHistoryTest extends TestCase
     }
 
     #[Test]
-    public function an_edit_lists_old_and_new_values_with_category_names(): void
+    public function an_edit_lists_old_and_new_values(): void
     {
         $this->actingAs($this->admin)->post(route('transactions.store'), $this->payload())->assertSessionHasNoErrors();
         $tx = Transaction::latest('id')->firstOrFail();
-        $other = FinanceCategory::create(['type' => 'income', 'name' => 'Trace Sponsoring', 'is_active' => true]);
 
         $this->actingAs($this->admin)
-            ->put(route('transactions.update', $tx), $this->payload(['amount' => 4500, 'finance_category_id' => $other->id]))
+            ->put(route('transactions.update', $tx), $this->payload(['title' => 'Renamed gift', 'status' => 'Partial']))
             ->assertSessionHasNoErrors();
 
         $edited = collect(TransactionHistory::entries($tx->fresh()))->firstWhere('type', 'edited');
         $changes = collect($edited['changes'])->keyBy('field');
 
-        $this->assertEquals(3000, $changes['amount']['old']);
-        $this->assertEquals(4500, $changes['amount']['new']);
-        $this->assertSame($other->fresh()->localized_name, $changes['finance_category_id']['new']);
-        $this->assertIsString($changes['finance_category_id']['old']);
+        $this->assertSame('Renamed gift', $changes['title']['new']);
+        $this->assertSame('Partial', $changes['status']['new']);
+        $this->assertFalse($changes->has('amount'));
     }
 
     #[Test]
@@ -143,7 +141,7 @@ class TransactionHistoryTest extends TestCase
     {
         $tx = $this->tx();
 
-        $this->actingAs($this->admin)->delete(route('transactions.destroy', $tx))->assertRedirect();
+        $this->actingAs($this->admin)->post(route('transactions.cancel', $tx), ['reason' => 'test'])->assertRedirect();
 
         $tx = $tx->fresh();
         $entries = TransactionHistory::entries($tx);

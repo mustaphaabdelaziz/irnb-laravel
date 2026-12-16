@@ -272,7 +272,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     // Player transactions (nested)
     Route::post('/players/{player}/transactions', [PlayerTransactionController::class, 'store'])->name('players.transactions.store');
     Route::put('/players/{player}/transactions/{transaction}', [PlayerTransactionController::class, 'update'])->name('players.transactions.update');
-    Route::delete('/players/{player}/transactions/{transaction}', [PlayerTransactionController::class, 'destroy'])->name('players.transactions.destroy');
+    Route::post('/players/{player}/transactions/{transaction}/cancel', [PlayerTransactionController::class, 'cancel'])->name('players.transactions.cancel');
 
     // Player subscription obligation lines (add manual/previous debt, edit amount/exempt, remove assignment)
     Route::post('/players/{player}/subscriptions', [PlayerSubscriptionController::class, 'store'])->name('players.subscriptions.store');
@@ -314,9 +314,12 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
     Route::get('/transactions/import/template', [TransactionImportController::class, 'template'])->name('transactions.import.template');
     Route::post('/transactions/import', [TransactionImportController::class, 'store'])->name('transactions.import.store');
-    // Before the resource so "bulk-destroy" is not read as a {transaction} id.
-    Route::post('/transactions/bulk-destroy', [TransactionController::class, 'bulkDestroy'])->name('transactions.bulkDestroy');
-    Route::resource('transactions', TransactionController::class);
+    // Before the resource so "bulk-cancel" is not read as a {transaction} id.
+    // Transactions are never deleted (spec 2026-12-16): cancelled instead, so the resource has no destroy.
+    Route::post('/transactions/bulk-cancel', [TransactionController::class, 'bulkCancel'])->name('transactions.bulkCancel');
+    Route::resource('transactions', TransactionController::class)->except(['destroy']);
+    Route::post('/transactions/{transaction}/cancel', [TransactionController::class, 'cancel'])->name('transactions.cancel');
+    Route::get('/transactions/{transaction}/correct', [TransactionController::class, 'correct'])->name('transactions.correct');
     // Printed receipts: every print is logged (ORIGINAL, then DUPLICATA n°X) with the code its QR carries.
     Route::get('/transactions/{transaction}/receipt', [ReceiptController::class, 'a4'])->name('transactions.receipt');
     Route::get('/transactions/{transaction}/ticket', [ReceiptController::class, 'ticket'])->name('transactions.ticket');

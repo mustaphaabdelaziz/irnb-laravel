@@ -177,7 +177,7 @@ class ClosedSeasonLockTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->from(route('transactions.index'))
-            ->delete(route('transactions.destroy', $tx))
+            ->post(route('transactions.cancel', $tx), ['reason' => 'test'])
             ->assertSessionHas('error', ['key' => 'flash.season_closed', 'params' => ['season' => '2026/2027']]);
 
         $this->assertFalse((bool) $tx->fresh()->archived);
@@ -192,7 +192,7 @@ class ClosedSeasonLockTest extends TestCase
         Log::spy();
 
         $this->actingAs($admin)->from(route('transactions.index'))
-            ->delete(route('transactions.destroy', $tx))
+            ->post(route('transactions.cancel', $tx), ['reason' => 'test'])
             ->assertSessionHas('error');
 
         Log::shouldNotHaveReceived('error');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Transaction\CancelTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
 use App\Models\BoardMeeting;
 use App\Models\CoachPayment;
@@ -10,7 +11,6 @@ use App\Models\FinanceCategory;
 use App\Models\FiscalYear;
 use App\Models\PaymentOrder;
 use App\Models\Player;
-use App\Models\PlayerSubscription;
 use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\TransactionRevision;
@@ -20,10 +20,9 @@ use App\Services\Activity\ActivityRecorder;
 use App\Services\Coaches\CoachLedger;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
-use App\Services\Finance\RecalculatePlayerDebtService;
+use App\Services\Finance\TransactionCanceller;
 use App\Services\Finance\TransactionChanges;
 use App\Services\Finance\TransactionHistory;
-use App\Services\FinanceService;
 use App\Services\Storage\FileStorageService;
 use App\Services\Storage\PrivateFileStorage;
 use App\Support\Export;
@@ -213,19 +212,8 @@ class TransactionController extends Controller
 
     public function store(StoreTransactionRequest $request, PrivateFileStorage $receipts): RedirectResponse
     {
-        $validated = $request->validated();
-        unset($validated['receipt']);
+        $validated = $this->attributesFrom($request, $receipts);
         $validated['recorded_by_user_id'] = $request->user()?->id;
-
-        $financeCategory = FinanceCategory::find($validated['finance_category_id']);
-        $validated['category'] = Str::slug($financeCategory->name, '_');
-
-        if ($request->hasFile('receipt')) {
-            // Receipts are private: only receiptFile() serves them, behind login.
-            $stored = $receipts->store($request->file('receipt'), 'receipts');
-            $validated['receipt_url'] = null;
-            $validated['receipt_filename'] = $stored['path'];
-        }
 
         try {
             $transaction = DB::transaction(function () use ($validated, $request) {
@@ -249,8 +237,31 @@ class TransactionController extends Controller
             ->with('success', 'flash.transaction_created');
     }
 
-    public function edit(Transaction $transaction): Response
+    /**
+     * The validated form as fillable attributes: category slug from the chosen
+     * category, an uploaded receipt stored privately. Form-only keys dropped.
+     */
+    private function attributesFrom(StoreTransactionRequest $request, PrivateFileStorage $receipts): array
     {
+        $validated = Arr::except($request->validated(), ['receipt', 'reason', 'with_copy']);
+        $validated['category'] = Str::slug(FinanceCategory::find($validated['finance_category_id'])->name, '_');
+
+        if ($request->hasFile('receipt')) {
+            // Receipts are private: only receiptFile() serves them, behind login.
+            $stored = $receipts->store($request->file('receipt'), 'receipts');
+            $validated['receipt_url'] = null;
+            $validated['receipt_filename'] = $stored['path'];
+        }
+
+        return $validated;
+    }
+
+    public function edit(Transaction $transaction): Response|RedirectResponse
+    {
+        if ($transaction->archived) {
+            return redirect()->route('transactions.show', $transaction)->with('error', 'flash.transaction_already_cancelled');
+        }
+
         // The edit form pre-fills the title with the generated label when none is stored.
         TransactionTitle::decorate($transaction->load(TransactionTitle::RELATIONS));
 
@@ -262,7 +273,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function update(StoreTransactionRequest $request, Transaction $transaction, PrivateFileStorage $receipts, FileStorageService $files): RedirectResponse
+    public function update(StoreTransactionRequest $request, Transaction $transaction, PrivateFileStorage $receipts, FileStorageService $files, TransactionCanceller $canceller): RedirectResponse
     {
         $validated = $request->validated();
         // Only player links are edited on this form: a coach payment's expense keeps its coach.
@@ -272,8 +283,43 @@ class TransactionController extends Controller
         unset($validated['receipt']);
         $this->assertCoachPaymentKept($transaction, $validated);
 
+        if ($transaction->archived) {
+            return redirect()->route('transactions.show', $transaction)->with('error', 'flash.transaction_already_cancelled');
+        }
+
         $financeCategory = FinanceCategory::find($validated['finance_category_id']);
         $validated['category'] = Str::slug($financeCategory->name, '_');
+
+        // Money changed: the original is cancelled and a corrected copy recorded (spec 2026-12-16).
+        // Runs before the receipt block below so an upload is never stored twice.
+        if (! CoachPayment::locksTransaction($transaction) && $this->changesMoney($transaction, $validated)) {
+            $reason = UiLang::get('tx.cancel_reason_edit');
+
+            if ($transaction->is_player_payment) {
+                // The upload is ignored here: the player path records no receipt file.
+                $player = Player::findOrFail($transaction->related_entity_id);
+                $created = $canceller->replacePlayerPayment($transaction, $player, Arr::only($validated, [
+                    'amount', 'payment_method', 'description', 'finance_account_id', 'transaction_date',
+                ]), $request->user(), $reason);
+                $target = $created[0] ?? $transaction;
+            } else {
+                $attributes = $this->attributesFrom($request, $receipts);
+                // Only player links are edited on this form: the copy keeps any other link.
+                if ($transaction->related_entity_type !== null && $transaction->related_entity_type !== 'Player') {
+                    $attributes['related_entity_type'] = $transaction->related_entity_type;
+                    $attributes['related_entity_id'] = $transaction->related_entity_id;
+                }
+                try {
+                    $target = $canceller->replace($transaction, $attributes, $request->user(), $reason);
+                } catch (Throwable $e) {
+                    $receipts->delete($attributes['receipt_filename'] ?? null);
+
+                    throw $e;
+                }
+            }
+
+            return redirect()->route('transactions.show', $target)->with('success', 'flash.transaction_edit_replaced');
+        }
 
         $previousFile = null;
 
@@ -370,69 +416,104 @@ class TransactionController extends Controller
         return $receipts->serve($path, basename($path));
     }
 
-    public function destroy(Request $request, Transaction $transaction): RedirectResponse
+    /** Cancel = archive with who/when/why; optionally record the corrected copy at once. */
+    public function cancel(CancelTransactionRequest $request, Transaction $transaction, TransactionCanceller $canceller, PrivateFileStorage $receipts): RedirectResponse
     {
-        // Already archived: nothing changes, so no second cancellation is recorded.
-        if (! $transaction->archived) {
-            DB::transaction(function () use ($request, $transaction) {
-                $transaction->update(['archived' => true]);
+        $reason = (string) $request->validated('reason');
 
-                ActivityRecorder::record($request->user(), ActivityAction::TRANSACTION_CANCELLED, $transaction, [
-                    'amount' => (float) $transaction->amount,
-                ]);
-            });
+        if (! $request->boolean('with_copy')) {
+            $canceller->cancel($transaction, $request->user(), $reason);
+
+            return back()->with('success', 'flash.transaction_archived');
         }
 
-        return redirect()->route('transactions.index')
-            ->with('success', 'flash.transaction_archived');
+        abort_unless($request->user()?->hasPermission('transactions', 'add'), 403);
+        if ($refusal = $this->copyRefusal($transaction)) {
+            return back()->with('error', $refusal);
+        }
+
+        $attributes = $this->attributesFrom($request, $receipts);
+
+        try {
+            $copy = $canceller->replace($transaction, $attributes, $request->user(), $reason);
+        } catch (Throwable $e) {
+            // Rejected (closed season, already cancelled): no orphan upload.
+            $receipts->delete($attributes['receipt_filename'] ?? null);
+
+            throw $e;
+        }
+
+        return redirect()->route('transactions.show', $copy)->with('success', 'flash.transaction_replaced');
     }
 
-    /**
-     * Archive several transactions at once, like destroy() does one. Rows in a
-     * closed fiscal year are skipped (and counted) rather than failing the batch.
-     */
-    public function bulkDestroy(Request $request, FinanceService $finance, RecalculatePlayerDebtService $debts): RedirectResponse
+    /** The transaction form pre-filled from the original, saved as cancel + copy. */
+    public function correct(Request $request, Transaction $transaction): Response|RedirectResponse
+    {
+        abort_unless($request->user()?->hasPermission('transactions', 'add'), 403);
+
+        $refusal = $transaction->archived ? 'flash.transaction_already_cancelled' : $this->copyRefusal($transaction);
+        if ($refusal) {
+            return redirect()->route('transactions.show', $transaction)->with('error', $refusal);
+        }
+
+        TransactionTitle::decorate($transaction->load(TransactionTitle::RELATIONS));
+
+        return Inertia::render('Transactions/Correct', [
+            'transaction' => $transaction,
+            'reason' => (string) $request->query('reason', ''),
+            ...$this->formOptions($transaction),
+        ]);
+    }
+
+    /** Cancel several at once, with one reason. Closed-season rows are skipped and counted. */
+    public function bulkCancel(Request $request, TransactionCanceller $canceller): RedirectResponse
     {
         $validated = $request->validate([
             // exists on the array itself: one whereIn query, not one per id.
             'ids' => ['required', 'array', 'min:1', 'max:500', 'exists:transactions,id'],
             'ids.*' => ['integer', 'distinct'],
+            'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        $transactions = Transaction::whereIn('id', $validated['ids'])->where('archived', false)->get();
-        $closedYears = FiscalYear::where('status', 'closed')
-            ->whereIn('year', $transactions->pluck('fiscal_year')->filter()->unique())
-            ->pluck('year')
-            ->all();
-        [$skipped, $archivable] = $transactions->partition(fn (Transaction $tx) => in_array((int) $tx->fiscal_year, $closedYears, true));
-
-        DB::transaction(function () use ($archivable, $finance, $debts, $request) {
-            // One query instead of one observer round per row: the observer would
-            // recompute every account balance for each transaction. The same
-            // recomputations run once below instead.
-            Transaction::whereIn('id', $archivable->modelKeys())->update(['archived' => true]);
-
-            foreach ($archivable as $transaction) {
-                ActivityRecorder::record($request->user(), ActivityAction::TRANSACTION_CANCELLED, $transaction, [
-                    'amount' => (float) $transaction->amount,
-                ]);
-            }
-
-            $finance->recomputeAccountBalances();
-            FiscalYear::whereIn('id', $archivable->pluck('fiscal_year_id')->filter()->unique())
-                ->get()
-                ->each(fn (FiscalYear $year) => $finance->recomputeYear($year));
-            PlayerSubscription::whereIn('id', $archivable->pluck('player_subscription_id')->filter()->unique())
-                ->get()
-                ->each(fn (PlayerSubscription $sub) => $debts->forSubscription($sub));
-        });
-
-        $params = ['count' => $archivable->count(), 'skipped' => $skipped->count()];
+        [$count, $skipped] = $canceller->cancelMany($validated['ids'], $request->user(), $validated['reason']);
+        $params = ['count' => $count, 'skipped' => $skipped];
 
         return back()->with(
-            $archivable->isEmpty() ? 'error' : 'success',
-            ['key' => $skipped->isEmpty() ? 'flash.transactions_archived' : 'flash.transactions_archived_some_skipped', 'params' => $params],
+            $count === 0 ? 'error' : 'success',
+            ['key' => $skipped === 0 ? 'flash.transactions_archived' : 'flash.transactions_archived_some_skipped', 'params' => $params],
         );
+    }
+
+    /**
+     * Why this transaction cannot get a general corrected copy (a flash key),
+     * or null when it can. A player payment is corrected on the player page;
+     * a coach payment points at this row and must not move.
+     */
+    private function copyRefusal(Transaction $transaction): ?string
+    {
+        return match (true) {
+            $transaction->is_player_payment => 'flash.transaction_copy_player_page',
+            CoachPayment::locksTransaction($transaction) => 'flash.transaction_copy_coach_locked',
+            default => null,
+        };
+    }
+
+    /**
+     * Does this edit change the money? Then it cancels and replaces instead of
+     * editing in place. A player payment: the amount only (its type and
+     * category are fixed by the payment path).
+     */
+    private function changesMoney(Transaction $transaction, array $validated): bool
+    {
+        $amount = CoachLedger::cents($validated['amount']) !== CoachLedger::cents($transaction->amount);
+
+        if ($transaction->is_player_payment) {
+            return $amount;
+        }
+
+        return $amount
+            || $validated['transaction_type'] !== $transaction->transaction_type
+            || (int) $validated['finance_category_id'] !== (int) $transaction->finance_category_id;
     }
 
     /**

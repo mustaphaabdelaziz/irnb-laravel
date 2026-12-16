@@ -93,12 +93,23 @@ const printHref = computed(() => route('handouts.print-list', listParams.value))
 
 // ── Inline tick: one click saves the row ──────────────────────────────
 const busyRow = ref(null);
-function tick(row, pieceId) {
+function tick(row, pieceId, event) {
     if (!canEdit.value || busyRow.value) return;
     busyRow.value = row.id;
+    const box = event?.target;
     router.put(route('handouts.players.update', [props.handout.id, row.id]),
         rowPayload(row, { piece_ids: togglePiece(row.piece_ids, pieceId) }),
-        { preserveScroll: true, preserveState: true, onFinish: () => { busyRow.value = null; } });
+        {
+            preserveScroll: true, preserveState: true,
+            // The box is bound one-way: when the save fails, never answers, or comes back
+            // with the row unchanged, Vue would not repaint it. Always put it back to what
+            // the server now holds for this row.
+            onFinish: () => {
+                const current = props.rows.find((r) => r.id === row.id) ?? row;
+                if (box) box.checked = current.piece_ids.includes(pieceId);
+                busyRow.value = null;
+            },
+        });
 }
 
 // ── Row editor ─────────────────────────────────────────────────────────
@@ -225,10 +236,11 @@ const pieceName = (id) => props.handout.pieces.find((p) => p.id === id)?.name ??
                         <div class="mt-2 flex flex-wrap gap-2">
                             <label v-for="p in handout.pieces" :key="p.id" class="flex items-center gap-1 rounded-full bg-slate-50 px-2 py-1 text-xs dark:bg-slate-800">
                                 <input type="checkbox" :checked="row.piece_ids.includes(p.id)" :disabled="!canEdit || busyRow !== null"
-                                    class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" @change="tick(row, p.id)" />
+                                    class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" @change="tick(row, p.id, $event)" />
                                 {{ p.name }}
                             </label>
                             <IconButton v-if="canEdit" icon="pencil" :label="t('handout.edit_row')" plain size="sm" icon-only @click="editing = row" />
+                            <IconButton v-if="canEdit && !row.piece_ids.length" icon="trash" :label="t('handout.remove_player')" variant="danger" plain size="sm" icon-only @click="removing = row" />
                         </div>
                     </li>
                 </ul>
@@ -261,7 +273,7 @@ const pieceName = (id) => props.handout.pieces.find((p) => p.id === id)?.name ??
                                 <td v-for="p in handout.pieces" :key="p.id" class="px-3 py-2 text-center">
                                     <input type="checkbox" :checked="row.piece_ids.includes(p.id)" :disabled="!canEdit || busyRow !== null"
                                         :aria-label="`${row.player?.fullname} — ${pieceName(p.id)}`"
-                                        class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" @change="tick(row, p.id)" />
+                                        class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" @change="tick(row, p.id, $event)" />
                                 </td>
                                 <td class="px-3 py-2"><HandoutStateBadge :state="row.state" /></td>
                                 <td class="px-3 py-2 text-sm tabular-nums text-slate-600 dark:text-slate-300"><bdi dir="ltr">{{ row.taken_at || '' }}</bdi></td>

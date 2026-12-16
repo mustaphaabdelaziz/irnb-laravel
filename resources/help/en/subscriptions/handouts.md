@@ -14,7 +14,7 @@ We hand out the **2026 kit** (shirt, shorts, socks) to the “أقل من 13 س�
 :::
 
 :::step Open “Handouts”
-In the menu, click “Subscriptions”, then the “Handouts” tab.
+In the menu, click “Subscriptions”, then the “Handouts” tab. If you only have the handouts right, the menu opens the handouts list directly.
 :::
 
 :::step Click “New handout”

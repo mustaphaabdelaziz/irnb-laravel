@@ -65,6 +65,24 @@ class HandoutAssignTest extends TestCase
     }
 
     #[Test]
+    public function assign_is_idempotent_with_a_pre_existing_row(): void
+    {
+        $u13 = Category::create(['name' => 'U13']);
+        $a = $this->makePlayer($u13);
+        $b = $this->makePlayer($u13);
+        $handout = Handout::create(['name' => 'Kit']);
+        $handout->categories()->attach($u13->id);
+        PlayerHandout::create(['player_id' => $a->id, 'handout_id' => $handout->id]);
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->post(route('handouts.assign', $handout))->assertRedirect(route('handouts.show', $handout))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('handouts.assign', $handout))->assertRedirect(route('handouts.show', $handout))->assertSessionHasNoErrors();
+
+        $this->assertSame([$a->id, $b->id], $this->listed($handout));
+        $this->assertSame(2, PlayerHandout::where('handout_id', $handout->id)->count());
+    }
+
+    #[Test]
     public function hand_add_allows_another_category_but_not_another_branch(): void
     {
         $football = Branch::create(['name' => 'Football']);

@@ -175,17 +175,19 @@ class HandoutController extends Controller
             ->whereNotIn('id', PlayerHandout::query()->select('player_id')->where('handout_id', $handout->id))
             ->pluck('id');
 
-        DB::transaction(function () use ($ids, $handout) {
+        $added = 0;
+        DB::transaction(function () use ($ids, $handout, &$added) {
             $now = now();
             foreach ($ids->chunk(500) as $chunk) {
-                PlayerHandout::insert($chunk->map(fn ($id) => [
+                // insertOrIgnore: a concurrent assign may already have added some of them.
+                $added += PlayerHandout::insertOrIgnore($chunk->map(fn ($id) => [
                     'player_id' => $id, 'handout_id' => $handout->id, 'created_at' => $now, 'updated_at' => $now,
                 ])->values()->all());
             }
         });
 
         return redirect()->route('handouts.show', $handout)
-            ->with('success', ['key' => 'flash.handout_players_assigned', 'params' => ['count' => $ids->count()]]);
+            ->with('success', ['key' => 'flash.handout_players_assigned', 'params' => ['count' => $added]]);
     }
 
     /** Hand-adds one player; with outside_category only the branch rule is checked. */
@@ -206,7 +208,14 @@ class HandoutController extends Controller
             return back()->with('error', 'flash.handout_player_not_eligible');
         }
 
-        PlayerHandout::create(['player_id' => $player->id, 'handout_id' => $handout->id]);
+        // insertOrIgnore: a double click or concurrent request must not hit the unique index.
+        $now = now();
+        $inserted = PlayerHandout::insertOrIgnore([[
+            'player_id' => $player->id, 'handout_id' => $handout->id, 'created_at' => $now, 'updated_at' => $now,
+        ]]);
+        if (! $inserted) {
+            return back()->with('error', 'flash.handout_player_already_on');
+        }
 
         return back()->with('success', ['key' => 'flash.handout_player_added', 'params' => ['name' => $player->fullname]]);
     }

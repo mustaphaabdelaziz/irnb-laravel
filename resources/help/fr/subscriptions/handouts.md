@@ -14,7 +14,7 @@ Nous remettons la **tenue 2026** (maillot, short, chaussettes) à la catégorie 
 :::
 
 :::step Ouvrez « Remises d'équipement »
-Dans le menu, cliquez sur « Abonnements », puis sur l'onglet « Remises d'équipement ».
+Dans le menu, cliquez sur « Abonnements », puis sur l'onglet « Remises d'équipement ». Si vous n'avez que le droit sur les remises, le menu ouvre directement leur liste.
 :::
 
 :::step Cliquez sur « Nouvelle remise »

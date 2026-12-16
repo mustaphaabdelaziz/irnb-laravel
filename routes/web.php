@@ -83,6 +83,7 @@ use App\Http\Controllers\PlayerAcademicYearController;
 use App\Http\Controllers\JoinDateController;
 use App\Http\Controllers\PlayerDuplicateController;
 use App\Http\Controllers\PlayerController;
+use App\Http\Controllers\PlayerHandoutController;
 use App\Http\Controllers\PlayerDocumentController;
 use App\Http\Controllers\PlayerImportController;
 use App\Http\Controllers\PlayerMergeController;
@@ -321,6 +322,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::scopeBindings()->group(function () {
         Route::put('/handouts/{handout}/players/{playerHandout}', [HandoutController::class, 'updateRow'])->name('handouts.players.update');
         Route::delete('/handouts/{handout}/players/{playerHandout}', [HandoutController::class, 'destroyRow'])->name('handouts.players.destroy');
+        Route::put('/players/{player}/handouts/{playerHandout}', [PlayerHandoutController::class, 'update'])->name('players.handouts.update');
     });
 
     // Transactions (export/import declared before the resource so the static paths win)

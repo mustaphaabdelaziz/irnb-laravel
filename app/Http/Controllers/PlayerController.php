@@ -31,6 +31,7 @@ use App\Services\Attendance\GroupMembership;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
 use App\Services\FinanceService;
+use App\Services\Handouts\HandoutRoster;
 use App\Services\Pdf\ClubHeader;
 use App\Services\Pdf\PdfService;
 use App\Services\Player\DocumentChecklist;
@@ -306,6 +307,10 @@ class PlayerController extends Controller
             // documents/view the checklist is not even sent to the page.
             'documents' => $request->user()?->hasPermission('documents', 'view')
                 ? DocumentChecklist::forPlayer($player)
+                : null,
+            // Free items (uniform, gift): their own right; absent without handouts → view.
+            'handouts' => $request->user()?->hasPermission('handouts', 'view')
+                ? app(HandoutRoster::class)->forPlayer($player)
                 : null,
             // The attendance card fetches its own data (attendance.players.show);
             // the page only carries the status names and colours it draws with.

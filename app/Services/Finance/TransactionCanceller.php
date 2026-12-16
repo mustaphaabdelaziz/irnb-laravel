@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Services\Finance;
+
+use App\Models\FiscalYear;
+use App\Models\Player;
+use App\Models\PlayerSubscription;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Services\Activity\ActivityAction;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\FinanceService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The only way a transaction leaves the books: cancelled (kept, with who,
+ * when and why), never deleted. A corrected copy may replace it and points
+ * back at it through replaces_transaction_id.
+ */
+class TransactionCanceller
+{
+    public function __construct(
+        private readonly PlayerPaymentRecorder $payments,
+        private readonly RecalculatePlayerDebtService $debts,
+        private readonly FinanceService $finance,
+    ) {}
+
+    public function cancel(Transaction $transaction, ?User $user, string $reason, bool $log = true): void
+    {
+        DB::transaction(function () use ($transaction, $user, $reason, $log) {
+            // Read again: a double submit must not cancel (and replace) twice.
+            if (Transaction::whereKey($transaction->id)->value('archived')) {
+                throw ValidationException::withMessages(['reason' => __('validation.transaction_already_cancelled')]);
+            }
+
+            // The observer locks closed seasons and recomputes balances and debt.
+            $transaction->update([
+                'archived' => true,
+                'cancelled_at' => now(),
+                'cancelled_by' => $user?->id,
+                'cancel_reason' => $reason,
+            ]);
+
+            if ($log) {
+                // No free text in the log: the reason stays on the row.
+                ActivityRecorder::record($user, ActivityAction::TRANSACTION_CANCELLED, $transaction, [
+                    'amount' => (float) $transaction->amount,
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Cancel several at once. Rows in a closed season are skipped and counted
+     * rather than failing the batch; already-cancelled ones are ignored.
+     *
+     * @param  list<int>  $ids
+     * @return array{0: int, 1: int} [cancelled, skipped]
+     */
+    public function cancelMany(array $ids, ?User $user, string $reason): array
+    {
+        $transactions = Transaction::whereIn('id', $ids)->where('archived', false)->get();
+        $closedYears = FiscalYear::where('status', 'closed')
+            ->whereIn('year', $transactions->pluck('fiscal_year')->filter()->unique())
+            ->pluck('year')
+            ->all();
+        [$skipped, $cancellable] = $transactions->partition(fn (Transaction $tx) => in_array((int) $tx->fiscal_year, $closedYears, true));
+
+        DB::transaction(function () use ($cancellable, $user, $reason) {
+            // One query instead of one observer round per row; totals are
+            // recomputed once below.
+            Transaction::whereIn('id', $cancellable->modelKeys())->update([
+                'archived' => true,
+                'cancelled_at' => now(),
+                'cancelled_by' => $user?->id,
+                'cancel_reason' => $reason,
+            ]);
+
+            foreach ($cancellable as $transaction) {
+                ActivityRecorder::record($user, ActivityAction::TRANSACTION_CANCELLED, $transaction, [
+                    'amount' => (float) $transaction->amount,
+                ]);
+            }
+
+            $this->finance->recomputeAccountBalances();
+            FiscalYear::whereIn('id', $cancellable->pluck('fiscal_year_id')->filter()->unique())
+                ->get()
+                ->each(fn (FiscalYear $year) => $this->finance->recomputeYear($year));
+            PlayerSubscription::whereIn('id', $cancellable->pluck('player_subscription_id')->filter()->unique())
+                ->get()
+                ->each(fn (PlayerSubscription $sub) => $this->debts->forSubscription($sub));
+        });
+
+        return [$cancellable->count(), $skipped->count()];
+    }
+
+    /** Cancel a general transaction and record its corrected copy, in one go. */
+    public function replace(Transaction $original, array $attributes, ?User $user, string $reason): Transaction
+    {
+        return DB::transaction(function () use ($original, $attributes, $user, $reason) {
+            $this->cancel($original, $user, $reason);
+
+            // No new file chosen: the copy keeps the original's receipt.
+            if (empty($attributes['receipt_filename'])) {
+                $attributes['receipt_filename'] = $original->receipt_filename;
+                $attributes['receipt_url'] = $original->getRawOriginal('receipt_url');
+            }
+
+            $copy = Transaction::create([
+                ...$attributes,
+                'recorded_by_user_id' => $user?->id,
+                'replaces_transaction_id' => $original->id,
+                'payment_group' => $original->payment_group,
+            ]);
+
+            ActivityRecorder::record($user, ActivityAction::TRANSACTION_RECORDED, $copy, [
+                'amount' => (float) $copy->amount,
+                'type' => $copy->transaction_type,
+            ]);
+
+            return $copy;
+        });
+    }
+
+    /**
+     * Cancel a player payment and record its correction through the payment
+     * paths, so the subscription split and the debt stay right.
+     *
+     * @param  array{amount: float|string, payment_method?: ?string, description?: ?string, finance_account_id?: int|string|null, transaction_date?: ?string}  $copy
+     * @return list<Transaction>
+     */
+    public function replacePlayerPayment(Transaction $original, Player $player, array $copy, ?User $user, string $reason): array
+    {
+        $created = DB::transaction(function () use ($original, $player, $copy, $user, $reason) {
+            // One event for the edit (PAYMENT_EDITED below), not a cancellation plus a new payment.
+            $this->cancel($original, $user, $reason, log: false);
+
+            $amount = (float) $copy['amount'];
+            $method = $copy['payment_method'] ?? null;
+            $description = $copy['description'] ?? null;
+            $userId = $user?->id;
+            $accountId = ! empty($copy['finance_account_id']) ? (int) $copy['finance_account_id'] : $original->finance_account_id;
+            // The correction keeps the day the money came in, unless the form changed it.
+            $date = ! empty($copy['transaction_date']) ? Carbon::parse($copy['transaction_date']) : $original->transaction_date;
+
+            if ($original->category === 'subscription' && $original->player_subscription_id) {
+                $sub = PlayerSubscription::find($original->player_subscription_id);
+                // amount_paid was recomputed (minus the cancelled row) by the observer.
+                $created = $sub
+                    ? $this->payments->subscription($sub->refresh(), $player, $amount, $method, $description, $userId, $accountId, $date)
+                    : [];
+            } elseif ($original->category === 'debt_payment' && ! $original->player_subscription_id) {
+                $created = $this->payments->debt($player, $amount, $method, $description, $userId, $accountId, $date);
+            } else {
+                $created = [$this->payments->playerLevel($player, $original->category, $amount, $method, $description, $userId, $accountId, $date)];
+            }
+
+            if ($created !== []) {
+                $link = ['replaces_transaction_id' => $original->id];
+                // Only a real group: an original paid alone must not wipe the
+                // group a split correction has just given its new rows.
+                if ($original->payment_group) {
+                    $link['payment_group'] = $original->payment_group;
+                }
+                Transaction::whereKey(array_map(fn (Transaction $t) => $t->id, $created))->update($link);
+
+                ActivityRecorder::record($user, ActivityAction::PAYMENT_EDITED, $created[0], [
+                    'amount' => round(array_sum(array_map(fn (Transaction $t) => (float) $t->amount, $created)), 2),
+                ]);
+            }
+
+            return $created;
+        });
+
+        $this->debts->forPlayer($player);
+
+        return $created;
+    }
+}

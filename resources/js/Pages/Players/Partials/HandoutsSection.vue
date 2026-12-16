@@ -18,7 +18,6 @@ const { can } = useCan();
 
 const editing = ref(null);
 const editAction = computed(() => editing.value ? route('players.handouts.update', [props.player.id, editing.value.id]) : '');
-const takenNames = (row) => row.handout.pieces.filter((p) => row.piece_ids.includes(p.id)).map((p) => p.name).join(' · ');
 </script>
 
 <template>
@@ -31,10 +30,15 @@ const takenNames = (row) => row.handout.pieces.filter((p) => row.piece_ids.inclu
                 <div class="min-w-0">
                     <Link :href="route('handouts.show', row.handout.id)" class="text-sm font-medium text-primary-600 hover:underline dark:text-primary-300">{{ row.handout.name }}</Link>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        <span v-if="row.piece_ids.length">{{ takenNames(row) }}</span>
+                        <template v-for="(p, i) in row.handout.pieces" :key="p.id">
+                            <span v-if="i"> · </span>
+                            <span v-if="row.piece_ids.includes(p.id)">{{ p.name }}</span>
+                            <span v-else class="text-slate-400 line-through dark:text-slate-500">{{ p.name }}</span>
+                        </template>
                         <span v-if="row.taken_at"> · <bdi dir="ltr">{{ row.taken_at }}</bdi></span>
                         <span v-if="row.size"> · {{ t('handout.size') }} {{ row.size }}</span>
                         <span v-if="row.shirt_number"> · #{{ row.shirt_number }}</span>
+                        <span v-if="row.handed_by_name"> · {{ t('handout.handed_by') }}: {{ row.handed_by_name }}</span>
                     </p>
                     <p v-if="row.note" class="text-xs text-slate-500 dark:text-slate-400">{{ row.note }}</p>
                 </div>

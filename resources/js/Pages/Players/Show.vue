@@ -18,6 +18,7 @@ import RegistrationsSection from '@/Pages/Players/Partials/RegistrationsSection.
 import AcademicSection from '@/Pages/Players/Partials/AcademicSection.vue';
 import AttendanceSection from '@/Pages/Players/Partials/AttendanceSection.vue';
 import MatchesSection from '@/Pages/Players/Partials/MatchesSection.vue';
+import HandoutsSection from '@/Pages/Players/Partials/HandoutsSection.vue';
 import PlayerDocumentsCard from '@/Components/PlayerDocumentsCard.vue';
 import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
@@ -56,6 +57,8 @@ const props = defineProps({
     currentSchoolYear: { type: Number, default: null },
     // null when the viewer lacks documents/view (the server does not send it).
     documents: { type: Object, default: null },
+    // Free items handed to the player; null without handouts/view.
+    handouts: { type: Array, default: null },
     // Status names and colours for the attendance card; null without attendance/view.
     attendanceCodes: { type: Object, default: null },
 });
@@ -562,6 +565,7 @@ function formatPlainDate(val) {
             <!-- Attendance: fetches its own data (attendance/view) after the profile has painted -->
             <AttendanceSection v-if="can('attendance', 'view')" :player="player" />
             <MatchesSection v-if="can('games', 'view')" :player="player" />
+            <HandoutsSection v-if="handouts" :player="player" :handouts="handouts" />
 
             <!-- Documents: checklist + actions (absent without the documents permission) -->
             <div v-if="documents" class="space-y-3">

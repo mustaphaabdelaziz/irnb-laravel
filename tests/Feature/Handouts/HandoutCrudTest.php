@@ -19,13 +19,6 @@ class HandoutCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // The Vue pages arrive in a later task; the built manifest does not list them yet.
-        $this->withoutVite();
-        config(['inertia.testing.ensure_pages_exist' => false]);
-    }
 
     private function admin(): User
     {

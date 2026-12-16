@@ -14,14 +14,6 @@ class HandoutRightsTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // The Vue pages arrive in a later task; the built manifest does not list them yet.
-        $this->withoutVite();
-        config(['inertia.testing.ensure_pages_exist' => false]);
-    }
-
     private function userWith(array $permissions): User
     {
         return User::factory()->create(['role_id' => Role::factory()->create(['permissions' => $permissions])->id]);

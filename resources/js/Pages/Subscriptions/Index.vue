@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatStrip from '@/Components/Dashboard/StatStrip.vue';
+import SubscriptionTabs from '@/Components/SubscriptionTabs.vue';
 import Pagination from '@/Components/Pagination.vue';
 import Badge from '@/Components/Badge.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
@@ -82,6 +83,8 @@ function destroy() {
                 <IconButton :href="route('subscriptions.create')" icon="plus" :label="t('add_subscription')" variant="primary" data-help="subscriptions-new" />
             </div>
         </template>
+
+        <SubscriptionTabs current="subscriptions" />
 
         <StatStrip :tiles="strip || []" class="mb-4" />
 

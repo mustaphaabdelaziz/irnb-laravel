@@ -24,7 +24,9 @@ export function useNavigation() {
             ] },
             { key: 'members', label: t('nav_members'), icon: 'players', items: [
                 { label: t('players'), href: '/players', icon: 'players', prefix: '/players', module: 'players' },
-                { label: t('subscriptions'), href: '/subscriptions', icon: 'subscriptions', prefix: '/subscriptions', module: 'subscriptions' },
+                // Subscriptions and Handouts share one entry (tabs on the page); either right shows it.
+                { label: t('subscriptions'), href: can('subscriptions', 'view') ? '/subscriptions' : '/handouts', icon: 'subscriptions',
+                    prefix: '/subscriptions', match: /^\/(subscriptions|handouts)(\/|\?|$)/, modules: ['subscriptions', 'handouts'] },
                 { label: t('attendance'), href: '/attendance', icon: 'calendar', prefix: '/attendance', module: 'attendance' },
                 { label: t('coaches'), href: '/coaches', icon: 'members', prefix: '/coaches', module: 'coaches' },
             ] },

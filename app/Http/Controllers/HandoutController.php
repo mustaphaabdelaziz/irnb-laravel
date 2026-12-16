@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Handout\SavePlayerHandoutRequest;
 use App\Http\Requests\Handout\StoreHandoutRequest;
 use App\Models\Branch;
 use App\Models\Category;
@@ -10,6 +11,7 @@ use App\Models\HandoutPiece;
 use App\Models\Player;
 use App\Models\PlayerHandout;
 use App\Models\PlayerStatus;
+use App\Services\Handouts\SavePlayerHandout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -138,6 +140,72 @@ class HandoutController extends Controller
         $handout->delete();
 
         return redirect()->route('handouts.index')->with('success', 'flash.handout_deleted');
+    }
+
+    /** Puts every eligible player not yet listed on it, as "not taken". Never removes anyone. */
+    public function assign(Request $request, Handout $handout): RedirectResponse
+    {
+        $request->validate(['category_id' => ['nullable', 'integer', 'exists:categories,id']]);
+
+        $ids = Player::query()
+            ->eligibleFor($handout, onlyCategory: $request->filled('category_id') ? $request->integer('category_id') : null)
+            ->where('archived', false)
+            ->whereNotIn('id', PlayerHandout::query()->select('player_id')->where('handout_id', $handout->id))
+            ->pluck('id');
+
+        DB::transaction(function () use ($ids, $handout) {
+            $now = now();
+            foreach ($ids->chunk(500) as $chunk) {
+                PlayerHandout::insert($chunk->map(fn ($id) => [
+                    'player_id' => $id, 'handout_id' => $handout->id, 'created_at' => $now, 'updated_at' => $now,
+                ])->values()->all());
+            }
+        });
+
+        return redirect()->route('handouts.show', $handout)
+            ->with('success', ['key' => 'flash.handout_players_assigned', 'params' => ['count' => $ids->count()]]);
+    }
+
+    /** Hand-adds one player; with outside_category only the branch rule is checked. */
+    public function assignOne(Request $request, Handout $handout): RedirectResponse
+    {
+        $request->validate([
+            'player_id' => ['required', 'integer', 'exists:players,id'],
+            'outside_category' => ['nullable', 'boolean'],
+        ]);
+
+        $player = Player::findOrFail($request->integer('player_id'));
+
+        if (PlayerHandout::where('handout_id', $handout->id)->where('player_id', $player->id)->exists()) {
+            return back()->with('error', 'flash.handout_player_already_on');
+        }
+
+        if (! $handout->appliesTo($player, anyCategory: $request->boolean('outside_category'))) {
+            return back()->with('error', 'flash.handout_player_not_eligible');
+        }
+
+        PlayerHandout::create(['player_id' => $player->id, 'handout_id' => $handout->id]);
+
+        return back()->with('success', ['key' => 'flash.handout_player_added', 'params' => ['name' => $player->fullname]]);
+    }
+
+    public function updateRow(SavePlayerHandoutRequest $request, Handout $handout, PlayerHandout $playerHandout, SavePlayerHandout $save): RedirectResponse
+    {
+        $save($playerHandout, $request->validated(), $request->user());
+
+        return back()->with('success', 'flash.handout_row_saved');
+    }
+
+    /** Off the list, only while nothing is ticked: a taken piece is history. */
+    public function destroyRow(Handout $handout, PlayerHandout $playerHandout): RedirectResponse
+    {
+        if ($playerHandout->pieces()->exists()) {
+            return back()->with('error', 'flash.handout_player_has_ticks');
+        }
+
+        $playerHandout->delete();
+
+        return back()->with('success', 'flash.handout_player_removed');
     }
 
     /**

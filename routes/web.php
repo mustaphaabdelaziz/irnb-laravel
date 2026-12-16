@@ -313,6 +313,13 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
 
     // Handouts: free items given to players (uniform, gift). Own module `handouts`.
     Route::resource('handouts', HandoutController::class);
+    Route::post('/handouts/{handout}/assign', [HandoutController::class, 'assign'])->name('handouts.assign');
+    Route::post('/handouts/{handout}/assign-one', [HandoutController::class, 'assignOne'])->name('handouts.assignOne');
+    // {playerHandout} must belong to {handout} (Handout::playerHandouts()).
+    Route::scopeBindings()->group(function () {
+        Route::put('/handouts/{handout}/players/{playerHandout}', [HandoutController::class, 'updateRow'])->name('handouts.players.update');
+        Route::delete('/handouts/{handout}/players/{playerHandout}', [HandoutController::class, 'destroyRow'])->name('handouts.players.destroy');
+    });
 
     // Transactions (export/import declared before the resource so the static paths win)
     Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');

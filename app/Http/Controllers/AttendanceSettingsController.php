@@ -144,13 +144,11 @@ class AttendanceSettingsController extends Controller
 
     public function storeSchedule(Request $request, SlotCoaches $slotCoaches): RedirectResponse
     {
-        $data = $this->validateSchedule($request);
+        [$data, $days] = $this->validateSchedule($request);
         $coaches = $this->scheduleCoaches($request, null);
-        DB::transaction(function () use ($data, $coaches, $slotCoaches, $request) {
-            $schedule = TrainingSchedule::create($data);
-            if ($coaches !== null) {
-                $slotCoaches->save($schedule, $coaches, CoachMoney::canEdit($request->user()));
-            }
+        // Several days ticked: one line per day, each with the same times and coaches.
+        DB::transaction(function () use ($data, $days, $coaches, $slotCoaches, $request) {
+            $this->createScheduleLines($data, $days, $coaches, $slotCoaches, CoachMoney::canEdit($request->user()));
         });
 
         return back()->with('success', 'flash.training_schedule_saved');
@@ -158,10 +156,13 @@ class AttendanceSettingsController extends Controller
 
     public function updateSchedule(Request $request, TrainingSchedule $schedule, SlotCoaches $slotCoaches): RedirectResponse
     {
-        $data = $this->validateSchedule($request, $schedule);
+        [$data, $days] = $this->validateSchedule($request, $schedule);
         $coaches = $this->scheduleCoaches($request, $schedule);
+        // The line keeps its own day while it is still ticked; every other ticked day becomes a new line.
+        $data['weekday'] = in_array($schedule->weekday, $days, true) ? $schedule->weekday : $days[0];
+        $extraDays = array_values(array_diff($days, [$data['weekday']]));
         // One transaction: see purgeFuturePlanned().
-        DB::transaction(function () use ($schedule, $data, $coaches, $slotCoaches, $request) {
+        DB::transaction(function () use ($schedule, $data, $extraDays, $coaches, $slotCoaches, $request) {
             $schedule->update($data);
             // Sessions of this line nobody marked follow its group: past ones, and moved ones
             // the purge leaves alone. Saved sessions keep their group; their list is their marks.
@@ -174,9 +175,32 @@ class AttendanceSettingsController extends Controller
             if ($coaches !== null) {
                 $slotCoaches->save($schedule, $coaches, CoachMoney::canEdit($request->user()));
             }
+            if ($extraDays !== []) {
+                // The new lines copy the saved line: its coaches (active ones) with their prices.
+                $copy = $schedule->coaches()->where('coaches.is_active', true)->get()->map(fn (Coach $c) => [
+                    'coach_id' => $c->id, 'role' => $c->pivot->role, 'rate' => $c->pivot->rate,
+                ])->all();
+                $this->createScheduleLines($data, $extraDays, $copy, $slotCoaches, true);
+            }
         });
 
         return back()->with('success', 'flash.training_schedule_saved');
+    }
+
+    /**
+     * One weekly line per day, the same times, group and coaches on each.
+     *
+     * @param  list<int>  $days
+     * @param  list<array{coach_id: int|string, role: string, rate?: mixed}>|null  $coaches  null = none
+     */
+    private function createScheduleLines(array $data, array $days, ?array $coaches, SlotCoaches $slotCoaches, bool $editsMoney): void
+    {
+        foreach ($days as $day) {
+            $line = TrainingSchedule::create(['weekday' => $day] + $data);
+            if ($coaches !== null && $coaches !== []) {
+                $slotCoaches->save($line, $coaches, $editsMoney);
+            }
+        }
     }
 
     public function destroySchedule(TrainingSchedule $schedule): RedirectResponse
@@ -311,18 +335,35 @@ class AttendanceSettingsController extends Controller
         return $rows;
     }
 
+    /**
+     * The line's fields, without its day, and the ticked days (ISO 1..7,
+     * ascending): `weekdays` from the page, or one `weekday`.
+     *
+     * @return array{0: array<string, mixed>, 1: list<int>}
+     */
     private function validateSchedule(Request $request, ?TrainingSchedule $schedule = null): array
     {
         $data = $request->validate([
             'branch_id' => [Rule::requiredIf(fn () => Branch::exists()), 'nullable', 'integer', 'exists:branches,id'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'group_id' => ['nullable', 'integer'],
-            'weekday' => ['required', 'integer', 'between:1,7'],
+            'weekdays' => ['required_without:weekday', 'array'],
+            'weekdays.*' => ['integer', 'between:1,7', 'distinct'],
+            'weekday' => ['required_without:weekdays', 'integer', 'between:1,7'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
             'valid_from' => ['required', 'date_format:Y-m-d'],
             'valid_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:valid_from'],
+        ], [
+            'weekdays.required_without' => 'att.error.weekday_required',
+            'weekday.required_without' => 'att.error.weekday_required',
         ]);
+        $days = array_map('intval', $data['weekdays'] ?? [$data['weekday']]);
+        if ($days === []) {
+            throw ValidationException::withMessages(['weekdays' => 'att.error.weekday_required']);
+        }
+        sort($days);
+        unset($data['weekdays'], $data['weekday']);
         $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
         CategoryOwnership::assertIn('category_id', $data['category_id'], $branchId, $schedule !== null && $schedule->branch_id === $branchId ? $schedule->category_id : null);
 
@@ -335,7 +376,7 @@ class AttendanceSettingsController extends Controller
             throw ValidationException::withMessages(['group_id' => 'att.error.group_other_category']);
         }
 
-        return $data;
+        return [$data, $days];
     }
 
     /**

@@ -26,6 +26,69 @@ class ScheduleCoachesHttpTest extends TestCase
     }
 
     #[Test]
+    public function several_ticked_days_add_one_line_per_day_with_the_same_coaches(): void
+    {
+        $u15 = $this->category();
+        $coach = $this->paidCoach();
+        $payload = ['weekdays' => [5, 1, 3]] + $this->payload($u15->id, [['coach_id' => $coach->id, 'role' => 'head', 'rate' => '1500']]);
+        unset($payload['weekday']);
+
+        $this->actingAs($this->userWith(['attendance' => ['view', 'add', 'edit'], 'finance' => ['view', 'edit']]))
+            ->post(route('attendance.schedules.store'), $payload)
+            ->assertSessionHasNoErrors()->assertSessionHas('success', 'flash.training_schedule_saved');
+
+        $lines = TrainingSchedule::orderBy('weekday')->get();
+        $this->assertSame([1, 3, 5], $lines->pluck('weekday')->map(fn ($d) => (int) $d)->all());
+        foreach ($lines as $line) {
+            $this->assertSame('18:00', $line->start_time);
+            $this->assertEquals(1500, (float) $line->coaches()->sole()->pivot->rate);
+        }
+    }
+
+    #[Test]
+    public function no_ticked_day_is_refused(): void
+    {
+        $u15 = $this->category();
+        $payload = ['weekdays' => []] + $this->payload($u15->id, []);
+        unset($payload['weekday']);
+
+        $this->actingAs($this->userWith(['attendance' => ['view', 'add', 'edit']]))
+            ->post(route('attendance.schedules.store'), $payload)
+            ->assertSessionHasErrors(['weekdays' => 'att.error.weekday_required']);
+        $this->assertSame(0, TrainingSchedule::count());
+    }
+
+    #[Test]
+    public function editing_a_line_with_more_days_keeps_its_day_and_copies_it_to_the_others(): void
+    {
+        $u15 = $this->category();
+        $coach = $this->paidCoach();
+        $finance = $this->userWith(['attendance' => ['view', 'add', 'edit'], 'finance' => ['view', 'edit']]);
+        $this->actingAs($finance)->post(route('attendance.schedules.store'),
+            $this->payload($u15->id, [['coach_id' => $coach->id, 'role' => 'head', 'rate' => '900']]))->assertSessionHasNoErrors();
+        $slot = TrainingSchedule::sole(); // Tuesday
+
+        // A user without Finance ticks Monday too: the new line still copies the saved price.
+        $payload = ['weekdays' => [1, 2], 'start_time' => '17:00', 'end_time' => '18:30'] + $this->payload($u15->id, [['coach_id' => $coach->id, 'role' => 'head', 'rate' => '']]);
+        unset($payload['weekday']);
+        $this->actingAs($this->userWith(['attendance' => ['view', 'add', 'edit']]))
+            ->put(route('attendance.schedules.update', $slot), $payload)->assertSessionHasNoErrors();
+
+        $this->assertSame(2, (int) $slot->fresh()->weekday);
+        $this->assertSame('17:00', $slot->fresh()->start_time);
+        $new = TrainingSchedule::whereKeyNot($slot->id)->sole();
+        $this->assertSame(1, (int) $new->weekday);
+        $this->assertSame('17:00', $new->start_time);
+        $this->assertEquals(900, (float) $new->coaches()->sole()->pivot->rate);
+
+        // Unticking its own day moves the line to the first ticked one.
+        $payload['weekdays'] = [4];
+        $this->actingAs($finance)->put(route('attendance.schedules.update', $slot), $payload)->assertSessionHasNoErrors();
+        $this->assertSame(4, (int) $slot->fresh()->weekday);
+        $this->assertSame(2, TrainingSchedule::count());
+    }
+
+    #[Test]
     public function the_weekly_plan_saves_coaches_and_prices_only_for_finance_editors(): void
     {
         $u15 = $this->category();

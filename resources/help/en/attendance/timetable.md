@@ -23,7 +23,7 @@ At the top of the page, click the button with three lines, each with a small cir
 :::
 
 :::step Fill in the Friday session row
-In the “Weekly schedule” card, choose “Football” in “Branch”. In “Category”, choose “أقل من 17 سنة”. In “Day”, choose “Friday”. “Start” 18:00 and “End” 19:30 are already filled in. “From” holds today's date: the schedule starts on that day. Leave “Until” empty: the schedule goes on with no end.
+In the “Weekly schedule” card, choose “Football” in “Branch”. In “Category”, choose “أقل من 17 سنة”. In “Day”, choose “Friday”. You can choose several days at once: each day gets its own row. “Start” 18:00 and “End” 19:30 are already filled in. “From” holds today's date: the schedule starts on that day. Leave “Until” empty: the schedule goes on with no end.
 ::figure set-schedule ring=set-schedule-form
 :::
 

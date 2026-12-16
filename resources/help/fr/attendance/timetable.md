@@ -23,7 +23,7 @@ En haut de la page, cliquez sur le bouton avec trois lignes portant chacune un p
 :::
 
 :::step Remplissez la ligne de la séance du vendredi
-Dans la carte « Horaire hebdomadaire », choisissez « Football » dans « Section ». Dans « Catégorie », choisissez « أقل من 17 سنة ». Dans « Jour », choisissez « vendredi ». « Début » 18:00 et « Fin » 19:30 sont déjà écrits. « Du » contient la date du jour : l'horaire commence ce jour-là. Laissez « Au » vide : l'horaire continue sans fin.
+Dans la carte « Horaire hebdomadaire », choisissez « Football » dans « Section ». Dans « Catégorie », choisissez « أقل من 17 سنة ». Dans « Jour », choisissez « vendredi ». Vous pouvez choisir plusieurs jours à la fois : chaque jour a sa propre ligne. « Début » 18:00 et « Fin » 19:30 sont déjà écrits. « Du » contient la date du jour : l'horaire commence ce jour-là. Laissez « Au » vide : l'horaire continue sans fin.
 ::figure set-schedule ring=set-schedule-form
 :::
 

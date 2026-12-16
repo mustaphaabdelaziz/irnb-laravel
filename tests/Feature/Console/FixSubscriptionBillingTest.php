@@ -68,14 +68,15 @@ class FixSubscriptionBillingTest extends TestCase
     }
 
     #[Test]
-    public function force_deletes_bills_links_payments_and_recomputes(): void
+    public function force_cancels_bills_links_payments_and_recomputes(): void
     {
         ['player' => $player, 'ps' => $ps, 'payment' => $payment] = $this->seedLegacy();
 
         $this->artisan('finance:fix-subscription-billing --force')->assertSuccessful();
 
-        // bill gone, payment kept + linked
-        $this->assertDatabaseMissing('transactions', ['status' => 'Unpaid', 'category' => 'subscription']);
+        // bill cancelled (never deleted), payment kept + linked
+        $this->assertDatabaseMissing('transactions', ['status' => 'Unpaid', 'category' => 'subscription', 'archived' => false]);
+        $this->assertDatabaseHas('transactions', ['status' => 'Unpaid', 'category' => 'subscription', 'archived' => true, 'cancel_reason' => 'finance:fix-subscription-billing']);
         $this->assertSame($ps->id, $payment->fresh()->player_subscription_id);
         // recomputed: paid=1200, debt = 2000-1200 = 800
         $this->assertSame(1200.0, (float) $ps->fresh()->amount_paid);

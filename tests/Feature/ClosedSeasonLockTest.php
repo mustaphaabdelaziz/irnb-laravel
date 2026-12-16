@@ -76,7 +76,7 @@ class ClosedSeasonLockTest extends TestCase
         } catch (ClosedFiscalYearException) {
         }
 
-        $this->expectException(ClosedFiscalYearException::class);
+        $this->expectException(\App\Exceptions\TransactionDeletionForbidden::class);
         $tx->delete();
     }
 

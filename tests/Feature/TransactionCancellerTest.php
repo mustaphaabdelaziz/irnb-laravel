@@ -229,4 +229,13 @@ class TransactionCancellerTest extends TestCase
         $this->assertSame(0.0, (float) $sub->fresh()->amount_paid);
         $this->assertSame(2000.0, (float) $player->fresh()->outstanding_debt);
     }
+
+    #[Test]
+    public function an_eloquent_delete_is_forbidden(): void
+    {
+        $tx = $this->tx();
+
+        $this->expectException(\App\Exceptions\TransactionDeletionForbidden::class);
+        $tx->delete();
+    }
 }

@@ -89,6 +89,16 @@ $routes = [
     'equipment.items.mark-found' => ActivityAction::EQUIPMENT_MARKED_FOUND,
     'inventory.destroy' => ActivityAction::STOCKTAKE_DELETED,
 
+    // handouts
+    'handouts.store' => ActivityAction::HANDOUT_CREATED,
+    'handouts.update' => ActivityAction::HANDOUT_UPDATED,
+    'handouts.destroy' => ActivityAction::HANDOUT_DELETED,
+    'handouts.assign' => ActivityAction::HANDOUT_PLAYERS_ASSIGNED,
+    'handouts.assignOne' => ActivityAction::HANDOUT_PLAYERS_ASSIGNED,
+    'handouts.players.update' => ActivityAction::HANDOUT_ROW_SAVED,
+    'players.handouts.update' => ActivityAction::HANDOUT_ROW_SAVED,
+    'handouts.players.destroy' => ActivityAction::HANDOUT_PLAYER_REMOVED,
+
     // board
     'board.meetings.update' => ActivityAction::MEETING_UPDATED,
     'board.meetings.attendance' => ActivityAction::MEETING_UPDATED,

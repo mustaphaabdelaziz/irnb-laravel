@@ -53,6 +53,19 @@ class ActivityAction
 
     const EQUIPMENT_RETURNED = 'equipment_returned';
 
+    // handouts (free items: uniform, gift) — recorded from the route map in config/activity.php
+    const HANDOUT_CREATED = 'handout_created';
+
+    const HANDOUT_UPDATED = 'handout_updated';
+
+    const HANDOUT_DELETED = 'handout_deleted';
+
+    const HANDOUT_PLAYERS_ASSIGNED = 'handout_players_assigned';
+
+    const HANDOUT_ROW_SAVED = 'handout_row_saved';
+
+    const HANDOUT_PLAYER_REMOVED = 'handout_player_removed';
+
     const STOCKTAKE_STARTED = 'stocktake_started';
 
     const STOCKTAKE_COMPLETED = 'stocktake_completed';
@@ -357,6 +370,12 @@ class ActivityAction
         self::EQUIPMENT_RENTED,
         self::EQUIPMENT_ASSIGNED,
         self::EQUIPMENT_RETURNED,
+        self::HANDOUT_CREATED,
+        self::HANDOUT_UPDATED,
+        self::HANDOUT_DELETED,
+        self::HANDOUT_PLAYERS_ASSIGNED,
+        self::HANDOUT_ROW_SAVED,
+        self::HANDOUT_PLAYER_REMOVED,
         self::STOCKTAKE_STARTED,
         self::STOCKTAKE_COMPLETED,
         self::MEETING_CREATED,
@@ -545,6 +564,12 @@ class ActivityAction
             self::EQUIPMENT_RENTED,
             self::EQUIPMENT_ASSIGNED,
             self::EQUIPMENT_RETURNED,
+            self::HANDOUT_CREATED,
+            self::HANDOUT_UPDATED,
+            self::HANDOUT_DELETED,
+            self::HANDOUT_PLAYERS_ASSIGNED,
+            self::HANDOUT_ROW_SAVED,
+            self::HANDOUT_PLAYER_REMOVED,
             self::STOCKTAKE_STARTED,
             self::STOCKTAKE_COMPLETED,
             self::EQUIPMENT_UPDATED,

@@ -21,7 +21,7 @@ class Role extends Model
      * others (2026-10).
      */
     public const MODULE_GROUPS = [
-        'members' => ['players', 'documents', 'attendance', 'coaches', 'subscriptions'],
+        'members' => ['players', 'documents', 'attendance', 'coaches', 'subscriptions', 'handouts'],
         'competitions' => ['teams', 'competitions', 'games'],
         'finance' => ['transactions', 'payment_orders', 'purchase_orders', 'finance', 'reports'],
         'equipment' => ['equipment', 'inventory'],
@@ -39,7 +39,7 @@ class Role extends Model
 
     /** Permission-controlled modules. */
     public const MODULES = [
-        'players', 'documents', 'attendance', 'coaches', 'subscriptions',
+        'players', 'documents', 'attendance', 'coaches', 'subscriptions', 'handouts',
         'teams', 'competitions', 'games',
         'transactions', 'payment_orders', 'purchase_orders', 'finance', 'reports',
         'equipment', 'inventory',

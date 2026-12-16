@@ -15,6 +15,9 @@ return [
         'competitions' => 'competitions',
         'games' => 'games',
         'subscriptions' => 'subscriptions',
+        'handouts' => 'handouts',
+        // The player page's handout rows are the handouts right, not players.
+        'players.handouts' => 'handouts',
         'transactions' => 'transactions',
         'payment-orders' => 'payment_orders',
         'purchase-orders' => 'purchase_orders',
@@ -94,6 +97,9 @@ return [
         // Missing-document details are the documents right (the controller also asks players → view).
         'players.print-documents' => ['documents', 'view'],
         'subscriptions.print-list' => ['subscriptions', 'view'],
+        // "print-list" is not a view verb; removing a player from a handout's list is editing it.
+        'handouts.print-list' => ['handouts', 'view'],
+        'handouts.players.destroy' => ['handouts', 'edit'],
         'players.board-table' => ['players', 'view'],
         'players.academic-results' => ['players', 'view'],
         // Finding and merging duplicates is its own right (Role::EXTRA_ACTIONS): a merge deletes a player.

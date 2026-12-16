@@ -58,6 +58,7 @@ use App\Http\Controllers\GamePlayerStatsController;
 use App\Http\Controllers\GameReportController;
 use App\Http\Controllers\GameSheetController;
 use App\Http\Controllers\GameStatsController;
+use App\Http\Controllers\HandoutController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InventoryController;
@@ -309,6 +310,9 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::post('/subscriptions/{subscription}/assign-one', [SubscriptionController::class, 'assignOne'])->name('subscriptions.assignOne');
     Route::get('/subscriptions/{subscription}/export', [SubscriptionController::class, 'export'])->name('subscriptions.export');
     Route::get('/subscriptions/{subscription}/print-list', [SubscriptionController::class, 'printList'])->name('subscriptions.print-list');
+
+    // Handouts: free items given to players (uniform, gift). Own module `handouts`.
+    Route::resource('handouts', HandoutController::class);
 
     // Transactions (export/import declared before the resource so the static paths win)
     Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');

@@ -319,6 +319,11 @@ const editingId = ref(null);
 const editForm = useForm({ amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
 
 function openEdit(tx) {
+    // The payment form below writes player income: other rows use the transaction form.
+    if (!tx.is_player_payment) {
+        router.visit(route('transactions.edit', tx.id));
+        return;
+    }
     editingId.value = tx.id;
     editForm.amount = tx.amount;
     editForm.payment_method = tx.payment_method || 'cash';
@@ -341,8 +346,10 @@ function submitEdit() {
 
 // Remove = cancel with a reason (never delete); the correction may be entered at once.
 const cancellingPayment = ref(null);
+// Only a real player payment gets the inline correction; any other row linked
+// to the player (an expense, a general income) opens the Correct page.
 function askRemove(tx) {
-    cancellingPayment.value = { ...tx, is_player_payment: true, related_entity_id: props.player.id };
+    cancellingPayment.value = { ...tx, is_player_payment: !!tx.is_player_payment, related_entity_id: props.player.id };
 }
 
 // --- Edit / remove a subscription obligation line ---

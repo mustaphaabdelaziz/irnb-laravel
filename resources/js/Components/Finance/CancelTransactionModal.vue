@@ -10,6 +10,8 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan';
 import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
+import { useStatusLabel } from '@/Composables/useStatusLabel';
+import { paymentMethodOptions } from '@/lib/statusLabels';
 
 // Cancelling replaces deleting (spec 2026-12-16): a reason, and optionally
 // the corrected transaction. A player payment's copy is entered here; any
@@ -24,10 +26,13 @@ const emit = defineEmits(['close', 'done']);
 const { t } = useI18n();
 const { can } = useCan();
 const { accountLabel } = useFinanceAccountLabel();
+const { statusLabel } = useStatusLabel();
 
 const isBulk = computed(() => Array.isArray(props.ids));
 const playerPayment = computed(() => !isBulk.value && !!props.transaction?.is_player_payment);
 const canCopy = computed(() => !isBulk.value && can('transactions', 'add'));
+// The transaction form's methods, plus the original's own if it is outside them.
+const methods = computed(() => paymentMethodOptions(props.transaction?.payment_method));
 
 // Per-instance prefix so the label/field ids stay unique on the page.
 const uid = Math.random().toString(36).slice(2, 8);
@@ -109,9 +114,7 @@ function submit() {
                     <div>
                         <InputLabel :value="t('payment_method')" :for="methodId" />
                         <select :id="methodId" v-model="form.payment_method" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700">
-                            <option value="cash">{{ t('cash') }}</option>
-                            <option value="ccp">{{ t('ccp') }}</option>
-                            <option value="baridimob">{{ t('baridimob') }}</option>
+                            <option v-for="method in methods" :key="method" :value="method">{{ statusLabel('payment_method', method) }}</option>
                         </select>
                     </div>
                     <div v-if="financeAccounts.length">

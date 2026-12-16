@@ -14,3 +14,12 @@ test('unpaid, unknown and empty statuses read as rose', () => {
         assert.equal(paymentStatusColor(code), 'rose');
     }
 });
+
+test('payment method options: the full form list, plus a stored value outside it', async () => {
+    const { paymentMethodOptions } = await import('../../resources/js/lib/statusLabels.js');
+    const all = ['cash', 'bank', 'ccp', 'baridimob', 'cheque', 'other'];
+    assert.deepEqual(paymentMethodOptions(), all);
+    assert.deepEqual(paymentMethodOptions('cheque'), all);
+    assert.deepEqual(paymentMethodOptions('virement ancien'), [...all, 'virement ancien']);
+    assert.deepEqual(paymentMethodOptions(''), all);
+});

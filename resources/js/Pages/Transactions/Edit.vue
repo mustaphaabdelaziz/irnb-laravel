@@ -17,6 +17,8 @@ defineProps({
     suppliers: { type: Array, default: () => [] },
     boardMeetings: { type: Array, default: () => [] },
     coachLocked: { type: Boolean, default: false },
+    moneyLock: { type: String, default: null },
+    playerPayment: { type: Boolean, default: false },
 });
 </script>
 
@@ -29,6 +31,6 @@ defineProps({
                 <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('edit') }}</h1>
             </div>
         </template>
-        <TransactionForm :transaction="transaction" :finance-categories="financeCategories" :finance-accounts="financeAccounts" :players="players" :club-ccp="clubCcp" :default-finance-account-id="defaultFinanceAccountId" :locked-account="lockedAccount" :suppliers="suppliers" :board-meetings="boardMeetings" :coach-locked="coachLocked" />
+        <TransactionForm :transaction="transaction" :finance-categories="financeCategories" :finance-accounts="financeAccounts" :players="players" :club-ccp="clubCcp" :default-finance-account-id="defaultFinanceAccountId" :locked-account="lockedAccount" :suppliers="suppliers" :board-meetings="boardMeetings" :coach-locked="coachLocked" :money-lock="moneyLock" :player-payment="playerPayment" />
     </AuthenticatedLayout>
 </template>

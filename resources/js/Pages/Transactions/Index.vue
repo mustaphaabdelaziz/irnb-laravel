@@ -359,7 +359,7 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                                     </span>
                                     <Link v-if="tx.player_summary" :href="route('players.show', tx.player_summary.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
                                     <Badge v-if="tx.archived" :label="t('tx.cancelled_badge')" color="rose" />
-                                    <Link v-for="r in tx.replacements" :key="r.id" :href="route('transactions.show', r.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300" dir="ltr">{{ t('tx.replaced_by', { id: r.id }) }}</Link>
+                                    <Link v-for="r in tx.replacements" :key="r.id" :href="route('transactions.show', r.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ t('tx.replaced_by') }} <bdi dir="ltr">{{ t('tx.id_ref', { id: r.id }) }}</bdi></Link>
                                     <div class="ms-auto flex items-center gap-1">
                                         <IconButton v-if="canEdit && !tx.archived" :href="route('transactions.edit', tx.id)" icon="pencil" :label="t('edit')" plain size="sm" />
                                         <IconButton v-if="canCancel && !tx.archived" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" @click="cancelling = tx" />
@@ -411,7 +411,7 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                                         <Link :href="route('transactions.show', tx.id)" :data-help="txIndex === 0 ? 'tx-row-first' : undefined" class="line-clamp-2 break-words font-medium text-slate-900 hover:text-primary-600 dark:text-slate-100 dark:hover:text-primary-300" :class="tx.archived ? 'line-through decoration-slate-400' : ''">{{ titleOf(tx) }}</Link>
                                         <span v-if="tx.archived || tx.replacements?.length" class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                                             <Badge v-if="tx.archived" :label="t('tx.cancelled_badge')" color="rose" />
-                                            <Link v-for="r in tx.replacements" :key="r.id" :href="route('transactions.show', r.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300" dir="ltr">{{ t('tx.replaced_by', { id: r.id }) }}</Link>
+                                            <Link v-for="r in tx.replacements" :key="r.id" :href="route('transactions.show', r.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ t('tx.replaced_by') }} <bdi dir="ltr">{{ t('tx.id_ref', { id: r.id }) }}</bdi></Link>
                                         </span>
                                         <span v-if="tx.description" class="line-clamp-1 break-all text-xs text-slate-500 dark:text-slate-400" :title="tx.description">{{ tx.description }}</span>
                                         <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400 2xl:hidden">

@@ -26,12 +26,20 @@ const props = defineProps({
     boardMeetings: { type: Array, default: () => [] },
     // A coach payment counts through this expense: its amount and type cannot change.
     coachLocked: { type: Boolean, default: false },
+    // A payment order or an equipment lot points at it: amount, type and category cannot change.
+    moneyLock: { type: String, default: null },
+    // A player payment: its type and category cannot change (its amount still can).
+    playerPayment: { type: Boolean, default: false },
     // Set on the Correct page: the form saves as «cancel the original + record this».
     cancelReason: { type: String, default: null },
 });
 
 const isEdit = !!props.transaction;
 const isCorrect = props.cancelReason !== null;
+const typeLocked = computed(() => props.coachLocked || !!props.moneyLock || props.playerPayment);
+const categoryLocked = computed(() => !!props.moneyLock || props.playerPayment);
+const amountLocked = computed(() => props.coachLocked || !!props.moneyLock);
+const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment' })[props.moneyLock] || null);
 
 // Today on the user's clock: toISOString() is UTC, a day behind before 1 AM in Algeria.
 const today = localToday;
@@ -128,7 +136,7 @@ function submit() {
             <div class="grid gap-4 sm:grid-cols-2">
                 <div data-help="txf-type">
                     <InputLabel :value="t('type')" />
-                    <select v-model="form.transaction_type" @change="onTypeChange" :disabled="coachLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
+                    <select v-model="form.transaction_type" @change="onTypeChange" :disabled="typeLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
                         <option value="income">{{ t('income') }}</option>
                         <option value="expense">{{ t('expense') }}</option>
                     </select>
@@ -136,20 +144,22 @@ function submit() {
                 </div>
                 <div data-help="txf-category">
                     <InputLabel :value="t('category')" />
-                    <select v-model="form.finance_category_id" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm" required>
+                    <select v-model="form.finance_category_id" :disabled="categoryLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
                         <option value="" disabled>-</option>
                         <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.localized_name || c.name }}</option>
                     </select>
                     <InputError :message="form.errors.finance_category_id" class="mt-1" />
                 </div>
             </div>
+            <p v-if="playerPayment" class="-mt-2 text-xs text-amber-700 dark:text-amber-300">{{ t('tx.locked_player_payment') }}</p>
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div data-help="txf-amount">
                     <InputLabel :value="t('amount')" />
-                    <TextInput v-model="form.amount" type="number" step="0.01" min="0" :disabled="coachLocked" class="mt-1 w-full" required />
+                    <TextInput v-model="form.amount" type="number" step="0.01" min="0" :disabled="amountLocked" class="mt-1 w-full" required />
                     <InputError :message="form.errors.amount" class="mt-1" />
                     <p v-if="coachLocked" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t('coach.locked_by_payment') }}</p>
+                    <p v-else-if="lockHint" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t(lockHint) }}</p>
                 </div>
                 <div data-help="txf-date">
                     <InputLabel :value="t('date')" />
@@ -293,7 +303,8 @@ function submit() {
         </div>
 
         <div class="flex items-center justify-end gap-3">
-            <Link :href="route('transactions.index')"><SecondaryButton type="button">{{ t('cancel') }}</SecondaryButton></Link>
+            <!-- Correct page: back to the transaction being corrected. -->
+            <Link :href="isCorrect ? route('transactions.show', transaction.id) : route('transactions.index')"><SecondaryButton type="button">{{ t('cancel') }}</SecondaryButton></Link>
             <PrimaryButton :disabled="form.processing" data-help="txf-save">{{ isCorrect ? t('tx.correct_save') : isEdit ? t('save_changes') : t('save') }}</PrimaryButton>
         </div>
     </form>

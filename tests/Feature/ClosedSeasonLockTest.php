@@ -65,7 +65,7 @@ class ClosedSeasonLockTest extends TestCase
     }
 
     #[Test]
-    public function a_transaction_in_a_closed_season_cannot_be_archived_or_deleted(): void
+    public function a_transaction_in_a_closed_season_cannot_be_archived_and_never_deleted(): void
     {
         $tx = $this->tx('2026-10-01');
         $this->close(2027);

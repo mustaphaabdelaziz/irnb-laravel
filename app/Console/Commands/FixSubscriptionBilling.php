@@ -64,11 +64,12 @@ class FixSubscriptionBilling extends Command
             ->where('transaction_type', 'income')
             ->where('category', 'subscription')
             ->where('status', 'Unpaid');
-        $billCount = (clone $billsQuery)->count();
+        $billCount = (clone $billsQuery)->where('archived', false)->count();
 
         if ($this->option('force')) {
             // Never deleted (spec 2026-12-16): the bills are cancelled, which takes
             // them out of every total exactly as deleting did.
+            // cancelled_by stays null: a console command has no acting user.
             (clone $billsQuery)->where('archived', false)->update([
                 'archived' => true,
                 'cancelled_at' => now(),

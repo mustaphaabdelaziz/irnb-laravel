@@ -11,8 +11,9 @@ use RecursiveIteratorIterator;
 class NoTransactionDeletesTest extends TestCase
 {
     private const PATTERNS = [
-        '/Transaction::[^;]*->delete\(\)/s',
-        "/table\\(\\s*['\"]transactions['\"]\\s*\\)[^;]*->delete\\(\\)/s",
+        '/\bTransaction::[^;]*->(delete|forceDelete)\(\)/s',
+        '/\bTransaction::(destroy|truncate)\(/',
+        "/table\\(\\s*['\"]transactions['\"]\\s*\\)[^;]*->(delete|truncate)\\(\\)/s",
         '/[tT]ransactions\(\)[^;]*->delete\(\)/s',
     ];
 
@@ -30,6 +31,7 @@ class NoTransactionDeletesTest extends TestCase
             foreach (self::PATTERNS as $pattern) {
                 if (preg_match($pattern, $code)) {
                     $hits[] = $file->getPathname();
+                    break;
                 }
             }
         }

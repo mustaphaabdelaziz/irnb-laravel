@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { localToday } from '@/lib/localDate';
+import { transactionPayload } from '@/lib/transactionPayload';
 
 const { t } = useI18n();
 const props = defineProps({
@@ -59,6 +60,8 @@ const form = useForm({
     status: props.transaction?.status || 'Paid',
     related_entity_id: props.transaction?.related_entity_type === 'Player' ? (props.transaction?.related_entity_id || '') : '',
     receipt: null,
+    // Only sent on the Correct page (see transactionPayload).
+    reason: props.cancelReason ?? '',
 });
 
 const categoryOptions = computed(() => props.financeCategories.filter((c) => c.type === form.transaction_type));
@@ -98,15 +101,7 @@ function useClubCcp() {
 }
 
 function submit() {
-    form.transform((data) => ({
-        ...data,
-        related_entity_id: data.related_entity_id || null,
-        supplier_id: data.supplier_id || null,
-        board_meeting_id: data.board_meeting_id || null,
-        related_entity_type: data.related_entity_id ? 'Player' : null,
-        ...(isEdit && !isCorrect ? { _method: 'put' } : {}),
-        ...(isCorrect ? { with_copy: true } : {}),
-    })).post(
+    form.transform((data) => transactionPayload(data, { isEdit, isCorrect })).post(
         isCorrect ? route('transactions.cancel', props.transaction.id)
             : isEdit ? route('transactions.update', props.transaction.id)
                 : route('transactions.store'),

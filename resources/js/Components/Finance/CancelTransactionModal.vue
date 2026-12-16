@@ -29,18 +29,28 @@ const isBulk = computed(() => Array.isArray(props.ids));
 const playerPayment = computed(() => !isBulk.value && !!props.transaction?.is_player_payment);
 const canCopy = computed(() => !isBulk.value && can('transactions', 'add'));
 
+// Per-instance prefix so the label/field ids stay unique on the page.
+const uid = Math.random().toString(36).slice(2, 8);
+const reasonId = `cancel-reason-${uid}`;
+const amountId = `cancel-amount-${uid}`;
+const methodId = `cancel-method-${uid}`;
+const accountId = `cancel-account-${uid}`;
+const descriptionId = `cancel-description-${uid}`;
+
 const form = useForm({ reason: '', with_copy: false, amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
 
+// Set every field explicitly: after a successful submit Inertia makes the
+// submitted data the form's defaults, so reset() would restore the previous
+// transaction's reason and copy choice.
 watch(() => props.show, (open) => {
     if (!open) return;
-    form.reset();
     form.clearErrors();
-    if (props.transaction) {
-        form.amount = props.transaction.amount;
-        form.payment_method = props.transaction.payment_method || 'cash';
-        form.finance_account_id = props.transaction.finance_account_id || '';
-        form.description = props.transaction.description || '';
-    }
+    form.reason = '';
+    form.with_copy = false;
+    form.amount = props.transaction ? props.transaction.amount : '';
+    form.payment_method = props.transaction ? (props.transaction.payment_method || 'cash') : 'cash';
+    form.finance_account_id = props.transaction ? (props.transaction.finance_account_id || '') : '';
+    form.description = props.transaction ? (props.transaction.description || '') : '';
 });
 
 const close = () => emit('close');
@@ -78,8 +88,8 @@ function submit() {
 
             <div class="mt-4 space-y-4">
                 <div>
-                    <InputLabel :value="t('tx.cancel_reason')" />
-                    <textarea v-model="form.reason" rows="2" maxlength="500" required data-help="tx-cancel-reason"
+                    <InputLabel :value="t('tx.cancel_reason')" :for="reasonId" />
+                    <textarea :id="reasonId" v-model="form.reason" rows="2" maxlength="500" required data-help="tx-cancel-reason"
                         class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700" />
                     <InputError :message="form.errors.reason" class="mt-1" />
                 </div>
@@ -92,28 +102,28 @@ function submit() {
 
                 <template v-if="playerPayment && form.with_copy">
                     <div>
-                        <InputLabel :value="t('amount')" />
-                        <TextInput v-model="form.amount" type="number" step="0.01" min="0.01" class="mt-1 w-full" required />
+                        <InputLabel :value="t('amount')" :for="amountId" />
+                        <TextInput :id="amountId" v-model="form.amount" type="number" step="0.01" min="0.01" class="mt-1 w-full" required />
                         <InputError :message="form.errors.amount" class="mt-1" />
                     </div>
                     <div>
-                        <InputLabel :value="t('payment_method')" />
-                        <select v-model="form.payment_method" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700">
+                        <InputLabel :value="t('payment_method')" :for="methodId" />
+                        <select :id="methodId" v-model="form.payment_method" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700">
                             <option value="cash">{{ t('cash') }}</option>
                             <option value="ccp">{{ t('ccp') }}</option>
                             <option value="baridimob">{{ t('baridimob') }}</option>
                         </select>
                     </div>
                     <div v-if="financeAccounts.length">
-                        <InputLabel :value="t('destination_register')" />
-                        <select v-model="form.finance_account_id" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700">
+                        <InputLabel :value="t('destination_register')" :for="accountId" />
+                        <select :id="accountId" v-model="form.finance_account_id" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700">
                             <option v-for="account in financeAccounts" :key="account.id" :value="account.id">{{ accountLabel(account) }}</option>
                         </select>
                         <InputError :message="form.errors.finance_account_id" class="mt-1" />
                     </div>
                     <div>
-                        <InputLabel :value="t('description')" />
-                        <textarea v-model="form.description" rows="2" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700" />
+                        <InputLabel :value="t('description')" :for="descriptionId" />
+                        <textarea :id="descriptionId" v-model="form.description" rows="2" class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700" />
                     </div>
                 </template>
             </div>

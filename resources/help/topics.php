@@ -8,7 +8,7 @@ return [
     'topics' => [
         'getting-started' => ['icon' => 'home', 'module' => null, 'articles' => ['login', 'two-step-sign-in', 'find-your-way', 'profile-password', 'install-app']],
         'players' => ['icon' => 'players', 'module' => 'players', 'articles' => ['add-player', 'find-player', 'player-page', 'edit-player', 'documents', 'branch-registrations', 'status-history', 'merge-duplicates']],
-        'subscriptions' => ['icon' => 'subscriptions', 'module' => 'subscriptions', 'articles' => ['create-annual', 'create-exceptional', 'assign-players', 'take-payment', 'fix-payment', 'previous-debt', 'receipts']],
+        'subscriptions' => ['icon' => 'subscriptions', 'module' => 'subscriptions', 'articles' => ['create-annual', 'create-exceptional', 'assign-players', 'take-payment', 'fix-payment', 'previous-debt', 'receipts', 'handouts']],
         'attendance' => ['icon' => 'calendar', 'module' => 'attendance', 'articles' => ['take-attendance', 'add-session', 'month-grid', 'cancel-delete-session', 'timetable', 'training-groups', 'codes-rules', 'stats-ranking', 'alerts-injuries']],
         'coaches' => ['icon' => 'members', 'module' => 'coaches', 'articles' => ['add-coach', 'coach-presence', 'coach-page', 'pay-coach', 'presence-sheet', 'link-old-names']],
         'finance' => ['icon' => 'money', 'module' => 'transactions', 'articles' => ['record-transaction', 'find-export-import', 'cancel-transaction', 'transaction-history', 'move-money', 'caisses', 'season', 'dashboard-report']],

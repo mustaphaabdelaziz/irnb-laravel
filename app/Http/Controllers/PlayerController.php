@@ -11,7 +11,6 @@ use App\Models\Category;
 use App\Models\CountryState;
 use App\Models\DocumentType;
 use App\Models\FinanceAccount;
-use App\Models\FiscalYear;
 use App\Models\MemberJob;
 use App\Models\Player;
 use App\Models\PlayerAcademicRecord;
@@ -30,7 +29,6 @@ use App\Services\Attendance\AttendanceStatusCatalog;
 use App\Services\Attendance\GroupMembership;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
-use App\Services\FinanceService;
 use App\Services\Pdf\ClubHeader;
 use App\Services\Pdf\PdfService;
 use App\Services\Player\DocumentChecklist;
@@ -47,7 +45,6 @@ use App\Services\Storage\FileStorageService;
 use App\Support\CertificateThresholds;
 use App\Support\ClubIdentity;
 use App\Support\Export;
-use App\Support\FiscalPeriod;
 use App\Support\ListFilter;
 use App\Support\Media;
 use App\Support\Money;
@@ -659,8 +656,8 @@ class PlayerController extends Controller
 
     public function forceDelete(Player $player, FileStorageService $files): RedirectResponse
     {
-        if ($season = $this->closedSeasonHolding([$player->id])) {
-            return $this->seasonClosed($season);
+        if ($this->holdsTransactions([$player->id])) {
+            return $this->hasTransactions();
         }
 
         $this->permanentlyDelete($player, $files);
@@ -783,9 +780,9 @@ class PlayerController extends Controller
     {
         $ids = $this->validatedIds($request);
 
-        // All or nothing: one player tied to a closed season stops the batch.
-        if ($season = $this->closedSeasonHolding($ids)) {
-            return $this->seasonClosed($season);
+        // All or nothing: one player with a transaction stops the batch.
+        if ($this->holdsTransactions($ids)) {
+            return $this->hasTransactions();
         }
 
         Player::whereIn('id', $ids)->get()->each(fn (Player $p) => $this->permanentlyDelete($p, $files));
@@ -1240,57 +1237,34 @@ class PlayerController extends Controller
     }
 
     /**
-     * The earliest closed season holding a live payment of any of these players,
-     * or null. Such a player cannot be permanently deleted: archiving the
-     * payment would change a closed season's figures.
+     * Does any of these players have a transaction, cancelled ones included?
+     * Then they cannot be permanently deleted: transactions are never deleted
+     * and must keep pointing at a real player (spec 2026-12-16). Archive instead.
      *
      * @param  array<int, int>  $playerIds
      */
-    private function closedSeasonHolding(array $playerIds): ?int
+    private function holdsTransactions(array $playerIds): bool
     {
-        $season = Transaction::query()
+        return Transaction::query()
             ->where('related_entity_type', 'Player')
             ->whereIn('related_entity_id', $playerIds)
-            ->where('archived', false)
-            ->whereIn('fiscal_year', FiscalYear::query()->where('status', 'closed')->select('year'))
-            ->min('fiscal_year');
-
-        return $season === null ? null : (int) $season;
+            ->exists();
     }
 
-    private function seasonClosed(int $season): RedirectResponse
+    private function hasTransactions(): RedirectResponse
     {
-        return back()->with('error', [
-            'key' => 'flash.season_closed',
-            'params' => ['season' => FiscalPeriod::label($season)],
-        ]);
+        return back()->with('error', 'flash.player_has_transactions');
     }
 
     /**
-     * Permanently remove a player and its owned records. Finance transactions are
-     * archived (kept for audit), not deleted, and the seasons and registers they
-     * counted in are recomputed. Callers check closedSeasonHolding() first.
+     * Permanently remove a player and its owned records. Callers check
+     * holdsTransactions() first.
      */
     private function permanentlyDelete(Player $player, FileStorageService $files): void
     {
         $documents = app(PlayerDocumentService::class);
 
         DB::transaction(function () use ($player, $documents) {
-            $payments = Transaction::where('related_entity_type', 'Player')
-                ->where('related_entity_id', $player->id);
-            $seasons = (clone $payments)->where('archived', false)->distinct()->pluck('fiscal_year')->filter();
-
-            // A query update skips the observer on purpose (no per-row debt and
-            // balance churn); the totals are refreshed once below instead.
-            $payments->update(['archived' => true]);
-
-            if ($seasons->isNotEmpty()) {
-                $finance = app(FinanceService::class);
-                $finance->recomputeAccountBalances();
-                FiscalYear::query()->whereIn('year', $seasons)->get()
-                    ->each(fn (FiscalYear $year) => $finance->recomputeYear($year));
-            }
-
             $player->emergencyContacts()->delete();
             $player->achievements()->delete();
             $player->playerSubscriptions()->delete();

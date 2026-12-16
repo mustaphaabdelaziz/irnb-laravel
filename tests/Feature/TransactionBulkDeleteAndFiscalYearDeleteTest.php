@@ -113,11 +113,9 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
     }
 
     #[Test]
-    public function an_empty_open_year_can_be_deleted_with_its_archived_rows_and_budget(): void
+    public function an_empty_open_year_can_be_deleted_with_its_budget(): void
     {
         $year = FiscalYear::create(['year' => 2030, 'start_date' => '2030-01-01', 'end_date' => '2030-12-31', 'status' => 'open', 'opening_balance' => 0]);
-        $archived = $this->tx(50, 2030);
-        $archived->update(['archived' => true]);
         $category = FinanceCategory::create(['type' => 'income', 'name' => 'Dons', 'is_active' => true]);
         Budget::create(['fiscal_year_id' => $year->id, 'finance_category_id' => $category->id, 'planned_amount' => 1000]);
 
@@ -126,8 +124,22 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertModelMissing($year);
-        $this->assertModelMissing($archived);
         $this->assertSame(0, Budget::count());
+    }
+
+    #[Test]
+    public function a_year_holding_only_cancelled_transactions_cannot_be_deleted_and_keeps_them(): void
+    {
+        $cancelled = $this->tx(50, 2028);
+        $cancelled->update(['archived' => true]);
+        $year = FiscalYear::where('year', 2028)->firstOrFail();
+
+        $this->actingAs($this->admin())
+            ->delete(route('finance.years.destroy', $year))
+            ->assertSessionHas('error');
+
+        $this->assertModelExists($year);
+        $this->assertModelExists($cancelled);
     }
 
     #[Test]

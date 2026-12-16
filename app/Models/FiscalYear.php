@@ -63,11 +63,11 @@ class FiscalYear extends Model
             ->orWhere('fiscal_year', $this->year));
     }
 
-    /** An open year holding no active transaction can be deleted. */
+    /** An open year holding no transaction at all can be deleted. */
     public function isDeletable(): bool
     {
-        return ! $this->isClosed()
-            && ! $this->ownTransactions()->where('archived', false)->exists();
+        // Any transaction, cancelled ones included: they are never deleted (spec 2026-12-16).
+        return ! $this->isClosed() && ! $this->ownTransactions()->exists();
     }
 
     public function budgets(): HasMany

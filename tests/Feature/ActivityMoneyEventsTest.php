@@ -379,17 +379,18 @@ class ActivityMoneyEventsTest extends TestCase
     }
 
     #[Test]
-    public function permanently_deleting_a_player_records_no_cancellation(): void
+    public function permanently_deleting_a_player_with_payments_is_refused_and_records_no_cancellation(): void
     {
         Storage::fake('local');
         Storage::fake('public');
         $player = $this->makePlayer(['archived' => true]);
         $tx = $this->tx(300, (int) now()->year, ['related_entity_type' => 'Player', 'related_entity_id' => $player->id]);
 
-        $this->actingAs($this->admin())->delete(route('players.forceDelete', $player))->assertRedirect();
+        $this->actingAs($this->admin())->delete(route('players.forceDelete', $player))
+            ->assertSessionHas('error', 'flash.player_has_transactions');
 
-        $this->assertNull(Player::find($player->id));
-        $this->assertTrue($tx->fresh()->archived);
+        $this->assertNotNull(Player::find($player->id));
+        $this->assertFalse($tx->fresh()->archived);
         $this->assertCount(0, $this->events(ActivityAction::TRANSACTION_CANCELLED));
     }
 

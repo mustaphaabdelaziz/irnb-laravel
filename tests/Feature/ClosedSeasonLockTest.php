@@ -282,7 +282,7 @@ class ClosedSeasonLockTest extends TestCase
         $this->actingAs($admin)->from(route('players.index', ['archived' => 1]))
             ->delete(route('players.forceDelete', $player))
             ->assertRedirect(route('players.index', ['archived' => 1]))
-            ->assertSessionHas('error', ['key' => 'flash.season_closed', 'params' => ['season' => '2026/2027']]);
+            ->assertSessionHas('error', 'flash.player_has_transactions');
 
         $this->assertNotNull(Player::find($player->id));
         $this->assertFalse((bool) $tx->fresh()->archived);
@@ -298,7 +298,7 @@ class ClosedSeasonLockTest extends TestCase
 
         $this->actingAs($admin)->from(route('players.index', ['archived' => 1]))
             ->post(route('players.bulkForceDelete'), ['ids' => [$free->id, $locked->id]])
-            ->assertSessionHas('error', ['key' => 'flash.season_closed', 'params' => ['season' => '2026/2027']]);
+            ->assertSessionHas('error', 'flash.player_has_transactions');
 
         $this->assertNotNull(Player::find($free->id));
         $this->assertNotNull(Player::find($locked->id));
@@ -306,7 +306,7 @@ class ClosedSeasonLockTest extends TestCase
     }
 
     #[Test]
-    public function permanently_deleting_a_player_in_open_seasons_refreshes_season_totals_and_registers(): void
+    public function refusing_to_permanently_delete_a_player_with_payments_leaves_season_totals_and_registers_untouched(): void
     {
         $account = FinanceAccount::create([
             'name' => 'Cash box', 'type' => 'cash', 'opening_balance' => 0, 'current_balance' => 0,
@@ -320,11 +320,11 @@ class ClosedSeasonLockTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->delete(route('players.forceDelete', $player))
-            ->assertSessionHas('success', 'flash.player_permanently_deleted');
+            ->assertSessionHas('error', 'flash.player_has_transactions');
 
-        $this->assertNull(Player::find($player->id));
-        $this->assertTrue((bool) $tx->fresh()->archived);
-        $this->assertEquals(0, (float) $account->fresh()->current_balance);
-        $this->assertEquals(0, (float) FiscalYear::where('year', 2027)->value('total_income'));
+        $this->assertNotNull(Player::find($player->id));
+        $this->assertFalse((bool) $tx->fresh()->archived);
+        $this->assertEquals(1000, (float) $account->fresh()->current_balance);
+        $this->assertEquals(1000, (float) FiscalYear::where('year', 2027)->value('total_income'));
     }
 }

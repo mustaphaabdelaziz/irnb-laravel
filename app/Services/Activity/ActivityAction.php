@@ -333,6 +333,7 @@ class ActivityAction
         self::TRAINING_SESSION_MOVED,
         self::TRAINING_SESSION_CATEGORIES_CHANGED,
         self::LEGACY_DATA_IMPORTED,
+        self::FINANCE_RESET,
     ];
 
     /** @var list<string> */

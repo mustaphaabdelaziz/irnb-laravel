@@ -87,16 +87,17 @@ class FinanceController extends Controller
 
     /**
      * The fiscal years, each flagged `can_delete` by the same rule as
-     * FiscalYear::isDeletable(), from one query rather than one per year.
+     * FiscalYear::isDeletable(): open, and holding no transaction at all
+     * (cancelled/archived rows count too). Read from one query, not one per year.
      */
     private function yearsWithDeletability(): Collection
     {
-        $active = Transaction::where('archived', false)
+        $booked = Transaction::query()
             ->select('fiscal_year', 'fiscal_year_id')
             ->distinct()
             ->get();
-        $busyIds = $active->pluck('fiscal_year_id')->filter()->flip();
-        $busyYears = $active->pluck('fiscal_year')->filter()->flip();
+        $busyIds = $booked->pluck('fiscal_year_id')->filter()->flip();
+        $busyYears = $booked->pluck('fiscal_year')->filter()->flip();
 
         return FiscalYear::orderByDesc('year')->get()
             ->each(fn (FiscalYear $fy) => $fy->setAttribute('can_delete', ! $fy->isClosed()

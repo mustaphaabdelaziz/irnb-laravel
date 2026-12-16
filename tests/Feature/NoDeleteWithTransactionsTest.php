@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\FiscalYear;
 use App\Models\Player;
+use App\Models\PlayerEmergencyContact;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,16 +54,48 @@ class NoDeleteWithTransactionsTest extends TestCase
     }
 
     #[Test]
+    public function the_finance_settings_page_refuses_to_offer_delete_for_a_season_holding_only_cancelled_rows(): void
+    {
+        $tx = $this->cancelledTx();
+        FiscalYear::where('year', $tx->fiscal_year)->firstOrFail();
+
+        $response = $this->actingAs(User::factory()->admin()->create())
+            ->get(route('finance.settings'))
+            ->assertOk();
+
+        $year = collect($response->inertiaProps('years'))->firstWhere('year', $tx->fiscal_year);
+        $this->assertNotNull($year);
+        $this->assertFalse($year['can_delete']);
+    }
+
+    #[Test]
+    public function the_finance_settings_page_offers_delete_for_an_empty_open_season(): void
+    {
+        FiscalYear::query()->delete();
+        FiscalYear::create(['year' => 2030, 'status' => 'open', 'opening_balance' => 0]);
+
+        $response = $this->actingAs(User::factory()->admin()->create())
+            ->get(route('finance.settings'))
+            ->assertOk();
+
+        $year = collect($response->inertiaProps('years'))->firstWhere('year', 2030);
+        $this->assertNotNull($year);
+        $this->assertTrue($year['can_delete']);
+    }
+
+    #[Test]
     public function a_player_with_a_cancelled_payment_is_not_permanently_deleted(): void
     {
         $player = $this->makePlayer();
-        $this->cancelledTx(['related_entity_type' => 'Player', 'related_entity_id' => $player->id]);
+        $tx = $this->cancelledTx(['related_entity_type' => 'Player', 'related_entity_id' => $player->id]);
 
         $this->actingAs(User::factory()->admin()->create())
             ->delete(route('players.forceDelete', $player))
             ->assertSessionHas('error', 'flash.player_has_transactions');
 
         $this->assertNotNull(Player::find($player->id));
+        $this->assertNotNull(Transaction::find($tx->id));
+        $this->assertTrue(Transaction::find($tx->id)->archived);
     }
 
     #[Test]
@@ -70,24 +103,28 @@ class NoDeleteWithTransactionsTest extends TestCase
     {
         $clean = $this->makePlayer();
         $paid = $this->makePlayer();
-        $this->cancelledTx(['related_entity_type' => 'Player', 'related_entity_id' => $paid->id]);
+        $tx = $this->cancelledTx(['related_entity_type' => 'Player', 'related_entity_id' => $paid->id]);
 
         $this->actingAs(User::factory()->admin()->create())
             ->post(route('players.bulkForceDelete'), ['ids' => [$clean->id, $paid->id]])
             ->assertSessionHas('error', 'flash.player_has_transactions');
 
         $this->assertNotNull(Player::find($clean->id));
+        $this->assertNotNull(Transaction::find($tx->id));
+        $this->assertTrue(Transaction::find($tx->id)->archived);
     }
 
     #[Test]
     public function a_player_without_transactions_is_still_deleted(): void
     {
         $player = $this->makePlayer();
+        $contact = PlayerEmergencyContact::create(['player_id' => $player->id, 'name' => 'Karim Test', 'relationship' => 'father']);
 
         $this->actingAs(User::factory()->admin()->create())
             ->delete(route('players.forceDelete', $player))
             ->assertSessionHas('success');
 
         $this->assertNull(Player::find($player->id));
+        $this->assertNull(PlayerEmergencyContact::find($contact->id));
     }
 }

@@ -47,7 +47,7 @@ class TransactionRevisionSchemaTest extends TestCase
         $tx = $this->tx();
         TransactionRevision::create(['transaction_id' => $tx->id, 'diff' => ['title' => ['old' => 'a', 'new' => 'b']]]);
 
-        $tx->delete();
+        \Illuminate\Support\Facades\DB::table('transactions')->where('id', $tx->id)->delete();
 
         $this->assertSame(0, TransactionRevision::count());
     }
@@ -74,7 +74,7 @@ class TransactionRevisionSchemaTest extends TestCase
         $this->assertTrue($replacement->fresh()->replaces->is($original));
         $this->assertTrue($original->replacements()->sole()->is($replacement));
 
-        $original->delete();
+        \Illuminate\Support\Facades\DB::table('transactions')->where('id', $original->id)->delete();
 
         $this->assertNull($replacement->fresh()->replaces_transaction_id);
     }

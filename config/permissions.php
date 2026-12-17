@@ -70,7 +70,7 @@ return [
         // previous debts, need Subscriptions → edit.
         'players.transactions.store' => ['transactions', 'add'],
         'players.transactions.update' => ['transactions', 'edit'],
-        'players.transactions.destroy' => ['transactions', 'delete'],
+        'players.transactions.cancel' => ['transactions', 'delete'],
         'players.subscriptions.store' => ['subscriptions', 'edit'],
         'players.subscriptions.update' => ['subscriptions', 'edit'],
         'players.subscriptions.destroy' => ['subscriptions', 'edit'],
@@ -81,7 +81,10 @@ return [
         'players.forceDelete' => ['players', 'delete'],
         'players.bulkForceDelete' => ['players', 'delete'],
         'players.bulkArchive' => ['players', 'delete'],
-        'transactions.bulkDestroy' => ['transactions', 'delete'],
+        // Cancelling replaces deleting: the same right (spec 2026-12-16).
+        'transactions.bulkCancel' => ['transactions', 'delete'],
+        'transactions.cancel' => ['transactions', 'delete'],
+        'transactions.correct' => ['transactions', 'delete'],
         // Merging a job deletes the duplicate, so it needs at least what
         // jobs.destroy needs — without this override, "merge" falls through
         // deriveAction()'s default and is only gated as 'edit'.

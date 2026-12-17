@@ -144,7 +144,7 @@ class CoachLinkedRecordsLockTest extends TestCase
     }
 
     #[Test]
-    public function an_expense_with_no_coach_payment_stays_fully_editable(): void
+    public function an_expense_with_no_coach_payment_stays_fully_editable_by_cancel_and_replace(): void
     {
         $admin = User::factory()->admin()->create();
         $tx = $this->expense('2026-12-01', '300');
@@ -152,7 +152,9 @@ class CoachLinkedRecordsLockTest extends TestCase
         $this->actingAs($admin)->put(route('transactions.update', $tx), $this->txForm($tx, ['amount' => '450']))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('450.00', $tx->fresh()->amount);
+        // A new amount is a cancel + corrected copy, never an in-place change.
+        $this->assertTrue($tx->fresh()->archived);
+        $this->assertSame('450.00', Transaction::where('replaces_transaction_id', $tx->id)->sole()->amount);
     }
 
     #[Test]
@@ -161,7 +163,7 @@ class CoachLinkedRecordsLockTest extends TestCase
         $admin = User::factory()->admin()->create();
         $payment = $this->pay($admin);
 
-        $this->actingAs($admin)->delete(route('transactions.destroy', $payment->transaction_id))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('transactions.cancel', $payment->transaction_id), ['reason' => 'test'])->assertSessionHasNoErrors();
 
         $this->assertSame(CoachPayment::VOID, $payment->fresh()->state());
     }

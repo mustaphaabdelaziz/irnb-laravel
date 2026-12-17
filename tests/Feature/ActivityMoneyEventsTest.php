@@ -183,7 +183,7 @@ class ActivityMoneyEventsTest extends TestCase
         $admin = $this->admin();
         $tx = $this->tx(400, (int) now()->year);
 
-        $this->actingAs($admin)->delete(route('transactions.destroy', $tx))->assertRedirect();
+        $this->actingAs($admin)->post(route('transactions.cancel', $tx), ['reason' => 'test'])->assertRedirect();
 
         $events = $this->events(ActivityAction::TRANSACTION_CANCELLED);
         $this->assertCount(1, $events);
@@ -196,7 +196,7 @@ class ActivityMoneyEventsTest extends TestCase
         $tx = $this->tx(400, 2024);
         FiscalYear::where('year', 2024)->update(['status' => 'closed']);
 
-        $this->actingAs($this->admin())->delete(route('transactions.destroy', $tx));
+        $this->actingAs($this->admin())->post(route('transactions.cancel', $tx), ['reason' => 'test']);
 
         $this->assertFalse($tx->fresh()->archived);
         $this->assertSame(0, ActivityLog::query()->count());
@@ -212,7 +212,7 @@ class ActivityMoneyEventsTest extends TestCase
         FiscalYear::where('year', 2024)->update(['status' => 'closed']);
 
         $this->actingAs($admin)
-            ->post(route('transactions.bulkDestroy'), ['ids' => [$a->id, $b->id, $closed->id]])
+            ->post(route('transactions.bulkCancel'), ['ids' => [$a->id, $b->id, $closed->id], 'reason' => 'test'])
             ->assertRedirect();
 
         $events = $this->events(ActivityAction::TRANSACTION_CANCELLED);
@@ -340,7 +340,7 @@ class ActivityMoneyEventsTest extends TestCase
         $player = $this->makePlayer();
         $tx = $this->tx(300, (int) now()->year, ['related_entity_type' => 'Player', 'related_entity_id' => $player->id]);
 
-        $this->actingAs($admin)->delete(route('players.transactions.destroy', [$player, $tx]))->assertRedirect();
+        $this->actingAs($admin)->post(route('players.transactions.cancel', [$player, $tx]), ['reason' => 'test'])->assertRedirect();
 
         $events = $this->events(ActivityAction::TRANSACTION_CANCELLED);
         $this->assertCount(1, $events);
@@ -348,48 +348,49 @@ class ActivityMoneyEventsTest extends TestCase
     }
 
     #[Test]
-    public function archiving_an_already_archived_transaction_records_one_cancellation(): void
+    public function cancelling_an_already_cancelled_transaction_records_one_cancellation(): void
     {
         $admin = $this->admin();
         $tx = $this->tx(400, (int) now()->year);
 
-        $this->actingAs($admin)->delete(route('transactions.destroy', $tx))
-            ->assertRedirect(route('transactions.index'))->assertSessionHas('success', 'flash.transaction_archived');
-        $this->actingAs($admin)->delete(route('transactions.destroy', $tx))
-            ->assertRedirect(route('transactions.index'))->assertSessionHas('success', 'flash.transaction_archived');
+        $this->actingAs($admin)->post(route('transactions.cancel', $tx), ['reason' => 'test'])
+            ->assertRedirect()->assertSessionHas('success', 'flash.transaction_archived');
+        $this->actingAs($admin)->post(route('transactions.cancel', $tx), ['reason' => 'test'])
+            ->assertSessionHasErrors('reason');
 
         $this->assertTrue($tx->fresh()->archived);
         $this->assertCount(1, $this->events(ActivityAction::TRANSACTION_CANCELLED));
     }
 
     #[Test]
-    public function removing_an_already_removed_payment_records_one_cancellation(): void
+    public function cancelling_an_already_cancelled_payment_records_one_cancellation(): void
     {
         $admin = $this->admin();
         $player = $this->makePlayer();
         $tx = $this->tx(300, (int) now()->year, ['related_entity_type' => 'Player', 'related_entity_id' => $player->id]);
 
-        $this->actingAs($admin)->delete(route('players.transactions.destroy', [$player, $tx]))
+        $this->actingAs($admin)->post(route('players.transactions.cancel', [$player, $tx]), ['reason' => 'test'])
             ->assertRedirect(route('players.show', $player))->assertSessionHas('success', 'flash.payment_removed');
-        $this->actingAs($admin)->delete(route('players.transactions.destroy', [$player, $tx]))
-            ->assertRedirect(route('players.show', $player))->assertSessionHas('success', 'flash.payment_removed');
+        $this->actingAs($admin)->post(route('players.transactions.cancel', [$player, $tx]), ['reason' => 'test'])
+            ->assertSessionHasErrors('reason');
 
         $this->assertTrue($tx->fresh()->archived);
         $this->assertCount(1, $this->events(ActivityAction::TRANSACTION_CANCELLED));
     }
 
     #[Test]
-    public function permanently_deleting_a_player_records_no_cancellation(): void
+    public function permanently_deleting_a_player_with_payments_is_refused_and_records_no_cancellation(): void
     {
         Storage::fake('local');
         Storage::fake('public');
         $player = $this->makePlayer(['archived' => true]);
         $tx = $this->tx(300, (int) now()->year, ['related_entity_type' => 'Player', 'related_entity_id' => $player->id]);
 
-        $this->actingAs($this->admin())->delete(route('players.forceDelete', $player))->assertRedirect();
+        $this->actingAs($this->admin())->delete(route('players.forceDelete', $player))
+            ->assertSessionHas('error', 'flash.player_has_transactions');
 
-        $this->assertNull(Player::find($player->id));
-        $this->assertTrue($tx->fresh()->archived);
+        $this->assertNotNull(Player::find($player->id));
+        $this->assertFalse($tx->fresh()->archived);
         $this->assertCount(0, $this->events(ActivityAction::TRANSACTION_CANCELLED));
     }
 

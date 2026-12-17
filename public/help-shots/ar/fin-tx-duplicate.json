@@ -2,7 +2,7 @@
   "width": 1280,
   "height": 800,
   "targets": {
-    "tx-delete-first": {
+    "tx-cancel-first": {
       "x": 3.44,
       "y": 74.75,
       "w": 2.19,

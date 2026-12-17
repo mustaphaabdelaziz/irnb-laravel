@@ -898,24 +898,45 @@ export default [
         // Search «كهرباء»: the duplicate (entered second, so the newest) is the first row.
         name: 'fin-tx-duplicate',
         url: '/transactions?search=' + encodeURIComponent('كهرباء'),
-        targets: ['tx-delete-first'],
+        targets: ['tx-cancel-first'],
     },
     {
-        // The confirm dialog the reader sees after the row's «حذف»; never confirmed here.
-        name: 'fin-tx-delete-confirm',
+        // The cancel window the reader sees after the row's cancel button; never confirmed here.
+        name: 'fin-tx-cancel-modal',
         url: '/transactions?search=' + encodeURIComponent('كهرباء'),
-        targets: ['confirm-panel', 'confirm-ok'],
+        targets: ['tx-cancel-modal', 'tx-cancel-reason', 'tx-cancel-with-copy', 'tx-cancel-confirm'],
         before: async (page) => {
-            await page.locator('[data-help="tx-delete-first"]').click();
-            await page.locator('[data-help="confirm-ok"]').waitFor({ state: 'visible' });
+            await page.locator('[data-help="tx-cancel-first"]').click();
+            await page.locator('[data-help="tx-cancel-reason"]').waitFor({ state: 'visible' });
+            await page.locator('[data-help="tx-cancel-reason"]').fill('مكررة');
             await page.waitForTimeout(400);
         },
     },
     {
-        // One row ticked: the bar shows «1 محدد» with «إلغاء» and «حذف المحدد».
+        // The Correct page, reached by ticking the copy choice in the window. Nothing is saved.
+        name: 'fin-tx-correct',
+        url: '/transactions?search=' + encodeURIComponent('كهرباء'),
+        targets: ['txf-cancel-reason', 'txf-title', 'txf-amount'],
+        before: async (page) => {
+            await page.locator('[data-help="tx-cancel-first"]').click();
+            await page.locator('[data-help="tx-cancel-reason"]').fill('مبلغ خاطئ');
+            await page.locator('[data-help="tx-cancel-with-copy"] input').check();
+            await page.locator('[data-help="tx-cancel-confirm"]').click();
+            await page.locator('[data-help="txf-cancel-reason"]').waitFor({ state: 'visible' });
+            await page.waitForTimeout(400);
+        },
+    },
+    {
+        // The state select next to the other filters: «سارية» by default, «ملغاة» to see cancelled rows.
+        name: 'fin-tx-state',
+        url: '/transactions',
+        targets: ['tx-filter-state'],
+    },
+    {
+        // One row ticked: the bar shows «1 محدد» with the cancel button.
         name: 'fin-tx-bulk',
         url: '/transactions?search=' + encodeURIComponent('كهرباء'),
-        targets: ['tx-select-first', 'tx-bulk-bar', 'tx-bulk-delete'],
+        targets: ['tx-select-first', 'tx-bulk-bar', 'tx-bulk-cancel'],
         before: async (page) => {
             await page.locator('[data-help="tx-select-first"]').check();
             await page.locator('[data-help="tx-bulk-bar"]').waitFor({ state: 'visible' });
@@ -923,14 +944,15 @@ export default [
         },
     },
     {
-        // The confirm dialog after «حذف المحدد»; never confirmed here. Stays before fin-tx-saved.
-        name: 'fin-tx-bulk-confirm',
+        // The cancel window after the bar's button; never confirmed here. Stays before fin-tx-saved.
+        name: 'fin-tx-bulk-cancel-modal',
         url: '/transactions?search=' + encodeURIComponent('كهرباء'),
-        targets: ['confirm-panel', 'confirm-ok'],
+        targets: ['tx-cancel-modal', 'tx-cancel-reason', 'tx-cancel-confirm'],
         before: async (page) => {
             await page.locator('[data-help="tx-select-first"]').check();
-            await page.locator('[data-help="tx-bulk-delete"]').click();
-            await page.locator('[data-help="confirm-ok"]').waitFor({ state: 'visible' });
+            await page.locator('[data-help="tx-bulk-cancel"]').click();
+            await page.locator('[data-help="tx-cancel-reason"]').waitFor({ state: 'visible' });
+            await page.locator('[data-help="tx-cancel-reason"]').fill('مكررة');
             await page.waitForTimeout(400);
         },
     },

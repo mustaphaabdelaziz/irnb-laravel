@@ -66,7 +66,7 @@ class TransactionEditHistoryTest extends TestCase
         $tx = $this->stored();
 
         $this->actingAs($this->admin)
-            ->put(route('transactions.update', $tx), $this->payload(['amount' => 4500]))
+            ->put(route('transactions.update', $tx), $this->payload(['description' => 'Paid in two parts']))
             ->assertRedirect(route('transactions.show', $tx));
 
         $log = ActivityLog::where('action', ActivityAction::TRANSACTION_UPDATED)->sole();
@@ -77,7 +77,7 @@ class TransactionEditHistoryTest extends TestCase
         $revision = TransactionRevision::sole();
         $this->assertSame($tx->id, $revision->transaction_id);
         $this->assertSame($log->id, $revision->activity_log_id);
-        $this->assertEquals(['amount' => ['old' => 3000, 'new' => 4500]], $revision->diff);
+        $this->assertEquals(['description' => ['old' => null, 'new' => 'Paid in two parts']], $revision->diff);
     }
 
     #[Test]
@@ -110,7 +110,7 @@ class TransactionEditHistoryTest extends TestCase
     }
 
     #[Test]
-    public function a_category_change_is_stored_with_both_names(): void
+    public function a_category_change_cancels_and_replaces_instead_of_editing_in_place(): void
     {
         $tx = $this->stored();
         $other = FinanceCategory::create(['type' => 'income', 'name' => 'Trace Sponsoring', 'is_active' => true]);
@@ -119,10 +119,11 @@ class TransactionEditHistoryTest extends TestCase
             ->put(route('transactions.update', $tx), $this->payload(['finance_category_id' => $other->id]))
             ->assertSessionHasNoErrors();
 
-        $change = TransactionRevision::sole()->diff['finance_category_id'];
-        $this->assertSame($other->id, $change['new']);
-        $this->assertSame($other->fresh()->localized_name, $change['new_label']);
-        $this->assertNotNull($change['old_label']);
+        // The money moved to another category: a new row, the old one cancelled, no in-place revision.
+        $copy = Transaction::where('replaces_transaction_id', $tx->id)->sole();
+        $this->assertSame($other->id, $copy->finance_category_id);
+        $this->assertTrue($tx->fresh()->archived);
+        $this->assertSame(0, TransactionRevision::count());
     }
 
     #[Test]

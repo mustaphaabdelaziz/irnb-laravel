@@ -28,7 +28,7 @@ Cette étape concerne un joueur inscrit dans deux sections, comme ياسين ب�
 :::
 
 :::step Découvrez les boutons
-À droite de la page se trouve la carte « Dettes impayées ». Sous le montant, un bouton marqué d'un $ dans un cercle sert à enregistrer un paiement. Sur téléphone, cette carte se trouve sous la carte « Informations de base ». La carte en dessous a trois boutons : le crayon pour modifier, la carte pour imprimer la « Carte de membre », et la corbeille rouge pour supprimer. Posez la souris sur un bouton pour voir son nom.
+À droite de la page se trouve la carte « Dettes impayées ». Sous le montant, un bouton marqué d'un $ dans un cercle sert à enregistrer un paiement. Sur téléphone, cette carte se trouve sous la carte « Informations de base ». La carte en dessous a trois boutons : le crayon pour modifier, la carte pour imprimer la « Carte de membre », et la corbeille rouge pour supprimer. Un joueur qui a des transactions, même annulées, ne peut jamais être supprimé définitivement. Posez la souris sur un bouton pour voir son nom.
 ::figure player-show ring=player-actions zoom=player-edit
 :::
 

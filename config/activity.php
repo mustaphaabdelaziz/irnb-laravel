@@ -71,7 +71,6 @@ $routes = [
     'players.subscriptions.destroy' => ActivityAction::SUBSCRIPTION_DELETED,
     'players.subscriptions.store' => [ActivityAction::PLAYERS_ASSIGNED],
     'finance.budget.update' => ActivityAction::BUDGET_UPDATED,
-    'finance.reset' => ActivityAction::FINANCE_RESET,
     'finance.years.close' => [ActivityAction::SETTING_ITEM_UPDATED, 'kind' => 'fiscal_years'],
     'finance.years.reopen' => [ActivityAction::SETTING_ITEM_UPDATED, 'kind' => 'fiscal_years'],
 

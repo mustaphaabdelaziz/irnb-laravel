@@ -64,13 +64,20 @@ class FixSubscriptionBilling extends Command
             ->where('transaction_type', 'income')
             ->where('category', 'subscription')
             ->where('status', 'Unpaid');
-        $billCount = (clone $billsQuery)->count();
+        $billCount = (clone $billsQuery)->where('archived', false)->count();
 
         if ($this->option('force')) {
-            (clone $billsQuery)->delete();
-            $this->info("Deleted {$billCount} bill transaction(s).");
+            // Never deleted (spec 2026-12-16): the bills are cancelled, which takes
+            // them out of every total exactly as deleting did.
+            // cancelled_by stays null: a console command has no acting user.
+            (clone $billsQuery)->where('archived', false)->update([
+                'archived' => true,
+                'cancelled_at' => now(),
+                'cancel_reason' => 'finance:fix-subscription-billing',
+            ]);
+            $this->info("Cancelled {$billCount} bill transaction(s).");
         } else {
-            $this->warn("[dry-run] Would delete {$billCount} bill transaction(s). Re-run with --force.");
+            $this->warn("[dry-run] Would cancel {$billCount} bill transaction(s). Re-run with --force.");
         }
 
         // 4. Recompute every subscription's paid + every player's debt; reconcile.

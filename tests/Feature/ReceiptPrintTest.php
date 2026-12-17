@@ -174,7 +174,7 @@ class ReceiptPrintTest extends TestCase
         $transaction->update(['amount' => 1500, 'archived' => true]);
         $this->assertSame('cancelled', $status($print->code)['status']);
 
-        $transaction->delete();
+        \Illuminate\Support\Facades\DB::table('transactions')->where('id', $transaction->id)->delete();
         $result = $status($print->code);
         $this->assertSame('deleted', $result['status']);
         $this->assertSame('1500.00', $result['snapshot']['amount']);

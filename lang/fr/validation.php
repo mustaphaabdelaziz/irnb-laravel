@@ -197,6 +197,8 @@ return [
     'branch_required' => 'Veuillez choisir au moins une section.',
 
     'coach_order_from_coach_page' => "Pour payer un entraîneur, utilisez « Payer » sur la page de l'entraîneur.",
+    'player_payment_kind_locked' => 'Le type et la catégorie d\'un paiement de joueur ne changent pas. Pour les changer, annulez-le depuis la page du joueur et enregistrez le bon paiement.',
+    'transaction_already_cancelled' => 'Cette transaction est déjà annulée.',
     'coach_payment_amount_locked' => "Un paiement d'entraîneur utilise ce montant : il ne change pas. Annulez et payez à nouveau depuis la page de l'entraîneur.",
     'coach_payment_payee_locked' => "Un paiement d'entraîneur utilise cet enregistrement : le bénéficiaire ne change pas. Annulez et payez à nouveau depuis la page de l'entraîneur.",
     'coach_payment_type_locked' => "Un paiement d'entraîneur utilise cette dépense : elle reste une dépense. Annulez et payez à nouveau depuis la page de l'entraîneur.",

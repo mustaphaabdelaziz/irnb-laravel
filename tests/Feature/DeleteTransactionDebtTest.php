@@ -70,7 +70,7 @@ class DeleteTransactionDebtTest extends TestCase
         // Now delete that payment through the UI route.
         $payment = Transaction::where('player_subscription_id', $sub->id)->firstOrFail();
         $this->actingAs($admin)
-            ->delete(route('players.transactions.destroy', [$player, $payment]))
+            ->post(route('players.transactions.cancel', [$player, $payment]), ['reason' => 'test'])
             ->assertRedirect();
 
         // Obligation should be unpaid again...
@@ -116,7 +116,7 @@ class DeleteTransactionDebtTest extends TestCase
 
         $payment = Transaction::where('player_subscription_id', $sub->id)->firstOrFail();
         $this->actingAs($admin)
-            ->delete(route('players.transactions.destroy', [$player, $payment]))
+            ->post(route('players.transactions.cancel', [$player, $payment]), ['reason' => 'test'])
             ->assertRedirect();
 
         $this->assertSame(0.0, (float) $sub->fresh()->amount_paid);
@@ -149,7 +149,7 @@ class DeleteTransactionDebtTest extends TestCase
 
         $payment = Transaction::where('player_subscription_id', $sub->id)->firstOrFail();
         $this->actingAs($admin)
-            ->delete(route('players.transactions.destroy', [$player, $payment]))
+            ->post(route('players.transactions.cancel', [$player, $payment]), ['reason' => 'test'])
             ->assertRedirect();
 
         $this->assertSame('unpaid', $sub->fresh()->payment_status);

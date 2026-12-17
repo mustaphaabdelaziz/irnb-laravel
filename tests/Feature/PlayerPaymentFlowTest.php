@@ -184,7 +184,7 @@ class PlayerPaymentFlowTest extends TestCase
         $this->assertSame(800.0, (float) $sub->fresh()->amount_paid);
 
         $this->actingAs($this->admin())
-            ->delete(route('players.transactions.destroy', [$player, $tx]))
+            ->post(route('players.transactions.cancel', [$player, $tx]), ['reason' => 'test'])
             ->assertRedirect();
 
         $this->assertTrue((bool) $tx->fresh()->archived);
@@ -281,7 +281,7 @@ class PlayerPaymentFlowTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($this->admin())
-            ->delete(route('players.transactions.destroy', [$player, $tx]))
+            ->post(route('players.transactions.cancel', [$player, $tx]), ['reason' => 'test'])
             ->assertForbidden();
     }
 }

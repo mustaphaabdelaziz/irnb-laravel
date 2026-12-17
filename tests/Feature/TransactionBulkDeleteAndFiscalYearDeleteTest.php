@@ -53,7 +53,7 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         $keep = $this->tx(300, 2026);
 
         $this->actingAs($this->admin())
-            ->post(route('transactions.bulkDestroy'), ['ids' => [$a->id, $b->id]])
+            ->post(route('transactions.bulkCancel'), ['ids' => [$a->id, $b->id], 'reason' => 'test'])
             ->assertRedirect()
             ->assertSessionHas('success', fn ($flash) => $flash['params']['count'] === 2 && $flash['params']['skipped'] === 0);
 
@@ -72,7 +72,7 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         FiscalYear::where('year', 2024)->update(['status' => 'closed']);
 
         $this->actingAs($this->admin())
-            ->post(route('transactions.bulkDestroy'), ['ids' => [$closed->id, $open->id]])
+            ->post(route('transactions.bulkCancel'), ['ids' => [$closed->id, $open->id], 'reason' => 'test'])
             ->assertSessionHas('success', fn ($flash) => $flash['key'] === 'flash.transactions_archived_some_skipped'
                 && $flash['params']['count'] === 1 && $flash['params']['skipped'] === 1);
 
@@ -94,7 +94,7 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         $payment = $this->tx(2000, 2026, ['category' => 'subscription', 'player_subscription_id' => $sub->id]);
         $this->assertEquals(0, $player->fresh()->outstanding_debt);
 
-        $this->actingAs($this->admin())->post(route('transactions.bulkDestroy'), ['ids' => [$payment->id]]);
+        $this->actingAs($this->admin())->post(route('transactions.bulkCancel'), ['ids' => [$payment->id], 'reason' => 'test']);
 
         $this->assertEquals(0, $sub->fresh()->amount_paid);
         $this->assertEquals(2000, $player->fresh()->outstanding_debt);
@@ -106,18 +106,16 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
         $tx = $this->tx(100, 2026);
 
         $this->actingAs($this->userWith(['transactions' => ['view', 'add', 'edit']]))
-            ->post(route('transactions.bulkDestroy'), ['ids' => [$tx->id]])
+            ->post(route('transactions.bulkCancel'), ['ids' => [$tx->id], 'reason' => 'test'])
             ->assertForbidden();
 
         $this->assertFalse($tx->fresh()->archived);
     }
 
     #[Test]
-    public function an_empty_open_year_can_be_deleted_with_its_archived_rows_and_budget(): void
+    public function an_empty_open_year_can_be_deleted_with_its_budget(): void
     {
         $year = FiscalYear::create(['year' => 2030, 'start_date' => '2030-01-01', 'end_date' => '2030-12-31', 'status' => 'open', 'opening_balance' => 0]);
-        $archived = $this->tx(50, 2030);
-        $archived->update(['archived' => true]);
         $category = FinanceCategory::create(['type' => 'income', 'name' => 'Dons', 'is_active' => true]);
         Budget::create(['fiscal_year_id' => $year->id, 'finance_category_id' => $category->id, 'planned_amount' => 1000]);
 
@@ -126,8 +124,22 @@ class TransactionBulkDeleteAndFiscalYearDeleteTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertModelMissing($year);
-        $this->assertModelMissing($archived);
         $this->assertSame(0, Budget::count());
+    }
+
+    #[Test]
+    public function a_year_holding_only_cancelled_transactions_cannot_be_deleted_and_keeps_them(): void
+    {
+        $cancelled = $this->tx(50, 2028);
+        $cancelled->update(['archived' => true]);
+        $year = FiscalYear::where('year', 2028)->firstOrFail();
+
+        $this->actingAs($this->admin())
+            ->delete(route('finance.years.destroy', $year))
+            ->assertSessionHas('error');
+
+        $this->assertModelExists($year);
+        $this->assertModelExists($cancelled);
     }
 
     #[Test]

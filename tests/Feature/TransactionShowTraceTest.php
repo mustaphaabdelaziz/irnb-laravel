@@ -56,7 +56,7 @@ class TransactionShowTraceTest extends TestCase
     {
         $admin = User::factory()->admin()->create(['name' => 'Cashier One']);
         $tx = $this->tx($admin);
-        $this->actingAs($admin)->delete(route('transactions.destroy', $tx))->assertRedirect();
+        $this->actingAs($admin)->post(route('transactions.cancel', $tx), ['reason' => 'test'])->assertRedirect();
         FiscalYear::where('year', $tx->fiscal_year)->update(['status' => 'closed']);
 
         $this->actingAs($admin)->get(route('transactions.show', $tx))

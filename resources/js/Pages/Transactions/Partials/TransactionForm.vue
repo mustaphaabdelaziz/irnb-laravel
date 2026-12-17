@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { localToday } from '@/lib/localDate';
+import { transactionPayload } from '@/lib/transactionPayload';
 
 const { t } = useI18n();
 const props = defineProps({
@@ -25,9 +26,20 @@ const props = defineProps({
     boardMeetings: { type: Array, default: () => [] },
     // A coach payment counts through this expense: its amount and type cannot change.
     coachLocked: { type: Boolean, default: false },
+    // A payment order or an equipment lot points at it: amount, type and category cannot change.
+    moneyLock: { type: String, default: null },
+    // A player payment: its type and category cannot change (its amount still can).
+    playerPayment: { type: Boolean, default: false },
+    // Set on the Correct page: the form saves as «cancel the original + record this».
+    cancelReason: { type: String, default: null },
 });
 
 const isEdit = !!props.transaction;
+const isCorrect = props.cancelReason !== null;
+const typeLocked = computed(() => props.coachLocked || !!props.moneyLock || props.playerPayment);
+const categoryLocked = computed(() => !!props.moneyLock || props.playerPayment);
+const amountLocked = computed(() => props.coachLocked || !!props.moneyLock);
+const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment' })[props.moneyLock] || null);
 
 // Today on the user's clock: toISOString() is UTC, a day behind before 1 AM in Algeria.
 const today = localToday;
@@ -56,6 +68,8 @@ const form = useForm({
     status: props.transaction?.status || 'Paid',
     related_entity_id: props.transaction?.related_entity_type === 'Player' ? (props.transaction?.related_entity_id || '') : '',
     receipt: null,
+    // Only sent on the Correct page (see transactionPayload).
+    reason: props.cancelReason ?? '',
 });
 
 const categoryOptions = computed(() => props.financeCategories.filter((c) => c.type === form.transaction_type));
@@ -95,20 +109,24 @@ function useClubCcp() {
 }
 
 function submit() {
-    form.transform((data) => ({
-        ...data,
-        related_entity_id: data.related_entity_id || null,
-        supplier_id: data.supplier_id || null,
-        board_meeting_id: data.board_meeting_id || null,
-        related_entity_type: data.related_entity_id ? 'Player' : null,
-        ...(isEdit ? { _method: 'put' } : {}),
-    })).post(isEdit ? route('transactions.update', props.transaction.id) : route('transactions.store'), { forceFormData: true });
+    form.transform((data) => transactionPayload(data, { isEdit, isCorrect })).post(
+        isCorrect ? route('transactions.cancel', props.transaction.id)
+            : isEdit ? route('transactions.update', props.transaction.id)
+                : route('transactions.store'),
+        { forceFormData: true },
+    );
 }
 </script>
 
 <template>
     <form @submit.prevent="submit" class="mx-auto max-w-2xl space-y-6">
         <div class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 space-y-4">
+            <div v-if="isCorrect" data-help="txf-cancel-reason">
+                <InputLabel :value="t('tx.cancel_reason')" />
+                <textarea v-model="form.reason" rows="2" maxlength="500" required class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700" />
+                <InputError :message="form.errors.reason" class="mt-1" />
+            </div>
+
             <div data-help="txf-title">
                 <InputLabel :value="t('title')" />
                 <TextInput v-model="form.title" class="mt-1 w-full" maxlength="150" required :placeholder="t('transaction_title_placeholder')" />
@@ -118,7 +136,7 @@ function submit() {
             <div class="grid gap-4 sm:grid-cols-2">
                 <div data-help="txf-type">
                     <InputLabel :value="t('type')" />
-                    <select v-model="form.transaction_type" @change="onTypeChange" :disabled="coachLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
+                    <select v-model="form.transaction_type" @change="onTypeChange" :disabled="typeLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
                         <option value="income">{{ t('income') }}</option>
                         <option value="expense">{{ t('expense') }}</option>
                     </select>
@@ -126,20 +144,22 @@ function submit() {
                 </div>
                 <div data-help="txf-category">
                     <InputLabel :value="t('category')" />
-                    <select v-model="form.finance_category_id" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm" required>
+                    <select v-model="form.finance_category_id" :disabled="categoryLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
                         <option value="" disabled>-</option>
                         <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.localized_name || c.name }}</option>
                     </select>
                     <InputError :message="form.errors.finance_category_id" class="mt-1" />
                 </div>
             </div>
+            <p v-if="playerPayment" class="-mt-2 text-xs text-amber-700 dark:text-amber-300">{{ t('tx.locked_player_payment') }}</p>
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div data-help="txf-amount">
                     <InputLabel :value="t('amount')" />
-                    <TextInput v-model="form.amount" type="number" step="0.01" min="0" :disabled="coachLocked" class="mt-1 w-full" required />
+                    <TextInput v-model="form.amount" type="number" step="0.01" min="0" :disabled="amountLocked" class="mt-1 w-full" required />
                     <InputError :message="form.errors.amount" class="mt-1" />
                     <p v-if="coachLocked" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t('coach.locked_by_payment') }}</p>
+                    <p v-else-if="lockHint" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t(lockHint) }}</p>
                 </div>
                 <div data-help="txf-date">
                     <InputLabel :value="t('date')" />
@@ -283,8 +303,9 @@ function submit() {
         </div>
 
         <div class="flex items-center justify-end gap-3">
-            <Link :href="route('transactions.index')"><SecondaryButton type="button">{{ t('cancel') }}</SecondaryButton></Link>
-            <PrimaryButton :disabled="form.processing" data-help="txf-save">{{ isEdit ? t('save_changes') : t('save') }}</PrimaryButton>
+            <!-- Correct page: back to the transaction being corrected. -->
+            <Link :href="isCorrect ? route('transactions.show', transaction.id) : route('transactions.index')"><SecondaryButton type="button">{{ t('cancel') }}</SecondaryButton></Link>
+            <PrimaryButton :disabled="form.processing" data-help="txf-save">{{ isCorrect ? t('tx.correct_save') : isEdit ? t('save_changes') : t('save') }}</PrimaryButton>
         </div>
     </form>
 </template>

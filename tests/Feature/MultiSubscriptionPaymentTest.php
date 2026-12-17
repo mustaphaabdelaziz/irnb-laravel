@@ -186,7 +186,7 @@ class MultiSubscriptionPaymentTest extends TestCase
         $this->assertCount(2, $print->snapshot['lines']);
 
         // A line cancelled afterwards: the paper no longer matches the books.
-        $this->delete(route('players.transactions.destroy', [$this->player, $second]));
+        $this->post(route('players.transactions.cancel', [$this->player, $second]), ['reason' => 'test']);
 
         $result = $this->get(route('receipts.verify', ['code' => $print->code]))->inertiaProps('result');
         $this->assertSame('modified', $result['status']);

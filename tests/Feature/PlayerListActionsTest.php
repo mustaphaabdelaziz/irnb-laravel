@@ -49,7 +49,7 @@ class PlayerListActionsTest extends TestCase
     }
 
     #[Test]
-    public function force_delete_removes_the_player_but_keeps_transactions(): void
+    public function force_delete_is_refused_for_a_player_with_transactions(): void
     {
         $player = $this->player(['archived' => true]);
         $tx = Transaction::create([
@@ -64,10 +64,11 @@ class PlayerListActionsTest extends TestCase
             'archived' => false,
         ]);
 
-        $this->actingAs($this->admin())->delete(route('players.forceDelete', $player))->assertRedirect();
+        $this->actingAs($this->admin())->delete(route('players.forceDelete', $player))
+            ->assertSessionHas('error', 'flash.player_has_transactions');
 
-        $this->assertDatabaseMissing('players', ['id' => $player->id]);
-        $this->assertTrue($tx->fresh()->archived);
+        $this->assertDatabaseHas('players', ['id' => $player->id]);
+        $this->assertFalse($tx->fresh()->archived);
     }
 
     #[Test]

@@ -5,9 +5,10 @@ import Badge from '@/Components/Badge.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PageActions from '@/Components/PageActions.vue';
+import CancelTransactionModal from '@/Components/Finance/CancelTransactionModal.vue';
 import TransactionHistory from '@/Pages/Transactions/Partials/TransactionHistory.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCurrency } from '@/Composables/useCurrency';
 import { useCan } from '@/Composables/useCan';
@@ -19,6 +20,7 @@ import { paymentStatusColor } from '@/lib/statusLabels';
 import { actorLabel } from '@/lib/transactionActor';
 
 const { t } = useI18n();
+const cancelling = ref(false);
 const { currencyLabel } = useCurrency();
 const { statusLabel } = useStatusLabel();
 const { accountLabel } = useFinanceAccountLabel();
@@ -75,7 +77,8 @@ const paymentDetails = computed(() => [
                     <IconButton v-if="paymentOrder && can('payment_orders', 'view')" :href="route('payment-orders.show', paymentOrder.id)" icon="document" :label="t('po.title') + ' ' + paymentOrder.reference" data-help="tx-payment-order" />
                     <IconButton v-else-if="!paymentOrder && transaction.transaction_type === 'expense' && !transaction.archived && can('payment_orders', 'add')" icon="plus" :label="t('po.create_from_expense')"
                         @click="router.post(route('transactions.payment-order.store', transaction.id))" data-help="tx-payment-order-create" />
-                    <IconButton v-if="can('transactions', 'edit')" :href="route('transactions.edit', transaction.id)" icon="pencil" :label="t('edit')" />
+                    <IconButton v-if="can('transactions', 'edit') && !transaction.archived" :href="route('transactions.edit', transaction.id)" icon="pencil" :label="t('edit')" />
+                    <IconButton v-if="can('transactions', 'delete') && !transaction.archived" icon="xcircle" :label="t('tx.cancel')" variant="danger" data-help="tx-show-cancel" @click="cancelling = true" />
                     <template #primary>
                         <IconButton :href="route('transactions.ticket', transaction.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" variant="primary" data-help="tx-print-ticket" />
                     </template>
@@ -88,6 +91,7 @@ const paymentDetails = computed(() => [
             <div v-if="cancellation" data-help="tx-cancelled" class="rounded-2xl bg-rose-50 p-4 text-sm text-rose-800 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-200 dark:ring-rose-500/30">
                 <p class="font-semibold">{{ cancellation.replaced_by?.length ? t('tx_show.corrected_banner') : t('tx_show.cancelled_banner') }}</p>
                 <p class="mt-1"><bdi>{{ actorLabel(t, cancellation) }}</bdi> · <bdi>{{ formatDateTime(cancellation.at) }}</bdi></p>
+                <p v-if="cancellation.reason" class="mt-1"><bdi>{{ t('tx_show.cancel_reason', { reason: cancellation.reason }) }}</bdi></p>
                 <p v-if="cancellation.replaced_by?.length" class="mt-1">
                     {{ t('tx_show.corrected_by') }}
                     <Link v-for="id in cancellation.replaced_by" :key="id" :href="route('transactions.show', id)" class="ms-1 font-semibold underline" dir="ltr">#{{ id }}</Link>
@@ -218,5 +222,6 @@ const paymentDetails = computed(() => [
                 <TransactionHistory :entries="history" />
             </div>
         </div>
+        <CancelTransactionModal :show="cancelling" :transaction="transaction" @close="cancelling = false" />
     </AuthenticatedLayout>
 </template>

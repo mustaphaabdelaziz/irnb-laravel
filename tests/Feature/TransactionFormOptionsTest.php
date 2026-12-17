@@ -70,9 +70,10 @@ class TransactionFormOptionsTest extends TestCase
             ->put(route('transactions.update', $tx), $this->payload($category, ['amount' => 250, 'finance_account_id' => $x->id]))
             ->assertRedirect()->assertSessionHasNoErrors();
 
-        $tx->refresh();
-        $this->assertEquals(250, $tx->amount);
-        $this->assertSame($x->id, $tx->finance_account_id);
+        // A new amount cancels the entry and records a corrected copy, still on its caisse.
+        $copy = Transaction::where('replaces_transaction_id', $tx->id)->sole();
+        $this->assertEquals(250, $copy->amount);
+        $this->assertSame($x->id, $copy->finance_account_id);
     }
 
     #[Test]

@@ -38,6 +38,16 @@ export function statusLabel(t, domain, code) {
     return key ? t(key) : String(code);
 }
 
+/**
+ * The payment methods a form offers (the transaction form's list, which the
+ * server accepts), plus a stored value outside it (old import, free text) so
+ * an existing transaction never shows a blank method.
+ */
+export function paymentMethodOptions(current = null) {
+    const codes = Object.keys(STATUS_KEYS.payment_method);
+    return isEmpty(current) || codes.includes(current) ? codes : [...codes, current];
+}
+
 /** Badge colour of a payment status, the same on every screen. */
 export function paymentStatusColor(code) {
     const key = String(code ?? '').toLowerCase();

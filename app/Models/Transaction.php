@@ -27,6 +27,9 @@ class Transaction extends Model
         'financeAccount.category:id,name,name_ar,name_fr,name_en',
     ];
 
+    /** Categories the player page records; such rows are corrected there, through the payment paths. */
+    public const PLAYER_PAYMENT_CATEGORIES = ['subscription', 'donation', 'debt_payment'];
+
     protected $fillable = [
         'title',
         'amount',
@@ -54,6 +57,10 @@ class Transaction extends Model
         'received_by_user_id',
         'status',
         'archived',
+        'replaces_transaction_id',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
         'receipt_url',
         'receipt_filename',
         'fiscal_year',
@@ -89,6 +96,7 @@ class Transaction extends Model
             'invoice_date' => 'date:Y-m-d',
             'cheque_date' => 'date:Y-m-d',
             'archived' => 'boolean',
+            'cancelled_at' => 'datetime',
             'fiscal_year' => 'integer',
         ];
     }
@@ -134,6 +142,48 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'received_by_user_id');
     }
 
+    /** Who cancelled it (null when unknown, or for a live transaction). */
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /**
+     * A payment taken on the player page: its correction must go through
+     * PlayerPaymentRecorder (subscription split, «دفع دين»), so debts stay right.
+     */
+    protected function isPlayerPayment(): Attribute
+    {
+        return Attribute::make(get: fn ($value, array $attributes) => ($attributes['transaction_type'] ?? 'income') === 'income'
+            && ($attributes['related_entity_type'] ?? null) === 'Player'
+            && ! empty($attributes['related_entity_id'])
+            && (! empty($attributes['player_subscription_id'])
+                || in_array($attributes['category'] ?? null, self::PLAYER_PAYMENT_CATEGORIES, true)));
+    }
+
+    /**
+     * Which of these transactions another module points at by id (a coach
+     * payment, a payment order, an equipment lot)? Such a row can only be
+     * cancelled, never copied: the controller's linkRefusal() says the same per
+     * row. Three queries for any number of rows, so lists carry it without N+1.
+     *
+     * @param  iterable<int>  $ids
+     * @return array<int, true> the locked ids as keys
+     */
+    public static function copyLockedIds(iterable $ids): array
+    {
+        $ids = collect($ids)->map(fn ($id) => (int) $id)->unique()->values()->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        return collect()
+            ->merge(CoachPayment::whereIn('transaction_id', $ids)->pluck('transaction_id'))
+            ->merge(PaymentOrder::whereIn('transaction_id', $ids)->pluck('transaction_id'))
+            ->merge(EquipmentItem::whereIn('purchase_transaction_id', $ids)->pluck('purchase_transaction_id'))
+            ->mapWithKeys(fn ($id) => [(int) $id => true])
+            ->all();
+    }
     /**
      * The player a transaction is about. Only meaningful when
      * related_entity_type is 'Player' — callers check the type first

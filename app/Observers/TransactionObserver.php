@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Exceptions\ClosedFiscalYearException;
+use App\Exceptions\TransactionDeletionForbidden;
 use App\Models\FiscalYear;
 use App\Models\Player;
 use App\Models\PlayerSubscription;
@@ -79,9 +80,7 @@ class TransactionObserver
 
     public function deleting(Transaction $transaction): void
     {
-        if ($transaction->fiscal_year && $this->isClosed((int) $transaction->fiscal_year)) {
-            throw new ClosedFiscalYearException((int) $transaction->fiscal_year);
-        }
+        throw new TransactionDeletionForbidden;
     }
 
     private function isClosed(int $key): bool

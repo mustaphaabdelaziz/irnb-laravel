@@ -171,7 +171,7 @@ class SubscriptionBillingTest extends TestCase
     }
 
     #[Test]
-    public function deleting_a_payment_lowers_amount_paid_and_raises_debt(): void
+    public function cancelling_a_payment_lowers_amount_paid_and_raises_debt(): void
     {
         $player = $this->makePlayer();
         $sub = $this->makeSub($player, 2000);
@@ -179,7 +179,7 @@ class SubscriptionBillingTest extends TestCase
 
         $this->assertSame(800.0, (float) $player->fresh()->outstanding_debt);
 
-        $payment->delete();
+        $payment->update(['archived' => true]);
 
         $this->assertSame(0.0, (float) $sub->fresh()->amount_paid);
         $this->assertSame(2000.0, (float) $player->fresh()->outstanding_debt);

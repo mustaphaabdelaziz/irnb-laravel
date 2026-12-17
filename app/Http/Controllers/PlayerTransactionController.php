@@ -11,6 +11,8 @@ use App\Services\Activity\ActivityRecorder;
 use App\Services\Finance\DefaultRegisterResolver;
 use App\Services\Finance\PlayerPaymentRecorder;
 use App\Services\Finance\RecalculatePlayerDebtService;
+use App\Services\Finance\TransactionCanceller;
+use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -114,15 +116,10 @@ class PlayerTransactionController extends Controller
             ->with('success', 'flash.payment_recorded');
     }
 
-    /**
-     * Edit = cancel + recreate: archive the original transaction and record a fresh one
-     * from the edited values, re-running the subscription split or player-level path.
-     */
-    public function update(Request $request, Player $player, Transaction $transaction): RedirectResponse
+    /** The fields of a corrected player payment. */
+    private function copyRules(): array
     {
-        $this->assertTransactionBelongsToPlayer($transaction, $player);
-
-        $validated = $request->validate([
+        return [
             'amount' => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -131,80 +128,57 @@ class PlayerTransactionController extends Controller
                 'integer',
                 Rule::exists('finance_accounts', 'id')->where('is_active', true),
             ],
-        ]);
-
-        $userId = $request->user()?->id;
-        $method = $validated['payment_method'] ?? null;
-        $description = $validated['description'] ?? null;
-        $financeAccountId = isset($validated['finance_account_id'])
-            ? (int) $validated['finance_account_id']
-            : $transaction->finance_account_id;
-
-        DB::transaction(function () use ($request, $transaction, $player, $validated, $method, $description, $userId, $financeAccountId) {
-            $transaction->update(['archived' => true]);
-            $created = [];
-            // The replacement is the same payment corrected, so it keeps the
-            // day the money came in — and with it, its season.
-            $date = $transaction->transaction_date;
-
-            if ($transaction->category === 'subscription' && $transaction->player_subscription_id) {
-                $sub = PlayerSubscription::find($transaction->player_subscription_id);
-                if ($sub) {
-                    // amount_paid was recomputed (minus the archived tx) by the observer.
-                    $sub->refresh();
-                    $created = $this->payments->subscription($sub, $player, (float) $validated['amount'], $method, $description, $userId, $financeAccountId, $date);
-                }
-            } elseif ($transaction->category === 'debt_payment' && ! $transaction->player_subscription_id) {
-                // An old «دفع دين» recorded as flat income: corrected, it settles debt like a new one.
-                $created = $this->payments->debt($player, (float) $validated['amount'], $method, $description, $userId, $financeAccountId, $date);
-            } else {
-                $created = [$this->payments->playerLevel($player, $transaction->category, (float) $validated['amount'], $method, $description, $userId, $financeAccountId, $date)];
-            }
-
-            // Each new row points at the one it corrects. It is also still part of
-            // the payment that one was taken with: the grouped receipt keeps listing it.
-            if ($created !== []) {
-                $link = ['replaces_transaction_id' => $transaction->id];
-                // Only a real group: an original paid alone must not wipe the
-                // group a split correction has just given its new rows.
-                if ($transaction->payment_group) {
-                    $link['payment_group'] = $transaction->payment_group;
-                }
-
-                Transaction::whereKey(array_map(fn (Transaction $t) => $t->id, $created))->update($link);
-            }
-
-            // One event for the edit: the archive-and-recreate is not a
-            // cancellation plus a new payment.
-            $this->recordPayment($request, ActivityAction::PAYMENT_EDITED, $created);
-        });
-
-        app(RecalculatePlayerDebtService::class)->forPlayer($player);
-
-        return redirect()->route('players.show', $player)
-            ->with('success', 'flash.payment_updated');
+        ];
     }
 
-    /** Remove = archive (soft): the row leaves the table but stays for audit. */
-    public function destroy(Request $request, Player $player, Transaction $transaction): RedirectResponse
+    /** Edit = cancel + recreate through the payment paths (reason «تعديل»). */
+    public function update(Request $request, Player $player, Transaction $transaction, TransactionCanceller $canceller): RedirectResponse
     {
         $this->assertTransactionBelongsToPlayer($transaction, $player);
+        if (! $transaction->is_player_payment) {
+            return $this->notAPlayerPayment($player);
+        }
+        $validated = $request->validate($this->copyRules());
 
-        // Already archived: nothing changes, so no second cancellation is recorded.
-        if (! $transaction->archived) {
-            DB::transaction(function () use ($request, $transaction) {
-                $transaction->update(['archived' => true]);
+        $canceller->replacePlayerPayment($transaction, $player, $validated, $request->user(), UiLang::get('tx.cancel_reason_edit'));
 
-                ActivityRecorder::record($request->user(), ActivityAction::TRANSACTION_CANCELLED, $transaction, [
-                    'amount' => (float) $transaction->amount,
-                ]);
-            });
+        return redirect()->route('players.show', $player)->with('success', 'flash.payment_updated');
+    }
+
+    /** Cancel a payment (never delete), with a reason; optionally record its correction. */
+    public function cancel(Request $request, Player $player, Transaction $transaction, TransactionCanceller $canceller): RedirectResponse
+    {
+        $this->assertTransactionBelongsToPlayer($transaction, $player);
+        $withCopy = $request->boolean('with_copy');
+        if ($withCopy && ! $transaction->is_player_payment) {
+            return $this->notAPlayerPayment($player);
+        }
+        $validated = $request->validate(array_merge(
+            ['reason' => ['required', 'string', 'max:500']],
+            $withCopy ? $this->copyRules() : [],
+        ));
+
+        if ($withCopy) {
+            abort_unless($request->user()?->hasPermission('transactions', 'add'), 403);
+            $canceller->replacePlayerPayment($transaction, $player, $validated, $request->user(), $validated['reason']);
+
+            return redirect()->route('players.show', $player)->with('success', 'flash.payment_updated');
         }
 
-        app(RecalculatePlayerDebtService::class)->forPlayer($player);
+        // The canceller recomputes the player's debt itself.
+        $canceller->cancel($transaction, $request->user(), $validated['reason']);
 
-        return redirect()->route('players.show', $player)
-            ->with('success', 'flash.payment_removed');
+        return redirect()->route('players.show', $player)->with('success', 'flash.payment_removed');
+    }
+
+    /**
+     * Only a player payment is corrected here: the payment paths write player
+     * income, so an expense (or any general row) linked to the player would
+     * come back as income. Those are corrected on the Transactions page.
+     */
+    private function notAPlayerPayment(Player $player): RedirectResponse
+    {
+        return redirect()->route('players.show', $player)->with('error', 'flash.transaction_copy_transactions_page');
     }
 
     /**

@@ -35,6 +35,9 @@ const props = defineProps({
     // Upper bound on checked values (keeps the URL short; server cap is 500).
     maxSelected: { type: Number, default: 200 },
     disabled: { type: Boolean, default: false },
+    // Short lists (e.g. week days): the button names every checked option
+    // instead of "n selected".
+    namesInSummary: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
 
@@ -44,7 +47,7 @@ const emit = defineEmits(['update:modelValue']);
 const sheet = inject('sheetScope', null);
 const inFilterSheet = computed(() => sheet?.kind === 'filter');
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const id = useId();
 
 const open = ref(false);
@@ -89,6 +92,11 @@ const summary = computed(() => {
     if (count === 1) {
         const only = props.options.find((o) => selected.value.has(String(o.value)));
         if (only) return props.label ? `${props.label}: ${only.label}` : only.label;
+    }
+    if (props.namesInSummary) {
+        const names = props.options.filter((o) => selected.value.has(String(o.value))).map((o) => o.label)
+            .join(locale.value === 'ar' ? '، ' : ', ');
+        return props.label ? `${props.label}: ${names}` : names;
     }
     const n = t('selected_count', { count });
     return props.label ? `${props.label}: ${n}` : n;

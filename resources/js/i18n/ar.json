@@ -953,6 +953,7 @@
     "att.views": "طريقة العرض",
     "att.weekday": "اليوم",
     "att.weekdays_hint": "يمكن اختيار عدة أيام: سطر لكل يوم.",
+    "att.weekdays_pick": "اختر الأيام",
     "attendance": "الحضور",
     "auto_generated": "يُنشأ تلقائيًا",
     "automatic_backup": "النسخ الاحتياطي التلقائي",

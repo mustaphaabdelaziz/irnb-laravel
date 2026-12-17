@@ -7,6 +7,7 @@ import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
 import InputError from '@/Components/InputError.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
+import MultiSelectFilter from '@/Components/MultiSelectFilter.vue';
 import GroupsCard from '@/Pages/Attendance/Partials/GroupsCard.vue';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { localToday } from '@/lib/localDate';
@@ -77,11 +78,12 @@ function editSchedule(s) {
         nextTick(() => { scheduleForm.group_id = s.group_id ?? null; });
     });
 }
-// Several days at once: one weekly line per ticked day. Kept in week order.
-function toggleWeekday(n) {
-    const days = scheduleForm.weekdays;
-    scheduleForm.weekdays = days.includes(n) ? days.filter((d) => d !== n) : [...days, n].sort((a, b) => a - b);
-}
+// Several days at once: one weekly line per checked day. The dropdown works on strings, in week order.
+const weekdayOptions = computed(() => [1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: weekdayName(n) })));
+const scheduleWeekdays = computed({
+    get: () => scheduleForm.weekdays.map(String),
+    set: (values) => { scheduleForm.weekdays = values.map(Number); },
+});
 function resetSchedule() {
     editingId.value = null;
     scheduleForm.reset();
@@ -219,14 +221,8 @@ function destroyCustom(s) {
                             <option v-for="g in scheduleGroups" :key="g.id" :value="g.id">{{ g.name }}</option>
                         </select>
                     </label>
-                    <div role="group" :aria-label="t('att.weekday')" class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.weekday') }}
-                        <div class="flex flex-wrap gap-1">
-                            <button v-for="n in 7" :key="n" type="button" :aria-pressed="scheduleForm.weekdays.includes(n)"
-                                :class="['rounded-lg px-2.5 py-2 text-sm ring-1 transition-colors', scheduleForm.weekdays.includes(n)
-                                    ? 'bg-primary-600 font-semibold text-white ring-primary-600 hover:bg-primary-700'
-                                    : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800']"
-                                @click="toggleWeekday(n)">{{ weekdayName(n) }}</button>
-                        </div>
+                    <div data-help="set-schedule-days" class="w-56 max-w-full text-xs text-slate-500 dark:text-slate-400">{{ t('att.weekday') }}
+                        <MultiSelectFilter v-model="scheduleWeekdays" :options="weekdayOptions" :placeholder="t('att.weekdays_pick')" names-in-summary />
                         <p v-if="scheduleForm.weekdays.length > 1" class="mt-1">{{ t('att.weekdays_hint') }}</p>
                     </div>
                     <label class="text-xs text-slate-500 dark:text-slate-400">{{ t('att.start') }}<input v-model="scheduleForm.start_time" type="time" :class="[input, 'block']" /></label>

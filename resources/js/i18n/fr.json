@@ -953,6 +953,7 @@
     "att.views": "Affichage",
     "att.weekday": "Jour",
     "att.weekdays_hint": "Plusieurs jours possibles : une ligne par jour.",
+    "att.weekdays_pick": "Choisir les jours",
     "attendance": "Présence",
     "auto_generated": "Généré automatiquement",
     "automatic_backup": "Sauvegarde automatique",

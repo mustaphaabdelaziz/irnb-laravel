@@ -701,7 +701,11 @@ export default [
             const form = page.locator('[data-help="set-schedule-form"]');
             await choose(form.locator('select').nth(0), 'كرة القدم');
             await choose(form.locator('select').nth(1), 'أقل من 17 سنة');
-            await form.locator('select').nth(2).selectOption('5');
+            // The days dropdown: tick Friday (5th of the week), then close it.
+            const days = form.locator('[data-help="set-schedule-days"]');
+            await days.locator('button').first().click();
+            await days.locator('input[type="checkbox"]').nth(4).check();
+            await page.keyboard.press('Escape');
             await blur(page);
             await underHeader(page, 'set-schedules');
         },

@@ -953,6 +953,7 @@
     "att.views": "Calendar view",
     "att.weekday": "Day",
     "att.weekdays_hint": "Several days can be ticked: one line per day.",
+    "att.weekdays_pick": "Choose the days",
     "attendance": "Attendance",
     "auto_generated": "Auto-generated",
     "automatic_backup": "Automatic backup",

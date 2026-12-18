@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\BranchRegistration;
 use App\Models\Category;
+use App\Models\RegistrationCategoryChange;
 use App\Models\Team;
 use App\Models\TrainingSession;
+use App\Support\Season;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +29,7 @@ class CategoryController extends Controller
 
         return Inertia::render('Settings/Categories', [
             'categories' => $this->listed(null),
+            'seasonStartYear' => Season::current()->startYear,
         ]);
     }
 
@@ -37,6 +40,7 @@ class CategoryController extends Controller
             'branch' => $branch->only(['id', 'name', 'localized_name', 'logo_url']),
             'tab' => 'categories',
             'categories' => $this->listed($branch->id),
+            'seasonStartYear' => Season::current()->startYear,
         ]);
     }
 
@@ -89,6 +93,9 @@ class CategoryController extends Controller
             'name_fr' => ['nullable', 'string', 'max:255'],
             'name_en' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'min_age' => ['nullable', 'integer', 'between:0,99'],
+            // gte only when a min is given: with an empty min, gte would always fail.
+            'max_age' => ['nullable', 'integer', 'between:0,99', Rule::when($request->filled('min_age'), ['gte:min_age'])],
         ]);
     }
 
@@ -108,6 +115,10 @@ class CategoryController extends Controller
         // A registration's category is restricted: its history must not vanish.
         if (BranchRegistration::where('category_id', $category->id)->exists()) {
             return back()->with('error', 'flash.category_has_registrations');
+        }
+        // A category named in a history line keeps that past readable: deactivate it instead.
+        if (RegistrationCategoryChange::where('from_category_id', $category->id)->orWhere('to_category_id', $category->id)->exists()) {
+            return back()->with('error', 'flash.category_has_history');
         }
         DB::transaction(function () use ($category) {
             TrainingSession::where('category_id', $category->id)->with('categories')->get()

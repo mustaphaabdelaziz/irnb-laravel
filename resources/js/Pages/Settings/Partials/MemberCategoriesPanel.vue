@@ -5,9 +5,10 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import { useCan } from '@/Composables/useCan';
-import { useForm, router } from '@inertiajs/vue3';
+import { useForm, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { bandLabel, bornYears } from '@/lib/categoryBand';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
 
@@ -23,13 +24,24 @@ const props = defineProps({
 const editingId = ref(null);
 const deleteId = ref(null);
 
-const form = useForm({ branch_id: props.branchId, name: '', name_ar: '', name_fr: '', name_en: '', description: '' });
-const editForm = useForm({ name: '', name_ar: '', name_fr: '', name_en: '', description: '' });
+const form = useForm({ branch_id: props.branchId, name: '', name_ar: '', name_fr: '', name_en: '', description: '', min_age: '', max_age: '' });
+const editForm = useForm({ name: '', name_ar: '', name_fr: '', name_en: '', description: '', min_age: '', max_age: '' });
+
+const page = usePage();
+const seasonStart = computed(() => page.props.seasonStartYear);
+const seasonLabel = computed(() => `${seasonStart.value}-${String(seasonStart.value + 1).slice(2)}`);
+function bornHint(min, max) {
+    const years = bornYears(min, max, seasonStart.value);
+    if (!years) return t('category_band.no_rule');
+    if (years.from === null) return t('category_band.born_or_earlier', { season: seasonLabel.value, year: years.to });
+    if (years.to === null) return t('category_band.born_or_later', { season: seasonLabel.value, year: years.from });
+    return t('category_band.born_between', { season: seasonLabel.value, from: years.from, to: years.to });
+}
 
 function addCategory() {
     form.post(route('categories.store'), {
         preserveScroll: true,
-        onSuccess: () => form.reset('name', 'name_ar', 'name_fr', 'name_en', 'description'),
+        onSuccess: () => form.reset('name', 'name_ar', 'name_fr', 'name_en', 'description', 'min_age', 'max_age'),
     });
 }
 
@@ -41,6 +53,8 @@ function startEdit(cat) {
     editForm.name_fr = cat.name_fr || '';
     editForm.name_en = cat.name_en || '';
     editForm.description = cat.description || '';
+    editForm.min_age = cat.min_age ?? '';
+    editForm.max_age = cat.max_age ?? '';
 }
 
 function saveEdit(id) {
@@ -88,6 +102,17 @@ function destroy() {
                     <label class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('name') }} (English)</label>
                     <TextInput v-model="form.name_en" class="mt-1 w-full" placeholder="Name" />
                 </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('category_band.min_age') }}</label>
+                    <TextInput v-model="form.min_age" type="number" min="0" max="99" class="mt-1 w-full" data-help="cat-min-age" />
+                    <InputError :message="form.errors.min_age" class="mt-1" />
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('category_band.max_age') }}</label>
+                    <TextInput v-model="form.max_age" type="number" min="0" max="99" class="mt-1 w-full" />
+                    <InputError :message="form.errors.max_age" class="mt-1" />
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 sm:col-span-2">{{ bornHint(form.min_age, form.max_age) }}</p>
             </div>
             <div class="flex justify-end">
                 <PrimaryButton data-help="cat-add" :disabled="form.processing">{{ t('add') }}</PrimaryButton>
@@ -102,6 +127,7 @@ function destroy() {
             </template>
             <template #meta="{ item }">
                 <span v-if="item.is_active === false" class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('category_tab.inactive') }}</span>
+                <span>{{ t('category_band.column') }}: {{ bandLabel(item.min_age, item.max_age) }}</span>
                 <span>{{ t('members') }}: {{ item.registrations_count }}</span>
                 <span v-if="item.description" class="basis-full">{{ item.description }}</span>
             </template>
@@ -112,7 +138,14 @@ function destroy() {
                     <TextInput v-model="editForm.name_fr" class="w-full" placeholder="Français" />
                     <TextInput v-model="editForm.name_en" class="w-full" placeholder="English" />
                     <TextInput v-model="editForm.description" class="w-full" :placeholder="t('description')" />
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <TextInput v-model="editForm.min_age" type="number" min="0" max="99" class="w-full" :placeholder="t('category_band.min_age')" />
+                        <TextInput v-model="editForm.max_age" type="number" min="0" max="99" class="w-full" :placeholder="t('category_band.max_age')" />
+                    </div>
                     <InputError :message="editForm.errors.name" class="mt-1" />
+                    <InputError :message="editForm.errors.min_age" class="mt-1" />
+                    <InputError :message="editForm.errors.max_age" class="mt-1" />
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ bornHint(editForm.min_age, editForm.max_age) }}</p>
                     <div class="flex justify-end gap-3">
                         <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
                         <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">{{ t('cancel') }}</button>
@@ -133,6 +166,7 @@ function destroy() {
                     <tr>
                         <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('description') }}</th>
+                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('category_band.column') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('members') }}</th>
                         <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
                     </tr>
@@ -145,7 +179,14 @@ function destroy() {
                                 <TextInput v-model="editForm.name_ar" class="w-full" placeholder="العربية" />
                                 <TextInput v-model="editForm.name_fr" class="w-full" placeholder="Français" />
                                 <TextInput v-model="editForm.name_en" class="w-full" placeholder="English" />
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <TextInput v-model="editForm.min_age" type="number" min="0" max="99" class="w-full" :placeholder="t('category_band.min_age')" />
+                                    <TextInput v-model="editForm.max_age" type="number" min="0" max="99" class="w-full" :placeholder="t('category_band.max_age')" />
+                                </div>
                                 <InputError :message="editForm.errors.name" class="mt-1" />
+                                <InputError :message="editForm.errors.min_age" class="mt-1" />
+                                <InputError :message="editForm.errors.max_age" class="mt-1" />
+                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ bornHint(editForm.min_age, editForm.max_age) }}</p>
                             </div>
                             <template v-else>
                                 <span class="text-sm font-medium text-slate-900 dark:text-slate-100" :class="{ 'opacity-60': cat.is_active === false }">{{ cat.localized_name || cat.name }}</span>
@@ -156,6 +197,7 @@ function destroy() {
                             <TextInput v-if="editingId === cat.id" v-model="editForm.description" class="w-full" />
                             <span v-else class="text-sm text-slate-600 dark:text-slate-300">{{ cat.description || '-' }}</span>
                         </td>
+                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300" :title="bornHint(cat.min_age, cat.max_age)">{{ bandLabel(cat.min_age, cat.max_age) }}</td>
                         <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ cat.registrations_count }}</td>
                         <td class="px-4 py-3 text-end">
                             <div v-if="editingId === cat.id" class="flex justify-end gap-2">
@@ -170,7 +212,7 @@ function destroy() {
                         </td>
                     </tr>
                     <tr v-if="!categories?.length">
-                        <td colspan="4" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
+                        <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_results') }}</td>
                     </tr>
                 </tbody>
             </table>

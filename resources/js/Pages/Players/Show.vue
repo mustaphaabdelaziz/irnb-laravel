@@ -31,6 +31,7 @@ import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
 import { ref, computed, watch } from 'vue';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { paymentMethodOptions, paymentStatusColor } from '@/lib/statusLabels';
+import { statementSubs, syncTicked } from '@/lib/paymentsStatement';
 import { useCan } from '@/Composables/useCan';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
@@ -95,6 +96,29 @@ const documentBranches = computed(() => documentTabs.value.map((tab) => ({
 const shownDocuments = computed(() => documentTabs.value.find((tab) => tab.branch_id === shownBranchId.value) ?? props.documents);
 
 const subscriptions = computed(() => props.player?.player_subscriptions ?? []);
+
+// Payments statement (كشف الدفعات): every subscription starts ticked; one
+// print button sends the ticked ones (owner decision 2026-12-18). Same right
+// as a single ticket: Transactions → view.
+const canPrintStatement = computed(() => can('transactions', 'view'));
+const subscriptionIds = computed(() => subscriptions.value.map((sub) => sub.id));
+const statementTicked = ref([...subscriptionIds.value]);
+watch(subscriptionIds, (ids, previous) => {
+    statementTicked.value = syncTicked(statementTicked.value, previous ?? [], ids);
+});
+const statementIds = computed(() => statementSubs(statementTicked.value, subscriptionIds.value));
+const allStatementTicked = computed(() => subscriptionIds.value.length > 0 && statementIds.value.length === subscriptionIds.value.length);
+const statementHref = computed(() => (statementIds.value.length
+    ? route('players.payments-statement', { player: props.player.id, subs: statementIds.value })
+    : null));
+function toggleStatementAll() {
+    statementTicked.value = allStatementTicked.value ? [] : [...subscriptionIds.value];
+}
+function toggleStatement(id) {
+    statementTicked.value = statementTicked.value.includes(id)
+        ? statementTicked.value.filter((ticked) => ticked !== id)
+        : [...statementTicked.value, id];
+}
 const transactions = computed(() => props.transactions ?? []);
 const { accountLabel } = useFinanceAccountLabel();
 
@@ -586,13 +610,21 @@ function formatPlainDate(val) {
                 <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('subscriptions') }}</h3>
                     <div class="flex items-center gap-2">
+                        <!-- No href when nothing is ticked: a disabled button instead of a dead link. -->
+                        <IconButton v-if="canPrintStatement && subscriptions.length" :href="statementHref" external target="_blank" icon="print" :label="t('receipts.print_statement')" size="sm" :disabled="!statementHref" data-help="player-subs-print" />
                         <IconButton v-if="can('subscriptions', 'edit')" icon="money" :label="t('assign_subscription')" variant="primary" size="sm" @click="showAssignSubModal = true" />
                         <IconButton v-if="can('subscriptions', 'edit')" icon="plus" :label="t('add_previous_debt')" size="sm" data-help="player-add-previous-debt" @click="showAddDebtModal = true" />
                     </div>
                 </div>
                 <div v-if="!subscriptions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_data') }}</div>
                 <!-- Phones: one card per subscription (PhoneCardList), same pattern as the players list -->
-                <PhoneCardList v-else-if="isPhone" bare :items="subscriptions">
+                <template v-else-if="isPhone">
+                <label v-if="canPrintStatement" class="flex items-center gap-3 border-b border-slate-100 px-4 py-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                    <input type="checkbox" :checked="allStatementTicked" @change="toggleStatementAll"
+                        class="h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                    {{ t('select_all') }}
+                </label>
+                <PhoneCardList bare :items="subscriptions" :selected="canPrintStatement ? statementTicked : null" :select-label="() => t('receipts.statement_row')" @toggle="toggleStatement">
                     <template #title="{ item }">
                         {{ item.subscription?.name || item.label || '-' }}
                         <span v-if="item.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
@@ -616,10 +648,15 @@ function formatPlainDate(val) {
                         <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" icon-only @click="askRemoveSub(item)" />
                     </template>
                 </PhoneCardList>
+                </template>
                 <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
+                                <th v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                    <input type="checkbox" :checked="allStatementTicked" :aria-label="t('select_all')" @change="toggleStatementAll"
+                                        class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                </th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('subscription') }}</th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('year') }}</th>
                                 <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
@@ -632,6 +669,10 @@ function formatPlainDate(val) {
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                             <tr v-for="(sub, subIndex) in subscriptions" :key="sub.id">
+                                <td v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                    <input type="checkbox" :checked="statementTicked.includes(sub.id)" :aria-label="t('receipts.statement_row')" @change="toggleStatement(sub.id)"
+                                        class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                </td>
                                 <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
                                     {{ sub.subscription?.name || sub.label || '-' }}
                                     <span v-if="sub.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>

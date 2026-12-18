@@ -30,9 +30,12 @@ const selectClass = 'rounded-lg border-slate-300 text-sm shadow-sm focus:border-
 // Per registration: the chosen target and the tick. Proposals start ticked; choose rows start empty.
 const picks = reactive({});
 function resetPicks() {
+    // Keep the choices of registrations still listed; default only the new ones; drop the rest.
+    const next = {};
+    for (const row of props.rows.proposals) next[row.registration_id] = picks[row.registration_id] ?? { to: row.target_category_id, on: true };
+    for (const row of props.rows.choose) next[row.registration_id] = picks[row.registration_id] ?? { to: null, on: false };
     Object.keys(picks).forEach((k) => delete picks[k]);
-    for (const row of props.rows.proposals) picks[row.registration_id] = { to: row.target_category_id, on: true };
-    for (const row of props.rows.choose) picks[row.registration_id] = { to: null, on: false };
+    Object.assign(picks, next);
 }
 resetPicks();
 watch(() => props.rows, resetPicks);
@@ -120,16 +123,16 @@ const sections = computed(() => [
 
                     <PhoneCardList v-if="isPhone" :items="section.rows" item-key="registration_id">
                         <template #leading="{ item }">
-                            <input type="checkbox" class="rounded" :checked="picks[item.registration_id].on" :disabled="!picks[item.registration_id].to" :aria-label="t('category_moves.tick')" @change="picks[item.registration_id].on = $event.target.checked" />
+                            <input type="checkbox" class="rounded" :checked="picks[item.registration_id].on" :disabled="!picks[item.registration_id].to" :aria-label="t('category_moves.tick_player', { name: item.name })" @change="picks[item.registration_id].on = $event.target.checked" />
                         </template>
                         <template #title="{ item }"><Link :href="route('players.show', item.player_id)">{{ item.name }}</Link></template>
                         <template #meta="{ item }">
                             <span>{{ item.birth_year }} · {{ t('category_moves.age', { age: item.age }) }}</span>
-                            <span>{{ categoryName(item.current_category_id) }} {{ arrow(item) }}</span>
+                            <span>{{ categoryName(item.current_category_id) }} <span v-if="item.direction" :title="t(`category_moves.${item.direction}`)">{{ arrow(item) }}</span></span>
                             <span v-if="branches.length > 1">{{ branchName(item.branch_id) }}</span>
                         </template>
                         <template #below="{ item }">
-                            <select :class="selectClass" class="w-full" :value="picks[item.registration_id].to ?? ''" @change="choose(item, $event.target.value)">
+                            <select :class="selectClass" class="w-full" :aria-label="t('category_moves.target_for', { name: item.name })" :value="picks[item.registration_id].to ?? ''" @change="choose(item, $event.target.value)">
                                 <option value="">{{ t('category_moves.pick') }}</option>
                                 <option v-for="c in optionsFor(item)" :key="c.id" :value="c.id">{{ optionLabel(c) }}</option>
                             </select>
@@ -154,13 +157,13 @@ const sections = computed(() => [
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 <tr v-for="row in section.rows" :key="row.registration_id">
-                                    <td class="px-3 py-2"><input type="checkbox" class="rounded" :checked="picks[row.registration_id].on" :disabled="!picks[row.registration_id].to" :aria-label="t('category_moves.tick')" @change="picks[row.registration_id].on = $event.target.checked" /></td>
+                                    <td class="px-3 py-2"><input type="checkbox" class="rounded" :checked="picks[row.registration_id].on" :disabled="!picks[row.registration_id].to" :aria-label="t('category_moves.tick_player', { name: row.name })" @change="picks[row.registration_id].on = $event.target.checked" /></td>
                                     <td class="px-3 py-2"><Link :href="route('players.show', row.player_id)" class="font-medium text-slate-900 hover:underline dark:text-slate-100">{{ row.name }}</Link></td>
                                     <td v-if="branches.length > 1" class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ branchName(row.branch_id) }}</td>
                                     <td class="px-3 py-2 tabular-nums text-slate-600 dark:text-slate-300">{{ row.birth_year }} · {{ t('category_moves.age', { age: row.age }) }}</td>
-                                    <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ categoryName(row.current_category_id) }} <span class="font-bold" :title="t(`category_moves.${row.direction}`)">{{ arrow(row) }}</span></td>
+                                    <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ categoryName(row.current_category_id) }} <span v-if="row.direction" class="font-bold" :title="t(`category_moves.${row.direction}`)">{{ arrow(row) }}</span></td>
                                     <td class="px-3 py-2">
-                                        <select :class="selectClass" :value="picks[row.registration_id].to ?? ''" @change="choose(row, $event.target.value)">
+                                        <select :class="selectClass" :aria-label="t('category_moves.target_for', { name: row.name })" :value="picks[row.registration_id].to ?? ''" @change="choose(row, $event.target.value)">
                                             <option value="">{{ t('category_moves.pick') }}</option>
                                             <option v-for="c in optionsFor(row)" :key="c.id" :value="c.id">{{ optionLabel(c) }}</option>
                                         </select>
@@ -177,7 +180,7 @@ const sections = computed(() => [
 
             <div v-if="movable.length" class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-                    <input type="checkbox" class="rounded" :checked="allTicked" @change="tickAll($event.target.checked)" />
+                    <input type="checkbox" class="rounded" :aria-label="t('category_moves.select_all')" :checked="allTicked" @change="tickAll($event.target.checked)" />
                     {{ t('category_moves.ticked', { n: ticked.length }) }}
                 </label>
                 <PrimaryButton data-help="category-moves-apply" :disabled="!ticked.length || busy" @click="confirming = true">{{ t('category_moves.apply') }}</PrimaryButton>
@@ -201,6 +204,8 @@ const sections = computed(() => [
             :show="confirming"
             :title="t('category_moves.apply')"
             :message="t('category_moves.confirm', { n: ticked.length, date: startLabel })"
+            variant="primary"
+            :confirm-label="t('category_moves.apply')"
             :busy="busy"
             @confirm="apply"
             @cancel="confirming = false"

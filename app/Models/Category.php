@@ -28,6 +28,8 @@ class Category extends Model
         'description',
         'branch_id',
         'is_active',
+        'min_age',
+        'max_age',
     ];
 
     protected $appends = [
@@ -40,7 +42,7 @@ class Category extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'min_age' => 'integer', 'max_age' => 'integer'];
     }
 
     /** Everywhere a category can be stored. A row here means deleting it would lose something. */

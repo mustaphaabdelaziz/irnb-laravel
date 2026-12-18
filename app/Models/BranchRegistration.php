@@ -33,6 +33,7 @@ class BranchRegistration extends Pivot
             'join_date' => 'date:Y-m-d',
             'left_at' => 'date:Y-m-d',
             'legacy_join_year' => 'integer',
+            'category_locked' => 'boolean',
         ];
     }
 
@@ -215,6 +216,14 @@ class BranchRegistration extends Pivot
         return $this->hasMany(RegistrationStatusChange::class, 'branch_registration_id')
             ->orderBy('changed_on')
             ->orderBy('id');
+    }
+
+    /** The registration's past categories, newest first. */
+    public function categoryChanges(): HasMany
+    {
+        return $this->hasMany(RegistrationCategoryChange::class, 'branch_registration_id')
+            ->orderByDesc('changed_on')
+            ->orderByDesc('id');
     }
 
     public function sportingStatus(): BelongsTo

@@ -35,10 +35,11 @@ export function isActive(item, url) {
 
 // Items show only when the user can view their module (superadmin sees all);
 // an item with `modules` (a Reports category) shows when any one is viewable.
-// `always` items are ungated; `superadminOnly` items need the god flag;
+// `action` (default view) raises the bar for a page that needs more than viewing,
+// e.g. Category moves needs edit. `always` items are ungated; `superadminOnly` items need the god flag;
 // `desktopOnly` items need the desktop app. Empty sections are dropped.
 export function visibleSections(raw, { can, isSuperadmin, isDesktop }) {
-    const viewable = (i) => (i.modules ?? [i.module]).some((m) => can(m, 'view'));
+    const viewable = (i) => (i.modules ?? [i.module]).some((m) => can(m, i.action ?? 'view'));
     return raw
         .map((section) => ({
             ...section,

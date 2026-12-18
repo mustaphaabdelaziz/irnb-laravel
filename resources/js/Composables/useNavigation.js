@@ -17,13 +17,15 @@ export function useNavigation() {
 
     const sections = computed(() => {
         const pendingApprovals = page.props.pendingApprovals ?? 0;
+        const categoryMoves = page.props.categoryMovesCount ?? 0;
 
         const raw = [
             { key: 'dashboard', standalone: true, items: [
                 { label: t('dashboard'), href: '/dashboard', icon: 'dashboard', prefix: '/dashboard', always: true },
             ] },
             { key: 'members', label: t('nav_members'), icon: 'players', items: [
-                { label: t('players'), href: '/players', icon: 'players', prefix: '/players', module: 'players' },
+                { label: t('players'), href: '/players', icon: 'players', prefix: '/players', match: /^\/players(?!\/category-moves)/, module: 'players' },
+                { label: t('category_moves.title'), href: '/players/category-moves', icon: 'categories', prefix: '/players/category-moves', module: 'players', action: 'edit', badge: categoryMoves || null },
                 // Subscriptions and Handouts share one entry (tabs on the page); either right shows it.
                 { label: t('subscriptions'), href: can('subscriptions', 'view') ? '/subscriptions' : '/handouts', icon: 'subscriptions',
                     prefix: '/subscriptions', match: /^\/(subscriptions|handouts)(\/|\?|$)/, modules: ['subscriptions', 'handouts'] },

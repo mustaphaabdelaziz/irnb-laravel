@@ -417,6 +417,16 @@ function runBulk() {
             </div>
         </template>
 
+        <Link
+            v-if="$page.props.categoryMovesCount > 0"
+            :href="route('players.category-moves.index')"
+            data-help="category-moves-banner"
+            class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900 dark:hover:bg-amber-950/60"
+        >
+            <span>{{ t('category_moves.banner', { n: $page.props.categoryMovesCount }) }}</span>
+            <span class="font-semibold">{{ t('category_moves.review') }}</span>
+        </Link>
+
         <StatStrip :tiles="strip || []" class="mb-4" />
 
         <div class="space-y-4">

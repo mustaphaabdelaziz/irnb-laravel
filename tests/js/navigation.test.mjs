@@ -98,3 +98,17 @@ test('visibleSections: an item with modules shows when any one is viewable', () 
     assert.deepEqual(out[0].items.map((i) => i.label), ['Finance']);
     assert.equal(visibleSections(reports, { can: () => false, isSuperadmin: false, isDesktop: false }).length, 0);
 });
+
+test('visibleSections: an item with an action needs that action', () => {
+    const items = [
+        { key: 's', label: 'S', items: [
+            { label: 'Players', module: 'players' },
+            { label: 'Moves', module: 'players', action: 'edit' },
+        ] },
+    ];
+    const viewer = (module, action) => module === 'players' && action === 'view';
+    const out = visibleSections(items, { can: viewer, isSuperadmin: false, isDesktop: false });
+    assert.deepEqual(out[0].items.map((i) => i.label), ['Players']);
+    const editor = (module) => module === 'players';
+    assert.equal(visibleSections(items, { can: editor, isSuperadmin: false, isDesktop: false })[0].items.length, 2);
+});

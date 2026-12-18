@@ -4,10 +4,12 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Models\WebsiteConfig;
+use App\Services\Player\CategoryPlacement;
 use App\Services\TwoFactor\TwoFactorGate;
 use App\Support\ClubCurrency;
 use App\Support\ClubIdentity;
 use App\Support\Impersonation;
+use App\Support\Season;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -62,6 +64,10 @@ class HandleInertiaRequests extends Middleware
             // Lazily evaluated so the count query only runs for admins.
             'pendingApprovals' => $isAdmin
                 ? fn () => User::where('is_user', true)->where('approved', false)->count()
+                : 0,
+            // Players outside their category's age band (spec 2026-12-18): menu badge + Players banner.
+            'categoryMovesCount' => $user?->hasPermission('players', 'edit')
+                ? fn () => app(CategoryPlacement::class)->mismatchCount(Season::current())
                 : 0,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

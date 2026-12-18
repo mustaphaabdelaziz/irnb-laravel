@@ -29,6 +29,12 @@ class Player extends Model
     /** The name parts folded into search_name, kept in step on every save. */
     public const SEARCH_NAME_COLUMNS = ['lastname', 'firstname', 'nickname', 'father', 'grandfather'];
 
+    /** father_status and mother_status (owner 2026-12-18); null = not filled in. */
+    public const PARENT_STATUSES = ['alive', 'deceased'];
+
+    /** parents_status, the parents together; null = not filled in. */
+    public const PARENTS_STATUSES = ['married', 'divorced', 'separated'];
+
     /** search_name is an index for scopeSearch, never shown. */
     protected $hidden = ['search_name'];
 
@@ -39,6 +45,9 @@ class Player extends Model
         'nickname',
         'father',
         'grandfather',
+        'father_status',
+        'mother_status',
+        'parents_status',
         'birthdate',
         'gender',
         'picture_url',

@@ -22,6 +22,10 @@ class InstitutionController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->query('search', ''));
+        $lists = null;
+        $geo = function () use (&$lists) {
+            return $lists ??= AlgeriaGeo::lists(); // once per request, props stay lazy
+        };
 
         return Inertia::render('Settings/Institutions', [
             'institutions' => Institution::query()
@@ -35,8 +39,8 @@ class InstitutionController extends Controller
             // Every institution, slim: the form's "same name and city" warning
             // must see past the search box.
             'known' => fn () => Institution::query()->orderBy('name')->get(['id', 'name', 'city']),
-            'wilayas' => fn () => AlgeriaGeo::lists()['wilayas'],
-            'communes' => fn () => AlgeriaGeo::lists()['communes'],
+            'wilayas' => fn () => $geo()['wilayas'],
+            'communes' => fn () => $geo()['communes'],
             'filters' => ['search' => $search],
         ]);
     }

@@ -114,7 +114,26 @@ class AcademicInstitutionTest extends TestCase
             'education_level' => 'secondary', 'institution_id' => null,
         ])->assertSessionHasNoErrors();
 
+        // Clearing a linked year's pick sticks: the old text must not resurface.
         $this->assertNull($year->fresh()->institution_id);
+        $this->assertNull($year->fresh()->institution);
+        $this->assertNull($year->fresh()->institution_label);
+    }
+
+    #[Test]
+    public function saving_a_never_linked_year_without_a_pick_keeps_its_old_text(): void
+    {
+        $player = $this->student();
+        $year = $player->academicYears()->create([
+            'academic_year' => 2025, 'education_level' => 'secondary', 'institution' => 'Old typed school',
+        ]);
+
+        $this->actingAs($this->admin())->put(route('players.academic-years.update', [$player, $year]), [
+            'education_level' => 'secondary', 'institution_id' => null,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNull($year->fresh()->institution_id);
+        $this->assertSame('Old typed school', $year->fresh()->institution);
         $this->assertSame('Old typed school', $year->fresh()->institution_label);
     }
 

@@ -119,7 +119,7 @@ class InstitutionModelTest extends TestCase
 
         $migration->up();
         $this->assertTrue(Schema::hasColumn('player_academic_years', 'institution_id'));
-        // The SQLite rebuild of player_academic_years must not cascade away its trimesters.
+        // Guards against a future rebuild path: trimesters must survive up().
         $this->assertSame(1, DB::table('player_academic_records')->where('player_academic_year_id', $year->id)->count());
 
         $migration->up(); // a second boot of the desktop app: nothing to do, no error

@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\Schema;
  * picked on each school year instead of a typed name. The old `institution`
  * text column stays as a read-only fallback.
  *
- * Runs outside a transaction: on SQLite adding the foreign key rebuilds
- * player_academic_years, and only outside a transaction can foreign keys be
- * switched off for it — inside one, dropping the old table would cascade away
- * every trimester (player_academic_records). Each step checks its own work,
- * because the desktop build runs migrate on every boot.
+ * On SQLite a plain ALTER TABLE ADD COLUMN adds the foreign key without
+ * rebuilding player_academic_years, so no trimester (player_academic_records)
+ * cascades away. Running outside a transaction stays as a backstop in case a
+ * rebuild is ever needed. Each step checks its own work, because the desktop
+ * build runs migrate on every boot.
  */
 return new class extends Migration
 {

@@ -69,3 +69,12 @@ test('every family key exists in ar, en and fr', () => {
         }
     }
 });
+
+test('the merge page names the three family fields in ar, en and fr', () => {
+    for (const locale of ['ar', 'en', 'fr']) {
+        const messages = load(locale);
+        for (const field of ['father_status', 'mother_status', 'parents_status']) {
+            assert.equal(typeof messages[`dup.field.${field}`], 'string', `[${locale}] dup.field.${field}`);
+        }
+    }
+});

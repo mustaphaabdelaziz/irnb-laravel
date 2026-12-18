@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
+import { familyValueKey } from '@/lib/familySituation';
 
 const { t } = useI18n();
 const isPhone = useIsPhone();
@@ -37,6 +38,14 @@ function swapKeeper() {
 function submit() {
     if (!window.confirm(t('dup.confirm_question'))) return;
     form.post(route('players.duplicates.merge.store'), { preserveScroll: true });
+}
+
+// The family columns are stored as codes (deceased, divorced…): show their words.
+function shown(field, side) {
+    const value = field[side];
+    if (value === null || value === undefined) return '—';
+    const key = familyValueKey(field.field, value);
+    return key ? t(key) : value;
 }
 
 function rowClass(field) {
@@ -103,7 +112,7 @@ function rowClass(field) {
                                 <span class="min-w-0 flex-1">
                                     <span class="block break-words text-[11px] text-slate-500 dark:text-slate-400">{{ side === 'keeper' ? keeper.name : duplicate.name }}</span>
                                     <img v-if="field.field === 'picture' && field[side]" :src="field[side]" alt="" class="mt-0.5 h-10 w-10 rounded object-cover" />
-                                    <span v-else class="block break-words">{{ field[side] ?? '—' }}</span>
+                                    <span v-else class="block break-words">{{ shown(field, side) }}</span>
                                 </span>
                                 <span v-if="side === 'duplicate' && field.mode === 'auto'" class="shrink-0 rounded bg-amber-50 px-1.5 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ t('dup.auto_filled') }}</span>
                             </label>
@@ -132,7 +141,7 @@ function rowClass(field) {
                                         class="text-primary-600 focus:ring-primary-500"
                                     />
                                     <img v-if="field.field === 'picture' && field[side]" :src="field[side]" alt="" class="h-10 w-10 rounded object-cover" />
-                                    <span v-else class="break-words">{{ field[side] ?? '—' }}</span>
+                                    <span v-else class="break-words">{{ shown(field, side) }}</span>
                                     <span v-if="side === 'duplicate' && field.mode === 'auto'" class="rounded bg-amber-50 px-1.5 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ t('dup.auto_filled') }}</span>
                                 </label>
                             </td>

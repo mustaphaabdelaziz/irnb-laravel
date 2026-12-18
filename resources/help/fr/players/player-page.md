@@ -38,5 +38,9 @@ Tournez la molette de la souris vers vous, ou glissez deux doigts sur le pavé t
 :::
 
 :::tip
+La carte « Situation familiale » montre la situation du père, de la mère et des parents. Si l'un des parents est décédé, l'étiquette « Orphelin » s'affiche à côté de son titre. Pas encore remplie ? Cliquez sur « Renseigner la situation familiale ».
+:::
+
+:::tip
 Vous ne voyez pas une partie que voit votre collègue ? Chaque partie ne s'affiche que pour ceux qui ont le droit correspondant. Demandez-le au responsable du club.
 :::

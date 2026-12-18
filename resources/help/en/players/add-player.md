@@ -47,6 +47,10 @@ The button is at the bottom of the page. To get there, roll the mouse wheel towa
 ::figure players-create-bottom ring=player-save zoom=player-save
 :::
 
+:::tip
+Under “Basic Information”, the “Family situation” card: choose whether the father and the mother are alive or deceased, and whether the parents are married, divorced or separated. You can leave it empty and fill it in later from “Edit Player”.
+:::
+
 :::warning
 Type the correct date of birth. From it, the app knows the player is under 18 and sets them to “Student”. The category does not change on its own: choose it yourself in the branch card.
 :::

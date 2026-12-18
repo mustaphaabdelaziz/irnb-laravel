@@ -47,6 +47,10 @@ Le bouton est en bas de la page. Pour y descendre, tournez la molette de la sour
 ::figure players-create-bottom ring=player-save zoom=player-save
 :::
 
+:::tip
+Sous « Informations de base », la carte « Situation familiale » : choisissez la situation du père et de la mère (vivant ou décédé) et celle des parents (mariés, divorcés ou séparés). Vous pouvez la laisser vide et la remplir plus tard depuis « Modifier le joueur ».
+:::
+
 :::warning
 Tapez la bonne date de naissance. C'est elle qui indique à l'application que le joueur a moins de 18 ans, et le fait passer en « Étudiant ». La catégorie, elle, ne change pas toute seule : choisissez-la vous-même dans la carte de la section.
 :::

@@ -155,7 +155,7 @@ const wilayaName = (institution) => (institution.wilaya
             </div>
         </div>
 
-        <Modal :show="open" max-width="lg" @close="open = false">
+        <Modal :show="open" max-width="lg" overflow-visible @close="open = false">
             <form class="p-6" @submit.prevent="submit">
                 <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ editingId ? t('inst.edit') : t('inst.add') }}</h2>
                 <div class="mt-4">

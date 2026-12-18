@@ -10,6 +10,12 @@ const props = defineProps({
         type: String,
         default: '2xl',
     },
+    // Opt-in: lets absolutely positioned dropdowns (SearchableSelect) overflow the card
+    // instead of being clipped in short modals.
+    overflowVisible: {
+        type: Boolean,
+        default: false,
+    },
     closeable: {
         type: Boolean,
         default: true,
@@ -111,8 +117,8 @@ const maxWidthClass = computed(() => {
             >
                 <div
                     v-show="show"
-                    class="mb-6 transform overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 transition-all dark:bg-slate-900 dark:ring-slate-700 sm:mx-auto sm:w-full"
-                    :class="maxWidthClass"
+                    class="mb-6 transform rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 transition-all dark:bg-slate-900 dark:ring-slate-700 sm:mx-auto sm:w-full"
+                    :class="[maxWidthClass, overflowVisible ? 'overflow-visible' : 'overflow-hidden']"
                 >
                     <slot v-if="showSlot" />
                 </div>

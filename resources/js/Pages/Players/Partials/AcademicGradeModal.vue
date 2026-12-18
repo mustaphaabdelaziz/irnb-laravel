@@ -163,7 +163,7 @@ const selectClass = 'mt-1 w-full rounded-lg border-slate-300 dark:border-slate-7
 </script>
 
 <template>
-    <Modal :show="show" :closeable="!quickOpen" @close="emit('close')" max-width="lg">
+    <Modal :show="show" :closeable="!quickOpen" overflow-visible @close="emit('close')" max-width="lg">
         <form @submit.prevent="submit" class="p-6">
             <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ editingId ? t('edit_gpa') : t('add_gpa') }}</h3>
             <InputError :message="form.errors.student" class="mt-2" />

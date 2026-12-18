@@ -79,7 +79,7 @@ async function submit() {
 </script>
 
 <template>
-    <Modal :show="show" max-width="lg" @close="emit('close')">
+    <Modal :show="show" max-width="lg" overflow-visible @close="emit('close')">
         <form class="p-6" @submit.prevent="submit">
             <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('inst.new') }}</h3>
             <div class="mt-4">

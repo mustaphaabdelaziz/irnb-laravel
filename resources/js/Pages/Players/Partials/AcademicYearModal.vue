@@ -67,7 +67,7 @@ function submit() {
 </script>
 
 <template>
-    <Modal :show="show" :closeable="!quickOpen" @close="emit('close')" max-width="md">
+    <Modal :show="show" :closeable="!quickOpen" overflow-visible @close="emit('close')" max-width="md">
         <form v-if="year" @submit.prevent="submit" class="p-6">
             <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 {{ t('edit_year') }} <bdi dir="ltr" class="tabular-nums">{{ yearLabel(year.academic_year) }}</bdi>

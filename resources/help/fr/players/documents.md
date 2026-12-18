@@ -45,7 +45,7 @@ Cliquez sur « Enregistrer ». À côté du document s'affichent « 2 / 4 copies
 Quand le joueur apporte les deux copies qui manquent, cliquez sous « Photo » sur le bouton aux deux flèches, nommé « Renouveler ». Vérifiez que le chiffre est 4, puis cliquez sur « Enregistrer ».
 
 :::tip
-Si vous mettez la photo du joueur dans sa fiche, « Photo » compte tout seul comme reçu. Sans photo, enregistrez sa réception avec le bouton, comme ici.
+Si vous mettez la photo du joueur dans sa fiche, « Photo » compte tout seul comme reçu. Le bouton de réception reste là pour enregistrer les copies papier : une fois enregistrées, leur nombre compte comme pour tout autre document.
 :::
 
 :::tip

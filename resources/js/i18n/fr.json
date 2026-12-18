@@ -2189,7 +2189,7 @@
     "doc_max_age_hint": "Laisser vide pour tous les âges. 17 signifie que le document est demandé tant que le joueur a 17 ans ou moins.",
     "doc_missing_count": "{count} manquant(s)",
     "doc_optional": "Facultatif",
-    "doc_photo_hint": "La photo de profil vaut réception. Sans photo de profil, marquez-la reçue à la main.",
+    "doc_photo_hint": "La photo de profil vaut réception. Enregistrez ici les copies papier à leur arrivée.",
     "doc_reason_age": "Non requis à cet âge",
     "doc_reason_exempt": "Dispensé",
     "doc_reason_left": "A quitté cette section",

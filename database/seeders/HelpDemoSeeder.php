@@ -11,6 +11,7 @@ use App\Models\RegistrationStatusChange;
 use App\Models\User;
 use App\Models\WebsiteConfig;
 use App\Services\Player\MembershipNumber;
+use App\Support\Season;
 use App\Services\Player\RegistrationService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -187,8 +188,29 @@ class HelpDemoSeeder extends Seeder
         $this->call(HelpDemoSocialSeeder::class);
 
         $this->seedStatusHistory();
+        $this->seedCategoryBands($categories['foot']);
     }
 
+    /**
+     * Age bands on the football categories (the category-moves article), written as ages in the
+     * 2026-27 season and shifted with the current season, so the same players always need a move:
+     * إسلام is too old for «أقل من 12 سنة», ياسين for «أقل من 14 سنة», رياض for «أقل من 17 سنة».
+     * Demo database only; later shots show the menu badge with the waiting moves.
+     *
+     * @param  array<string, Category>  $football
+     */
+    private function seedCategoryBands(array $football): void
+    {
+        $shift = Season::current()->startYear - 2026;
+        foreach ([
+            'أقل من 12 سنة' => [10, 12],
+            'أقل من 14 سنة' => [13, 14],
+            'أقل من 17 سنة' => [15, 16],
+            'أكابر' => [17, null],
+        ] as $name => [$min, $max]) {
+            $football[$name]->update(['min_age' => $min + $shift, 'max_age' => $max === null ? null : $max + $shift]);
+        }
+    }
     /**
      * The status-history article's example: أحمد left football on 15/06/2025 and came back on
      * 01/09/2026, both recorded by the demo user on the day. Written as plain lines (the article

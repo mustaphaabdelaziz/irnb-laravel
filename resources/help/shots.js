@@ -291,6 +291,32 @@ export default [
         targets: ['player-status-history', 'player-status-add', 'player-status-edit'],
         before: async (page) => { await centre(page, 'player-status-history'); },
     },
+    {
+        // Football's categories tab, the add form with «أدنى سن» / «أقصى سن» typed (the 15–16 band of
+        // «أشبال»). Never saved.
+        name: 'category-band-form',
+        url: '/branches/2/categories',
+        targets: ['cat-min-age'],
+        before: async (page) => {
+            await page.fill('input[data-help="cat-name"]', 'أشبال');
+            await page.locator('input[data-help="cat-min-age"]').fill('15');
+            await page.locator('[data-help="cat-add-form"] input[type="number"]').nth(1).fill('16');
+            await blur(page);
+            await centre(page, 'cat-min-age');
+        },
+    },
+    {
+        // The review page for the current season: HelpDemoSeeder gives the football categories age bands,
+        // so إسلام, ياسين and رياض are proposed a move (seedCategoryBands).
+        name: 'category-moves-page',
+        url: '/players/category-moves',
+        targets: ['category-moves-filters', 'category-moves-proposals', 'category-moves-apply'],
+        before: async (page) => {
+            await page.locator('[data-help="category-moves-proposals"]').waitFor();
+            await blur(page);
+            await centre(page, 'category-moves-proposals');
+        },
+    },
     // The list is longer than the screen: the first row carries the ring.
     { name: 'join-dates', url: '/players/join-dates', targets: ['join-dates-row'] },
     // --- Subscriptions --- (1 = «اشتراك سنوي», 2 = «رحلة صيفية»: HelpDemoSubscriptionsSeeder)

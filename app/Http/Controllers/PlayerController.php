@@ -32,6 +32,7 @@ use App\Services\Finance\DefaultRegisterResolver;
 use App\Services\Handouts\HandoutRoster;
 use App\Services\Pdf\ClubHeader;
 use App\Services\Pdf\PdfService;
+use App\Services\Player\CategoryHistory;
 use App\Services\Player\DocumentChecklist;
 use App\Services\Player\DocumentStats;
 use App\Services\Player\MembershipNumber;
@@ -285,6 +286,8 @@ class PlayerController extends Controller
 
         // Each branch's past statuses, as `status_history` on its registration.
         app(StatusHistory::class)->attachTo($player->registrations);
+        // Each branch's past categories, as `category_history` on its registration.
+        app(CategoryHistory::class)->attachTo($player->registrations);
 
         return Inertia::render('Players/Show', [
             'player' => $player,

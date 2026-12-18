@@ -1059,6 +1059,22 @@ class PlayerController extends Controller
             );
         }
 
+        if ($family = $pick('family_situation')) {
+            // Parents status (owner 2026-12-18). Orphan = either parent deceased.
+            $query->where(function ($q) use ($family) {
+                foreach ($family as $situation) {
+                    match ($situation) {
+                        'orphan_father' => $q->orWhere('players.father_status', 'deceased'),
+                        'orphan_mother' => $q->orWhere('players.mother_status', 'deceased'),
+                        'orphan' => $q->orWhere(fn ($either) => $either
+                            ->where('players.father_status', 'deceased')
+                            ->orWhere('players.mother_status', 'deceased')),
+                        'parents_apart' => $q->orWhereIn('players.parents_status', ['divorced', 'separated']),
+                    };
+                }
+            });
+        }
+
         if ($ages = $pick('age')) {
             $at = fn (int $years) => Carbon::today()->subYears($years);
 
@@ -1102,6 +1118,8 @@ class PlayerController extends Controller
             'wilaya_id' => 'ids|none',
             'academic' => ['at_risk', 'good', 'none'],
             'certificate' => AcademicCertificate::values(),
+            // Same values as resources/js/lib/familySituation.js FAMILY_FILTERS.
+            'family_situation' => ['orphan_father', 'orphan_mother', 'orphan', 'parents_apart'],
             // missing | expiring | missing-{documentTypeId}
             'documents' => '/^(missing|expiring|missing-[1-9]\d*)$/',
         ];

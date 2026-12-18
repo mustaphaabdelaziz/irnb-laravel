@@ -27,6 +27,7 @@ import CompletionBar from '@/Components/Stats/CompletionBar.vue';
 import { completionBarProps } from '@/lib/completion';
 import { sportLabeller } from '@/lib/sportLabels';
 import { PLAYER_FILTERS_KEY, savedPlayerFilters } from '@/lib/playerListFilters';
+import { FAMILY_FILTERS, familyFilterKey } from '@/lib/familySituation';
 
 const { t } = useI18n();
 const isPhone = useIsPhone();
@@ -69,6 +70,8 @@ const ageFilter = ref(asList(props.filters?.age));
 const bloodGroupFilter = ref(asList(props.filters?.blood_group));
 const academicFilter = ref(asList(props.filters?.academic));
 const certificateFilter = ref(asList(props.filters?.certificate));
+// orphan_father | orphan_mother | orphan | parents_apart, mixable.
+const familySituationFilter = ref(asList(props.filters?.family_situation));
 // missing | expiring | missing-<typeId>, mixable.
 const documentsFilter = ref(asList(props.filters?.documents));
 // Active vs Archived view. Backend defaults to active when no `archived` param.
@@ -89,6 +92,7 @@ const { params: filterParams, loading: filtering } = useListFilters('players.ind
     blood_group: bloodGroupFilter.value,
     academic: academicFilter.value,
     certificate: certificateFilter.value,
+    family_situation: familySituationFilter.value,
     documents: documentsFilter.value,
     archived: archivedView.value ? 1 : undefined,
     per_page: perPage.value,
@@ -125,7 +129,7 @@ const FILTERS_KEY = PLAYER_FILTERS_KEY;
 const listFilterRefs = {
     lastname: lastnameFilter, category_id: categoryFilter, status: statusFilter, position_id: positionFilter,
     branch_id: branchFilter, age: ageFilter, blood_group: bloodGroupFilter, academic: academicFilter,
-    certificate: certificateFilter, documents: documentsFilter,
+    certificate: certificateFilter, documents: documentsFilter, family_situation: familySituationFilter,
 };
 
 if (!window.location.search) {
@@ -155,6 +159,7 @@ const hasActiveFilters = computed(() => Object.keys(filterParams.value).some((k)
 const activeFilterCount = computed(() => [
     categoryFilter.value, branchFilter.value, lastnameFilter.value, statusFilter.value,
     bloodGroupFilter.value, academicFilter.value, certificateFilter.value, documentsFilter.value,
+    familySituationFilter.value,
 ].filter((value) => Array.isArray(value) && value.length > 0).length);
 
 function clearFilters() {
@@ -181,6 +186,7 @@ const statusPlaceholder = computed(() => (leftStatus.value
 const academicOptions = computed(() => ['at_risk', 'good', 'none'].map((v) => ({ value: v, label: t(`academic_${v}`) })));
 const certificateOptions = computed(() => ['excellence', 'congratulations', 'encouragement', 'honor_roll']
     .map((v) => ({ value: v, label: t(`certificate_${v}`) })));
+const familySituationOptions = computed(() => FAMILY_FILTERS.map((v) => ({ value: v, label: t(familyFilterKey(v)) })));
 const documentOptions = computed(() => [
     { value: 'missing', label: t('doc_filter_missing') },
     { value: 'expiring', label: t('doc_filter_expiring') },
@@ -454,6 +460,7 @@ function runBulk() {
                     <MultiSelectFilter v-model="academicFilter" :options="academicOptions" :label="t('filter.studies')" :placeholder="t('academic_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                     <MultiSelectFilter v-model="certificateFilter" :options="certificateOptions" :label="t('certificate')" :placeholder="t('certificate_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                     <MultiSelectFilter v-model="documentsFilter" :options="documentOptions" :label="t('documents')" :placeholder="t('doc_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="familySituationFilter" :options="familySituationOptions" :label="t('family.title')" :placeholder="t('family.filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                 </FilterBar>
                 <IconButton v-if="hasActiveFilters && !isPhone" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
                 <!-- Toggles share a row on phones: status left, view right -->

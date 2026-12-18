@@ -5,7 +5,7 @@ export const PLAYER_FILTERS_KEY = 'players.filters';
 export const EQUIPMENT_FILTERS_KEY = 'equipment.catalogs.filters';
 
 // Each list's query parameters, as its page sends them.
-const PLAYER_KEYS = ['search', 'lastname', 'category_id', 'status', 'position_id', 'branch_id', 'age', 'blood_group', 'academic', 'certificate', 'documents', 'archived', 'per_page'];
+const PLAYER_KEYS = ['search', 'lastname', 'category_id', 'status', 'position_id', 'branch_id', 'age', 'blood_group', 'academic', 'certificate', 'documents', 'family_situation', 'archived', 'per_page'];
 const EQUIPMENT_KEYS = ['search', 'category'];
 
 /**

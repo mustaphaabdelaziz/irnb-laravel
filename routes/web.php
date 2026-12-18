@@ -87,6 +87,7 @@ use App\Http\Controllers\PlayerHandoutController;
 use App\Http\Controllers\PlayerDocumentController;
 use App\Http\Controllers\PlayerImportController;
 use App\Http\Controllers\PlayerMergeController;
+use App\Http\Controllers\PlayerPaymentsStatementController;
 use App\Http\Controllers\PlayerPrintController;
 use App\Http\Controllers\PlayerStatusController;
 use App\Http\Controllers\RegistrationController;
@@ -280,6 +281,8 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::post('/players/{player}/subscriptions', [PlayerSubscriptionController::class, 'store'])->name('players.subscriptions.store');
     Route::put('/players/{player}/subscriptions/{playerSubscription}', [PlayerSubscriptionController::class, 'update'])->name('players.subscriptions.update');
     Route::delete('/players/{player}/subscriptions/{playerSubscription}', [PlayerSubscriptionController::class, 'destroy'])->name('players.subscriptions.destroy');
+    // Payments statement: the ticked subscriptions' payments on one 80 mm ticket. Transactions → view (config/permissions.php).
+    Route::get('/players/{player}/payments-statement', PlayerPaymentsStatementController::class)->name('players.payments-statement');
 
     // Student players' school years and their trimester grades. {academicRecord}
     // resolves through Player::academicRecords() (has-many-through the years).

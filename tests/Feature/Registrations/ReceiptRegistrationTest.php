@@ -8,8 +8,10 @@ use App\Models\ReceiptPrint;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Finance\PaymentsStatementData;
 use App\Services\Finance\ReceiptData;
 use App\Services\Finance\ReceiptPrinter;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\Test;
@@ -89,6 +91,21 @@ class ReceiptRegistrationTest extends TestCase
 
         $this->assertShows($this->receipt($this->paid($player, $this->owed($player))), 'Football', 'Senior', $footId);
         $this->assertShows($this->receipt($this->paid($player, $this->owed($player, [$this->foot, $this->swim]))), 'Football', 'Senior', $footId);
+    }
+
+    #[Test]
+    public function the_payments_statement_names_the_registration_by_the_same_rule(): void
+    {
+        $player = $this->bothWithIds();
+        $swim = $this->owed($player, [$this->swim]);
+        $foot = $this->owed($player, [$this->foot]);
+        $statement = fn (PlayerSubscription ...$lines) => app(PaymentsStatementData::class)
+            ->build($player->fresh(), new EloquentCollection($lines), null);
+
+        // Only swimming ticked: the swimming registration.
+        $this->assertShows($statement($swim), 'Swimming', 'U15', 'SW-2020-00001');
+        // Two branches ticked: the main registration.
+        $this->assertShows($statement($swim, $foot), 'Football', 'Senior', $player->registrationIn($this->foot->id)->membership_id);
     }
 
     #[Test]

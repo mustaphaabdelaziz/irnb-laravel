@@ -29,16 +29,7 @@
 </head>
 <body dir="{{ $rtl ? 'rtl' : 'ltr' }}">
     <div class="center">
-        @if (!empty($club['logo']))
-            <img src="{{ $club['logo'] }}" style="width:16mm; height:16mm;"><br>
-        @endif
-        <div class="club">{{ $club['name'] }}</div>
-        @if (!empty($club['address']))
-            <div class="small">{{ $club['address'] }}</div>
-        @endif
-        @if (!empty($club['phone']))
-            <div class="small">{{ $club['phone'] }}</div>
-        @endif
+        @include('pdf.partials.ticket-club', ['club' => $club])
         @if ($branches)
             <div class="branch">{{ __('Branch') }}: {{ $branches }}</div>
         @endif

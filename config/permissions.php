@@ -157,6 +157,9 @@ return [
         'transactions.receipt' => ['transactions', 'view'],
         // Printing a ticket or checking a paper receipt only reads (the print log is a side record).
         'transactions.ticket' => ['transactions', 'view'],
+        // The payments statement of ticked subscriptions is the same money as a ticket: Transactions → view,
+        // never the players module (money gate, docs/superpowers/specs/2026-12-14-money-gate-design.md).
+        'players.payments-statement' => ['transactions', 'view'],
         'receipts.verify' => ['transactions', 'view'],
         // Approving is its own right (Role::EXTRA_ACTIONS); paying and cancelling are edits.
         'payment-orders.approve' => ['payment_orders', 'approve'],

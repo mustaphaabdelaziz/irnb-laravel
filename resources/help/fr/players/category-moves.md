@@ -9,7 +9,7 @@ related: [players/branch-registrations, players/status-history]
 Chaque catégorie a un âge minimum et un âge maximum. Quand un joueur grandit, l'application propose sa catégorie suivante. Personne ne change avant que vous cliquiez sur « Appliquer ».
 
 :::example
-**أحمد بن علي** est né en 2012. Il joue en **أقل من 14 سنة**. Pendant la saison 2027-28, il a 15 ans : l'application propose **أقل من 17 سنة**.
+**ياسين بوزيد** est né en 2011. Il joue en **أقل من 14 سنة**. Pendant la saison 2026/27, il a 15 ans : l'application propose **أقل من 17 سنة**.
 :::
 
 :::step Donnez l'âge de chaque catégorie
@@ -28,7 +28,7 @@ Chaque ligne montre la catégorie actuelle et la nouvelle. Décochez pour laisse
 :::
 
 :::step Verrouillez celui que vous gardez
-Cliquez sur le bouton cadenas « Garder dans cette catégorie ». Ce joueur n'est plus proposé. Vous pouvez le déverrouiller dans « Historique des catégories ».
+Cliquez sur le bouton cadenas « Garder dans cette catégorie ». Ce joueur n'est plus proposé. Pour annuler, ouvrez la page du joueur et cliquez sur « Déverrouiller » à côté de la catégorie.
 :::
 
 :::step Cliquez sur « Appliquer »

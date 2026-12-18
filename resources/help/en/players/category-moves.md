@@ -9,7 +9,7 @@ related: [players/branch-registrations, players/status-history]
 Each category has a minimum and a maximum age. When a player gets older, the app proposes the next category. Nobody moves until you click “Apply moves”.
 
 :::example
-**أحمد بن علي** was born in 2012. He plays in **أقل من 14 سنة**. In season 2027-28 he is 15, so the app proposes **أقل من 17 سنة**.
+**ياسين بوزيد** was born in 2011. He plays in **أقل من 14 سنة**. In season 2026/27 he is 15, so the app proposes **أقل من 17 سنة**.
 :::
 
 :::step Give each category its age band
@@ -28,7 +28,7 @@ Each row shows the current and the new category. Untick a row to leave the playe
 :::
 
 :::step Lock the player you keep
-Click the lock button “Keep in this category”. This player is no longer proposed. You can unlock them from “Category history”.
+Click the lock button “Keep in this category”. This player is no longer proposed. To undo it, open the player's page and press “Unlock” next to the category.
 :::
 
 :::step Click “Apply moves”

@@ -11,8 +11,8 @@ use App\Models\RegistrationStatusChange;
 use App\Models\User;
 use App\Models\WebsiteConfig;
 use App\Services\Player\MembershipNumber;
-use App\Support\Season;
 use App\Services\Player\RegistrationService;
+use App\Support\Season;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -211,6 +211,7 @@ class HelpDemoSeeder extends Seeder
             $football[$name]->update(['min_age' => $min + $shift, 'max_age' => $max === null ? null : $max + $shift]);
         }
     }
+
     /**
      * The status-history article's example: أحمد left football on 15/06/2025 and came back on
      * 01/09/2026, both recorded by the demo user on the day. Written as plain lines (the article

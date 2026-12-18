@@ -48,7 +48,8 @@ class CategoryPlacement
             ->where('category_locked', false)
             ->whereIn('category_id', $ruled->keys()->all())
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
-            ->whereHas('player')
+            // Archived players are hidden from lists and never proposed.
+            ->whereHas('player', fn ($q) => $q->where('archived', false))
             ->with(['player' => fn ($q) => $q->select(['id', 'birthdate', ...Player::NAME_COLUMNS])])
             ->get(['id', 'player_id', 'branch_id', 'category_id']);
 

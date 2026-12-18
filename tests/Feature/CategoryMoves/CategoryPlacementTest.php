@@ -151,4 +151,14 @@ class CategoryPlacementTest extends TestCase
         $this->assertSame(2, app(CategoryPlacement::class)->mismatchCount(Season::forStartYear(2026)));
         $this->assertSame([], app(CategoryPlacement::class)->review(Season::forStartYear(2026), $swim->id)['proposals']);
     }
+
+    #[Test]
+    public function archived_players_are_left_out(): void
+    {
+        $registration = $this->player('2011-01-01', $this->minime); // 15: would be proposed
+        \App\Models\Player::whereKey($registration->player_id)->update(['archived' => true]);
+
+        $this->assertSame(['proposals' => [], 'choose' => [], 'cantDecide' => []], $this->review());
+        $this->assertSame(0, app(CategoryPlacement::class)->mismatchCount(\App\Support\Season::forStartYear(2026)));
+    }
 }

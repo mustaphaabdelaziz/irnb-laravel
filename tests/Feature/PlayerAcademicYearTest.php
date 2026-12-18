@@ -53,7 +53,7 @@ class PlayerAcademicYearTest extends TestCase
                 'education_level' => 'secondary',
                 'institution' => 'Lycée El Khansa',
                 'field_of_study' => 'Sciences',
-                'academic_year' => 1999, // the year itself cannot be changed
+                'academic_year' => 2025, // its own number: no clash with itself
             ])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('success', 'flash.academic_year_updated');
@@ -63,6 +63,79 @@ class PlayerAcademicYearTest extends TestCase
         $this->assertSame('Lycée El Khansa', $year->institution);
         $this->assertSame('Sciences', $year->field_of_study);
         $this->assertSame(2025, $year->academic_year);
+    }
+
+    #[Test]
+    public function the_year_itself_can_be_changed_and_its_trimesters_follow(): void
+    {
+        $player = $this->makePlayer();
+        $year = $this->year($player, 2025);
+        $year->records()->create(['period' => 'T1', 'gpa' => 12]);
+
+        $this->actingAs($this->admin())
+            ->put(route('players.academic-years.update', [$player, $year]), [
+                'education_level' => 'secondary',
+                'academic_year' => 2023,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'flash.academic_year_updated');
+
+        $year->refresh();
+        $this->assertSame(2023, $year->academic_year);
+        $this->assertSame(1, $year->records()->count());
+    }
+
+    #[Test]
+    public function a_year_cannot_take_the_number_of_another_year_of_the_player(): void
+    {
+        $player = $this->makePlayer();
+        $year = $this->year($player, 2025);
+        $this->year($player, 2024);
+
+        $this->actingAs($this->admin())
+            ->put(route('players.academic-years.update', [$player, $year]), [
+                'education_level' => 'secondary',
+                'academic_year' => 2024,
+            ])
+            ->assertSessionHasErrors(['academic_year' => 'لهذا اللاعب السنة الدراسية 2024/2025 من قبل.']);
+
+        $this->assertSame(2025, $year->fresh()->academic_year);
+    }
+
+    #[Test]
+    public function another_players_year_does_not_block_the_change(): void
+    {
+        $player = $this->makePlayer();
+        $year = $this->year($player, 2025);
+        $this->year($this->makePlayer(), 2023);
+
+        $this->actingAs($this->admin())
+            ->put(route('players.academic-years.update', [$player, $year]), [
+                'education_level' => 'secondary',
+                'academic_year' => 2023,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2023, $year->fresh()->academic_year);
+    }
+
+    #[Test]
+    public function the_year_stays_within_range(): void
+    {
+        $player = $this->makePlayer();
+        $year = $this->year($player, 2025);
+        $admin = $this->admin();
+
+        foreach ([1989, 2101, 'abc'] as $bad) {
+            $this->actingAs($admin)
+                ->put(route('players.academic-years.update', [$player, $year]), [
+                    'education_level' => 'secondary',
+                    'academic_year' => $bad,
+                ])
+                ->assertSessionHasErrors('academic_year');
+        }
+
+        $this->assertSame(2025, $year->fresh()->academic_year);
     }
 
     #[Test]

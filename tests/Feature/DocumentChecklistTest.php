@@ -49,7 +49,7 @@ class DocumentChecklistTest extends TestCase
         return DocumentType::where('code', $code)->firstOrFail();
     }
 
-    private function received(Player $player, string $code, ?string $validUntil = null, int $files = 0): PlayerDocument
+    private function received(Player $player, string $code, ?string $validUntil = null, int $files = 0, ?int $copies = null): PlayerDocument
     {
         $document = PlayerDocument::create([
             'player_id' => $player->id,
@@ -57,6 +57,7 @@ class DocumentChecklistTest extends TestCase
             'state' => PlayerDocument::RECEIVED,
             'received_at' => '2026-09-01',
             'valid_until' => $validUntil,
+            'copies_received' => $copies,
         ]);
 
         for ($i = 1; $i <= $files; $i++) {
@@ -191,6 +192,46 @@ class DocumentChecklistTest extends TestCase
 
         $this->assertSame('received_paper', $this->states($player)['photo']);
         $this->assertSame($before - 1, $this->missing($player));
+    }
+
+    #[Test]
+    public function paper_copies_recorded_on_top_of_the_profile_picture_count(): void
+    {
+        // Owner, 2026-12-18: old players have a picture, yet the paper copies
+        // must still be recorded. Too few copies = still missing.
+        $this->type('photo')->update(['copies' => 3]);
+        $player = $this->player(['picture_url' => '/media/players/old.jpg']);
+        $document = $this->received($player, 'photo', null, 0, 1);
+
+        $item = $this->item($player, 'photo');
+        $this->assertSame('incomplete', $item['state']);
+        $this->assertTrue($item['counts_missing']);
+        $this->assertSame(3, $this->missing($player));
+
+        $document->update(['copies_received' => 3]);
+
+        $this->assertSame('received_paper', $this->states($player)['photo']);
+        $this->assertSame(2, $this->missing($player));
+    }
+
+    #[Test]
+    public function an_exemption_beats_the_profile_picture(): void
+    {
+        $player = $this->player(['picture_url' => '/media/players/old.jpg']);
+        $this->exempt($player, 'photo');
+
+        $this->assertSame('not_required', $this->states($player)['photo']);
+        $this->assertSame('exempt', $this->item($player, 'photo')['reason']);
+    }
+
+    #[Test]
+    public function a_photo_record_on_top_of_the_picture_can_expire(): void
+    {
+        $player = $this->player(['picture_url' => '/media/players/old.jpg']);
+        $this->received($player, 'photo', '2026-10-20');
+
+        $this->assertSame('expires_soon', $this->states($player)['photo']);
+        $this->assertSame(1, DocumentChecklist::for($player->fresh())['expiring_count']);
     }
 
     #[Test]
@@ -334,6 +375,9 @@ class DocumentChecklistTest extends TestCase
     /** @return array<string, Player> label => player */
     private function fixtures(): array
     {
+        // Two copies, so a record can be incomplete. A blank count stays complete.
+        $this->type('photo')->update(['copies' => 2]);
+
         $players = [
             'adult, nothing' => $this->player(),
             'minor, nothing' => $this->player(['birthdate' => '2012-03-01']),
@@ -351,6 +395,9 @@ class DocumentChecklistTest extends TestCase
             'exempt photo' => $this->player(),
             'paper photo' => $this->player(),
             'paper photo and picture' => $this->player(['picture_url' => '/media/players/d.jpg']),
+            'picture, one photo copy of two' => $this->player(['picture_url' => '/media/players/g.jpg']),
+            'picture, exempt photo' => $this->player(['picture_url' => '/media/players/h.jpg']),
+            'picture, photo expires soon' => $this->player(['picture_url' => '/media/players/i.jpg']),
             'complete adult' => $this->player(['picture_url' => '/media/players/b.jpg']),
             'complete minor' => $this->player(['birthdate' => '2013-05-05', 'picture_url' => '/media/players/c.jpg']),
             'minor, expired parental' => $this->player(['birthdate' => '2011-01-01']),
@@ -365,6 +412,9 @@ class DocumentChecklistTest extends TestCase
         $this->exempt($players['exempt photo'], 'photo');
         $this->received($players['paper photo'], 'photo');
         $this->received($players['paper photo and picture'], 'photo');
+        $this->received($players['picture, one photo copy of two'], 'photo', null, 0, 1);
+        $this->exempt($players['picture, exempt photo'], 'photo');
+        $this->received($players['picture, photo expires soon'], 'photo', '2026-10-20');
 
         foreach (['complete adult', 'complete minor'] as $label) {
             $this->received($players[$label], 'birth_certificate', null, 1);

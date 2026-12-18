@@ -14,6 +14,7 @@ import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ageRangeLabel } from '@/lib/documentAge';
+import { documentActions } from '@/lib/documentActions';
 import { localToday } from '@/lib/localDate';
 
 const props = defineProps({
@@ -84,18 +85,12 @@ function fileErrors(form) {
         .map(([, message]) => message);
 }
 
-// The profile picture already settles the Photo: nothing left to receive or exempt.
-const settledByPicture = (item) => item.type.is_photo && !item.document && item.state === 'received_scanned';
-const canReceive = (item) => !item.document && !settledByPicture(item) && item.type.is_active && can('documents', 'add');
-const canRenew = (item) => item.document?.state === 'received' && can('documents', 'edit');
-const canUpload = (item) => item.document?.state === 'received' && can('documents', 'add');
-// Recorded by mistake: back to missing. Gated as delete, since its files go too.
-const canUnreceive = (item) => item.document?.state === 'received' && can('documents', 'delete');
-const canExempt = (item) => item.type.is_active
-    && item.document?.state !== 'exempt'
-    && !settledByPicture(item)
-    && can('documents', 'edit');
-const canUnexempt = (item) => item.document?.state === 'exempt' && can('documents', 'edit');
+const canReceive = (item) => documentActions(item, can).receive;
+const canRenew = (item) => documentActions(item, can).renew;
+const canUpload = (item) => documentActions(item, can).upload;
+const canUnreceive = (item) => documentActions(item, can).unreceive;
+const canExempt = (item) => documentActions(item, can).exempt;
+const canUnexempt = (item) => documentActions(item, can).unexempt;
 
 const fileUrl = (file) => route('players.documents.files.show', { player: props.playerId, file: file.id });
 const downloadUrl = (file) => route('players.documents.files.download', { player: props.playerId, file: file.id });

@@ -307,7 +307,7 @@ const gradeClass = (grade, scale) => (passes(grade, scale) ? 'text-emerald-700 d
             :current-school-year="currentSchoolYear"
             @close="gradeOpen = false"
         />
-        <AcademicYearModal :show="yearOpen" :player="player" :year="editingYear" @close="yearOpen = false" />
+        <AcademicYearModal :show="yearOpen" :player="player" :year="editingYear" :years="years" @close="yearOpen = false" />
         <ConfirmModal
             :show="removingYearId !== null"
             :title="t('delete_year')"

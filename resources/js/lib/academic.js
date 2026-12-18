@@ -12,6 +12,14 @@ export const scaleForLevel = (level) => (level === 'primary' ? 10 : 20);
 // 2025 → "2025/2026"
 export const yearLabel = (year) => `${year}/${Number(year) + 1}`;
 
+// Years a school-year select offers: the last 12, the player's own, and the picked one.
+export function academicYearOptions(playerYears, picked = null, top = new Date().getFullYear()) {
+    const years = new Set(Array.from({ length: 12 }, (_, i) => top - i));
+    playerYears.forEach((y) => years.add(Number(y.academic_year)));
+    if (picked) years.add(Number(picked));
+    return [...years].sort((a, b) => b - a);
+}
+
 // The highest certificate whose threshold the grade reaches on its scale, or ''.
 export function suggestCertificate(grade, scale, thresholds) {
     const limits = thresholds?.[String(scale)];

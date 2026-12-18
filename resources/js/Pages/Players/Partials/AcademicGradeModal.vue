@@ -10,7 +10,7 @@ import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { CERTIFICATES, EDUCATION_LEVELS, PERIODS, scaleForLevel, suggestCertificate, yearLabel } from '@/lib/academic';
+import { CERTIFICATES, academicYearOptions, EDUCATION_LEVELS, PERIODS, scaleForLevel, suggestCertificate, yearLabel } from '@/lib/academic';
 
 // Add a trimester grade (optionally opening a new school year) or edit one.
 // `preset` = { record } to edit, or { academicYear, period } to prefill an add.
@@ -53,13 +53,7 @@ const scale = computed(() => (existingYear.value ? Number(existingYear.value.sca
 // Adding: a trimester already graded in that year can't be picked again.
 const filledPeriods = computed(() => (editingId.value ? [] : (existingYear.value?.records ?? []).map((r) => r.period)));
 
-const yearOptions = computed(() => {
-    const top = new Date().getFullYear();
-    const years = new Set(Array.from({ length: 12 }, (_, i) => top - i));
-    props.years.forEach((y) => years.add(Number(y.academic_year)));
-    if (form.academic_year) years.add(Number(form.academic_year));
-    return [...years].sort((a, b) => b - a);
-});
+const yearOptions = computed(() => academicYearOptions(props.years, form.academic_year));
 
 // Suggest a certificate from the grade until the user picks one themselves.
 const certificateTouched = ref(false);

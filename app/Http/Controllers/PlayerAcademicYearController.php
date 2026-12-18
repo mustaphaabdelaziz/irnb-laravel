@@ -7,7 +7,7 @@ use App\Models\Player;
 use App\Models\PlayerAcademicYear;
 use Illuminate\Http\RedirectResponse;
 
-/** School years are created by their first grade; here they are corrected or removed. */
+/** School years are created by their first grade; here they are corrected (number included) or removed. */
 class PlayerAcademicYearController extends Controller
 {
     // {academicYear} is scope-bound to {player} in routes/web.php.

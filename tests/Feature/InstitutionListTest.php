@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Activity\ActivityAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -235,5 +236,47 @@ class InstitutionListTest extends TestCase
         $this->assertSame(['view'], $system->fresh()->permissions['players']);
         $this->assertArrayNotHasKey('institutions', $other->fresh()->permissions);
         $this->assertSame(['view'], $kept->fresh()->permissions['institutions'], 'a right already set is left alone');
+    }
+
+    #[Test]
+    public function the_list_shows_institutions_by_name_with_their_use_and_place(): void
+    {
+        $lycee = Institution::create([
+            'name' => 'Lycée Moufdi Zakaria', 'type' => 'secondary',
+            'wilaya_id' => $this->wilaya('47')->id, 'city' => 'Ghardaïa',
+        ]);
+        Institution::create(['name' => 'CEM El Feth']);
+        $this->usedBy($lycee);
+
+        $this->actingAs($this->admin())->get(route('institutions.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Settings/Institutions')
+                ->where('institutions.0.name', 'CEM El Feth')
+                ->where('institutions.0.academic_years_count', 0)
+                ->where('institutions.1.name', 'Lycée Moufdi Zakaria')
+                ->where('institutions.1.academic_years_count', 1)
+                ->where('institutions.1.wilaya.code', '47')
+                ->has('known', 2)
+                ->has('wilayas', 58)
+                ->where('filters.search', ''));
+    }
+
+    #[Test]
+    public function the_search_ignores_hamza_and_also_matches_the_city(): void
+    {
+        Institution::create(['name' => 'ثانوية الإخوة عمارة', 'city' => 'Béjaïa']);
+        Institution::create(['name' => 'CEM El Feth', 'city' => 'Ghardaïa']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('institutions.index', ['search' => 'الاخوة']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('institutions', 1)
+                ->where('institutions.0.name', 'ثانوية الإخوة عمارة')
+                ->has('known', 2));
+
+        $this->actingAs($admin)->get(route('institutions.index', ['search' => 'Ghard']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('institutions', 1)
+                ->where('institutions.0.name', 'CEM El Feth'));
     }
 }

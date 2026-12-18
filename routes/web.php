@@ -60,6 +60,7 @@ use App\Http\Controllers\GameStatsController;
 use App\Http\Controllers\HandoutController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\LiteraryReportController;
@@ -483,6 +484,10 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::resource('opponents', OpponentController::class)->except(['show', 'create', 'edit']);
         Route::resource('venues', VenueController::class)->except(['show', 'create', 'edit']);
         Route::resource('suppliers', SupplierController::class)->except(['show', 'create', 'edit']);
+        // Schools and universities the players attend (academic section of the player page).
+        Route::get('/institutions/geo', [InstitutionController::class, 'geo'])->name('institutions.geo');
+        Route::post('/institutions/quick', [InstitutionController::class, 'quickStore'])->name('institutions.quick.store');
+        Route::resource('institutions', InstitutionController::class)->except(['show', 'create', 'edit']);
         Route::get('/coaches/legacy-names', [CoachLegacyNameController::class, 'index'])->name('coaches.legacy-names.index');
         Route::post('/coaches/legacy-names', [CoachLegacyNameController::class, 'store'])->name('coaches.legacy-names.store');
         Route::get('/coaches/presence-sheet', CoachPresenceSheetController::class)->name('coaches.presence-sheet');

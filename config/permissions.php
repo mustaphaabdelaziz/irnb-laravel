@@ -50,6 +50,7 @@ return [
         'venues' => 'venues',
         'activity-types' => 'activity_types',
         'suppliers' => 'suppliers',
+        'institutions' => 'institutions',
         'coaches' => 'coaches',
         'settings' => 'settings',
     ],
@@ -62,6 +63,8 @@ return [
 
         // "stats" is not a view verb: reading the club statistics needs games/view only.
         'games.stats' => ['games', 'view'],
+        // The wilaya/commune lists only serve the institutions quick add.
+        'institutions.geo' => ['institutions', 'add'],
 
         // Money on the player page follows the money modules (owner decision D2,
         // docs/superpowers/specs/2026-12-14-money-gate-design.md): payments

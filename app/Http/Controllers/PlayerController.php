@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Category;
 use App\Models\DocumentType;
 use App\Models\FinanceAccount;
+use App\Models\Institution;
 use App\Models\MemberJob;
 use App\Models\Player;
 use App\Models\PlayerAcademicRecord;
@@ -274,7 +275,7 @@ class PlayerController extends Controller
         // stay stored but are not sent, so the page has nothing to show.
         // Years come oldest first, each with its trimesters T1 → T3.
         if ($player->is_student) {
-            $player->load('academicYears.records');
+            $player->load(['academicYears.records', 'academicYears.school']);
         }
 
         // Instance-only append (not $appends on the model): is_overdue re-implements
@@ -299,6 +300,9 @@ class PlayerController extends Controller
             'certificateThresholds' => CertificateThresholds::all(),
             // Default school year for a new grade: the club's season, not the browser's clock.
             'currentSchoolYear' => Season::current()->startYear,
+            // The school-year forms' institution picker: slim, and only where the
+            // academic section shows (students).
+            'institutions' => $player->is_student ? Institution::options() : [],
             // Owner decision: documents have their own permission. Without
             // documents/view the checklist is not even sent to the page.
             'documents' => $request->user()?->hasPermission('documents', 'view')

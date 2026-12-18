@@ -97,6 +97,7 @@ final class ValidationAttributes
         'certificate' => 'certificate',
         'gpa' => 'gpa',
         'institution' => 'institution',
+        'institution_id' => 'institution',
         'education_level' => 'education_level',
         'field_of_study' => 'field_of_study',
         'reference' => 'reference',

@@ -49,8 +49,8 @@
             <td>
                 @if ($currentYear)
                     {{ $L('education_level_'.$currentYear->education_level) }}
-                    @if ($currentYear->institution)
-                        &middot; {{ $currentYear->institution }}
+                    @if ($currentYear->institution_label)
+                        &middot; {{ $currentYear->institution_label }}
                     @endif
                     @if ($currentYear->field_of_study)
                         &middot; {{ $currentYear->field_of_study }}
@@ -83,7 +83,7 @@
                     <tr>
                         <td class="num"><bdi dir="ltr">{{ $year->academic_year }}/{{ $year->academic_year + 1 }}</bdi></td>
                         <td>{{ $L('education_level_'.$year->education_level) }}</td>
-                        <td>{{ $year->institution ?: '—' }}</td>
+                        <td>{{ $year->institution_label ?: '—' }}</td>
                         <td>{{ $year->field_of_study ?: '—' }}</td>
                         @foreach (\App\Enums\AcademicPeriod::cases() as $period)
                             @php($record = $year->records->firstWhere('period', $period->value))

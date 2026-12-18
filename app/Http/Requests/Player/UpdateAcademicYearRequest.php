@@ -12,6 +12,8 @@ use Illuminate\Validation\Validator;
 /**
  * School info of one year, and the year itself (owner, 2026-12-18). Its
  * trimesters hang off the row, so they follow a new number. Omitted = kept.
+ * The institution is picked from the list; the old typed name stays as it
+ * was (read-only fallback) and is no longer written.
  */
 class UpdateAcademicYearRequest extends FormRequest
 {
@@ -25,7 +27,7 @@ class UpdateAcademicYearRequest extends FormRequest
         return [
             'academic_year' => ['sometimes', 'required', 'integer', 'min:1990', 'max:2100'],
             'education_level' => ['required', Rule::in(EducationLevel::values())],
-            'institution' => ['nullable', 'string', 'max:255'],
+            'institution_id' => ['nullable', 'integer', Rule::exists('institutions', 'id')],
             'field_of_study' => ['nullable', 'string', 'max:255'],
         ];
     }

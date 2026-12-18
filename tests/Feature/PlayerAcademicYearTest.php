@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Institution;
 use App\Models\Player;
 use App\Models\PlayerAcademicYear;
 use App\Models\User;
@@ -43,6 +44,7 @@ class PlayerAcademicYearTest extends TestCase
     #[Test]
     public function school_info_of_a_year_is_updated(): void
     {
+        $school = Institution::create(['name' => 'Lycée El Khansa']);
         $player = $this->makePlayer();
         $year = $this->year($player, 2025, 'primary');
         $year->records()->create(['period' => 'T1', 'gpa' => 9]);
@@ -51,7 +53,7 @@ class PlayerAcademicYearTest extends TestCase
         $this->actingAs($this->admin())
             ->put(route('players.academic-years.update', [$player, $year]), [
                 'education_level' => 'secondary',
-                'institution' => 'Lycée El Khansa',
+                'institution_id' => $school->id,
                 'field_of_study' => 'Sciences',
                 'academic_year' => 2025, // its own number: no clash with itself
             ])
@@ -60,7 +62,7 @@ class PlayerAcademicYearTest extends TestCase
 
         $year->refresh();
         $this->assertSame('secondary', $year->education_level);
-        $this->assertSame('Lycée El Khansa', $year->institution);
+        $this->assertSame($school->id, $year->institution_id);
         $this->assertSame('Sciences', $year->field_of_study);
         $this->assertSame(2025, $year->academic_year);
     }

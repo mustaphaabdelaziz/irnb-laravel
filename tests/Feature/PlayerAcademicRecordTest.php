@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Institution;
 use App\Models\Player;
 use App\Models\PlayerAcademicRecord;
 use App\Models\PlayerAcademicYear;
@@ -19,6 +20,13 @@ class PlayerAcademicRecordTest extends TestCase
     use RefreshDatabase;
 
     private int $seq = 0;
+
+    private ?Institution $school = null;
+
+    private function school(): Institution
+    {
+        return $this->school ??= Institution::create(['name' => 'Lycée El Khansa', 'type' => 'secondary']);
+    }
 
     private function admin(): User
     {
@@ -60,7 +68,7 @@ class PlayerAcademicRecordTest extends TestCase
             'certificate' => null,
             'remark' => 'Good start',
             'education_level' => 'secondary',
-            'institution' => 'Lycée El Khansa',
+            'institution_id' => $this->school()->id,
             'field_of_study' => 'Sciences',
         ], $overrides);
     }
@@ -80,7 +88,7 @@ class PlayerAcademicRecordTest extends TestCase
         $this->assertSame($player->id, $year->player_id);
         $this->assertSame(2025, $year->academic_year);
         $this->assertSame('secondary', $year->education_level);
-        $this->assertSame('Lycée El Khansa', $year->institution);
+        $this->assertSame($this->school()->id, $year->institution_id);
         $this->assertSame('Sciences', $year->field_of_study);
 
         $record = PlayerAcademicRecord::sole();
@@ -106,7 +114,7 @@ class PlayerAcademicRecordTest extends TestCase
         // Different school info sent for an existing year is ignored.
         $this->actingAs($admin)
             ->post(route('players.academic-records.store', $player), $this->payload([
-                'period' => 'T3', 'education_level' => 'licence', 'institution' => 'Other',
+                'period' => 'T3', 'education_level' => 'licence', 'institution_id' => Institution::create(['name' => 'Other'])->id,
             ]))
             ->assertSessionHasNoErrors();
 
@@ -114,7 +122,7 @@ class PlayerAcademicRecordTest extends TestCase
         $this->assertDatabaseCount('player_academic_records', 3);
         $year = PlayerAcademicYear::sole();
         $this->assertSame('secondary', $year->education_level);
-        $this->assertSame('Lycée El Khansa', $year->institution);
+        $this->assertSame($this->school()->id, $year->institution_id);
     }
 
     #[Test]

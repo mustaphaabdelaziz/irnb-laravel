@@ -52,14 +52,14 @@ class SaveAcademicRecordRequest extends FormRequest
         }
 
         // School info describes a new year; for an existing one it is ignored.
-        $school = $year ? ['exclude'] : ['nullable', 'string', 'max:255'];
+        // The institution is picked from the list; the old typed name is no longer written.
 
         return [
             'academic_year' => ['required', 'integer', 'min:1990', 'max:2100'],
             ...$rules,
             'education_level' => $year ? ['exclude'] : ['required', Rule::in(EducationLevel::values())],
-            'institution' => $school,
-            'field_of_study' => $school,
+            'institution_id' => $year ? ['exclude'] : ['nullable', 'integer', Rule::exists('institutions', 'id')],
+            'field_of_study' => $year ? ['exclude'] : ['nullable', 'string', 'max:255'],
         ];
     }
 

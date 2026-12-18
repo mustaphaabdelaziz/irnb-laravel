@@ -66,7 +66,7 @@
                         </td>
                         <td>{{ $year ? $L('education_level_'.$year->education_level) : '—' }}</td>
                         <td>
-                            {{ $year?->institution ?: '—' }}
+                            {{ $year?->institution_label ?: '—' }}
                             @if ($year?->field_of_study)
                                 <div class="small">{{ $year->field_of_study }}</div>
                             @endif

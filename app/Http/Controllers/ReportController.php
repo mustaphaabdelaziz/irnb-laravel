@@ -41,7 +41,7 @@ class ReportController extends Controller
     {
         abort_unless($player->is_student, 404);
 
-        $player->load(['category', 'academicYears.records', 'registrations.category']);
+        $player->load(['category', 'academicYears.records', 'academicYears.school', 'registrations.category']);
         RegistrationDisplay::make()->overlay($player, $request->integer('branch') ?: null);
 
         // Pass mark per scale in use (primary /10, everything else /20), for the legend at the bottom.

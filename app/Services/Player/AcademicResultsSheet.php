@@ -27,7 +27,7 @@ final class AcademicResultsSheet
             ->when($categoryId, fn ($query) => $query->registeredWhere(categories: [$categoryId]))
             ->with([
                 'category',
-                'academicYears' => fn ($query) => $query->where('academic_year', $schoolYear)->with('records'),
+                'academicYears' => fn ($query) => $query->where('academic_year', $schoolYear)->with(['records', 'school']),
             ])
             ->get();
 

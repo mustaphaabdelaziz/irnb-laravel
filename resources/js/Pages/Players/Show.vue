@@ -20,6 +20,7 @@ import AcademicSection from '@/Pages/Players/Partials/AcademicSection.vue';
 import AttendanceSection from '@/Pages/Players/Partials/AttendanceSection.vue';
 import MatchesSection from '@/Pages/Players/Partials/MatchesSection.vue';
 import HandoutsSection from '@/Pages/Players/Partials/HandoutsSection.vue';
+import FamilySection from '@/Pages/Players/Partials/FamilySection.vue';
 import PlayerDocumentsCard from '@/Components/PlayerDocumentsCard.vue';
 import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
@@ -556,6 +557,9 @@ function formatPlainDate(val) {
                     </div>
                 </div>
             </div>
+
+            <!-- Family situation: father, mother, parents (owner 2026-12-18) -->
+            <FamilySection :player="player" />
 
             <!-- Studies: only students carry an education section -->
             <AcademicSection v-if="player.is_student" :player="player" :branch-id="shownBranchId" :certificate-thresholds="certificateThresholds" :current-school-year="currentSchoolYear" :institutions="institutions" />

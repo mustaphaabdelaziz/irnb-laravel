@@ -8,7 +8,6 @@ use App\Http\Requests\Player\StorePlayerRequest;
 use App\Http\Requests\Player\UpdatePlayerRequest;
 use App\Models\Branch;
 use App\Models\Category;
-use App\Models\CountryState;
 use App\Models\DocumentType;
 use App\Models\FinanceAccount;
 use App\Models\MemberJob;
@@ -43,6 +42,7 @@ use App\Services\Player\RegistrationDisplay;
 use App\Services\Player\RegistrationService;
 use App\Services\Player\StatusHistory;
 use App\Services\Storage\FileStorageService;
+use App\Support\AlgeriaGeo;
 use App\Support\CertificateThresholds;
 use App\Support\ClubIdentity;
 use App\Support\Export;
@@ -58,7 +58,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -397,43 +396,6 @@ class PlayerController extends Controller
     }
 
     /**
-     * The wilaya list for the player form, from the table the migration owns,
-     * plus the commune lists keyed by the SAME id the form submits.
-     *
-     * Rows with no `code` are stray/duplicate legacy rows the wilaya-sync
-     * migration could not identify (see 2026_09_23_100003_official_wilayas.php)
-     * — they are excluded so the form never offers an uncoded row.
-     *
-     * @return array{wilayas: array<int, array{id:int,code:?string,name:string,ar_name:?string,localized_name:string}>, communes: array<int, array<int,string>>}
-     */
-    private function algeriaGeo(): array
-    {
-        $states = CountryState::query()->whereNotNull('code')->orderBy('code')->get();
-
-        $wilayas = $states->map(fn (CountryState $state) => [
-            'id' => $state->id,
-            'code' => $state->code,
-            'name' => $state->name_fr ?: $state->name,
-            'ar_name' => $state->name_ar ?: $state->ar_name,
-            'localized_name' => $state->localized_name,
-        ])->values()->all();
-
-        // The commune file is keyed by the official wilaya number; the form works
-        // in row ids, so translate the keys once here.
-        $data = json_decode(File::get(database_path('seeders/algeria_wilayas.json')), true);
-        $communes = [];
-
-        foreach ($states as $state) {
-            $list = $data['communes'][(string) $state->external_id] ?? [];
-            if ($list !== []) {
-                $communes[$state->id] = $list;
-            }
-        }
-
-        return ['wilayas' => $wilayas, 'communes' => $communes];
-    }
-
-    /**
      * Next membership sequence per join year (years present in players + current year).
      *
      * @return array<int, int>
@@ -474,7 +436,7 @@ class PlayerController extends Controller
 
     public function create(): Response
     {
-        $geo = $this->algeriaGeo();
+        $geo = AlgeriaGeo::lists();
 
         return Inertia::render('Players/Create', [
             'categories' => Category::orderBy('name')->get(),
@@ -556,7 +518,7 @@ class PlayerController extends Controller
         if (! Money::canSee($request->user())) {
             $player->makeHidden('outstanding_debt');
         }
-        $geo = $this->algeriaGeo();
+        $geo = AlgeriaGeo::lists();
 
         return Inertia::render('Players/Edit', [
             'player' => $player,

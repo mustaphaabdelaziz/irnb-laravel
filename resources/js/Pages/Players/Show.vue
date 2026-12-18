@@ -56,6 +56,8 @@ const props = defineProps({
     defaultFinanceAccountId: { type: [Number, String], default: '' },
     certificateThresholds: { type: Object, default: () => ({}) },
     currentSchoolYear: { type: Number, default: null },
+    // Institutions for the academic section's pickers; [] for non-students.
+    institutions: { type: Array, default: () => [] },
     // null when the viewer lacks documents/view (the server does not send it).
     documents: { type: Object, default: null },
     // Free items handed to the player; null without handouts/view.
@@ -556,7 +558,7 @@ function formatPlainDate(val) {
             </div>
 
             <!-- Studies: only students carry an education section -->
-            <AcademicSection v-if="player.is_student" :player="player" :branch-id="shownBranchId" :certificate-thresholds="certificateThresholds" :current-school-year="currentSchoolYear" />
+            <AcademicSection v-if="player.is_student" :player="player" :branch-id="shownBranchId" :certificate-thresholds="certificateThresholds" :current-school-year="currentSchoolYear" :institutions="institutions" />
 
             <!-- Attendance: fetches its own data (attendance/view) after the profile has painted -->
             <AttendanceSection v-if="can('attendance', 'view')" :player="player" />

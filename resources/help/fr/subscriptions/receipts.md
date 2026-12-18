@@ -3,7 +3,7 @@ title: Comment imprimer un reçu et vérifier un reçu papier
 summary: Imprimez le reçu d'un paiement en 80 mm ou en A4, et vérifiez qu'un reçu papier vient bien du club.
 module: transactions
 pages: [players.show, transactions.show, receipts.verify]
-keywords: [reçu, quittance, imprimer, ticket, 80 mm, A4, duplicata, original, code de vérification, QR, vérifier un reçu, faux reçu]
+keywords: [reçu, quittance, imprimer, ticket, 80 mm, A4, duplicata, original, code de vérification, QR, vérifier un reçu, faux reçu, relevé des paiements, tous les paiements]
 related: [subscriptions/take-payment, subscriptions/fix-payment]
 ---
 
@@ -59,4 +59,8 @@ Les autres résultats :
 
 :::tip
 Votre clavier écrit les chiffres ainsi : ١٢٣ ? Pas de souci, l'application les lit comme 123.
+:::
+
+:::tip
+Vous voulez tous les paiements du joueur sur un seul ticket ? Sur sa page, dans la carte « Abonnements », chaque abonnement est coché. Décochez ceux que vous ne voulez pas, puis cliquez sur le bouton imprimante « Imprimer les paiements » en haut de la carte. Le ticket « Relevé des paiements » (80 mm) s'ouvre dans une nouvelle fenêtre : pour chaque abonnement, le montant dû, chaque paiement avec sa date, le payé et le reste. Ce relevé n'est pas un reçu : il n'a pas de code de vérification et ne compte pas comme une copie.
 :::

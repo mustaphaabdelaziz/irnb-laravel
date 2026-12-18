@@ -3,7 +3,7 @@ title: How do I print a receipt and verify a paper receipt
 summary: Print a payment receipt in 80 mm or A4, and check that a paper receipt really comes from the club.
 module: transactions
 pages: [players.show, transactions.show, receipts.verify]
-keywords: [receipt, print, ticket, 80mm, A4, duplicate, original, verification code, QR, verify receipt, fake receipt]
+keywords: [receipt, print, ticket, 80mm, A4, duplicate, original, verification code, QR, verify receipt, fake receipt, payments statement, all payments]
 related: [subscriptions/take-payment, subscriptions/fix-payment]
 ---
 
@@ -59,4 +59,8 @@ The other results:
 
 :::tip
 Your keyboard types digits like this: ١٢٣? No problem, the app reads them just like 123.
+:::
+
+:::tip
+Want all of a player's payments on one ticket? On their page, in the “Subscriptions” card, every subscription is ticked. Untick the ones you don't want, then click the printer button “Print payments” at the top of the card. The “Payments statement” ticket (80mm) opens in a new window: for each subscription, the amount due, each payment with its date, what was paid and what is left. This statement is not a receipt: it has no verification code and does not count as a copy.
 :::

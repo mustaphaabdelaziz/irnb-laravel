@@ -164,10 +164,10 @@ final class DocumentChecklist
         $applies = $type->appliesTo($player, $today);
         $expected = ! $left && $type->is_active && $type->is_required && $applies;
 
-        // Owner decision: the profile picture counts as the Photo, on every
-        // registration, whatever its record says. Without a picture the Photo is
-        // a document like any other, so a paper photo can be marked received by hand.
-        if ($type->isPhoto()) {
+        // Owner decisions: the profile picture counts as the Photo, on every
+        // registration, while no record exists. A record on top of it (paper
+        // copies, an exemption, an expiry) is read like any other (2026-12-18).
+        if ($type->isPhoto() && $document === null) {
             $picture = $player->getAttributes()['picture_url'] ?? null;
 
             if ($picture !== null && $picture !== '') {
@@ -259,17 +259,21 @@ final class DocumentChecklist
         $today = self::today($today);
         [$conditions, $bindings] = self::ageConditions($type, $today);
 
-        if ($type->isPhoto()) {
-            $conditions[] = "(players.picture_url IS NULL OR players.picture_url = '')";
-        }
-
         $unsettled = 'NOT EXISTS (SELECT 1 FROM player_documents pd'
             .' WHERE {owner} AND pd.document_type_id = ?'
             ." AND (pd.state = 'exempt' OR (pd.state = 'received'"
             .' AND (pd.valid_until IS NULL OR pd.valid_until >= ?)'
             .' AND (pd.copies_received IS NULL OR pd.copies_received >= ?))))';
+        $unsettledBindings = [$type->id, $today->toDateString(), (int) $type->copies];
 
-        return self::whenPlayer($conditions, $bindings, self::rowsSql($unsettled, [$type->id, $today->toDateString(), (int) $type->copies], $type->id, $branchId, $joinedRow));
+        if ($type->isPhoto()) {
+            // A picture settles the Photo only where no record says otherwise.
+            $unsettled = "({$unsettled} AND ((players.picture_url IS NULL OR players.picture_url = '')"
+                .' OR EXISTS (SELECT 1 FROM player_documents pd WHERE {owner} AND pd.document_type_id = ?)))';
+            $unsettledBindings[] = $type->id;
+        }
+
+        return self::whenPlayer($conditions, $bindings, self::rowsSql($unsettled, $unsettledBindings, $type->id, $branchId, $joinedRow));
     }
 
     /**
@@ -287,8 +291,7 @@ final class DocumentChecklist
             'EXISTS (SELECT 1 FROM player_documents pd'
                 .' INNER JOIN document_types dt ON dt.id = pd.document_type_id'
                 .' WHERE pd.player_id = players.id AND dt.is_active IS TRUE'
-                // A profile picture settles the Photo, so its record cannot expire.
-                ." AND (dt.code <> ? OR players.picture_url IS NULL OR players.picture_url = '')"
+                // A Photo record expires like any other, picture or not (2026-12-18).
                 ." AND pd.state = 'received' AND pd.valid_until >= ? AND pd.valid_until < ?"
                 .' AND (pd.copies_received IS NULL OR pd.copies_received >= dt.copies)'
                 .' AND ((pd.branch_registration_id IS NULL AND NOT EXISTS (SELECT 1 FROM branch_player r0 WHERE r0.player_id = players.id))'
@@ -298,7 +301,6 @@ final class DocumentChecklist
                 .' AND EXISTS (SELECT 1 FROM branch_document_type bdt WHERE bdt.branch_id = r.branch_id AND bdt.document_type_id = pd.document_type_id)'
                 .')))',
             [
-                DocumentType::PHOTO,
                 $today->toDateString(),
                 $today->addDays(self::EXPIRES_SOON_DAYS + 1)->toDateString(),
                 ...($branchId !== null ? [$branchId] : []),
@@ -309,9 +311,8 @@ final class DocumentChecklist
     /**
      * One type's "required" test as a count of the player's rows: the twin of
      * evaluate(): active, required, applies to the player's age, and not exempted.
-     * A profile picture settles the Photo whatever its record says, so a picture
-     * beats an exempt record (the age limit still applies). Inactive and optional
-     * types are never required.
+     * An exempt Photo record beats a profile picture (2026-12-18). Inactive and
+     * optional types are never required.
      *
      * @return array{0: string, 1: array<int, mixed>}
      */
@@ -326,19 +327,14 @@ final class DocumentChecklist
         $notExempt = 'NOT EXISTS (SELECT 1 FROM player_documents pd'
             .' WHERE {owner} AND pd.document_type_id = ?'
             ." AND pd.state = 'exempt')";
-        $test = $type->isPhoto()
-            ? "((players.picture_url IS NOT NULL AND players.picture_url <> '') OR {$notExempt})"
-            : $notExempt;
-
-        return self::whenPlayer($conditions, $bindings, self::rowsSql($test, [$type->id], $type->id, $branchId, $joinedRow));
+        return self::whenPlayer($conditions, $bindings, self::rowsSql($notExempt, [$type->id], $type->id, $branchId, $joinedRow));
     }
 
     /**
      * One type's "required and expires within 30 days" test as a count of the
      * player's rows: the twin of evaluate() returning EXPIRES_SOON for a required
      * document. A received record valid today is never missing, and one record per
-     * registration and type means it is not exempt either. A Photo settled by a
-     * picture never expires.
+     * registration and type means it is not exempt either.
      *
      * @return array{0: string, 1: array<int, mixed>}
      */
@@ -350,10 +346,6 @@ final class DocumentChecklist
 
         $today = self::today($today);
         [$conditions, $bindings] = self::ageConditions($type, $today);
-
-        if ($type->isPhoto()) {
-            $conditions[] = "(players.picture_url IS NULL OR players.picture_url = '')";
-        }
 
         $expiring = 'EXISTS (SELECT 1 FROM player_documents pd'
             .' WHERE {owner} AND pd.document_type_id = ?'

@@ -92,6 +92,10 @@ return [
         // Status history lines are part of editing a player, whatever the verb.
         'players.status-changes.store' => ['players', 'edit'],
         'players.status-changes.destroy' => ['players', 'edit'],
+        // Category age moves change players' categories: Players → edit, whatever the verb.
+        'players.category-moves.index' => ['players', 'edit'],
+        'players.category-moves.apply' => ['players', 'edit'],
+        'players.category-lock' => ['players', 'edit'],
         'players.card' => ['players', 'view'],
         // "academic-report" is not a view verb, so without this printing would need edit rights.
         'players.academic-report' => ['players', 'view'],

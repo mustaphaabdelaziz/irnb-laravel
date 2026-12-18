@@ -80,6 +80,7 @@ use App\Http\Controllers\PurchaseOrderPrintController;
 use App\Http\Controllers\PlayerAcademicRecordController;
 use App\Http\Controllers\PlayerAcademicYearController;
 use App\Http\Controllers\JoinDateController;
+use App\Http\Controllers\PlayerCategoryMoveController;
 use App\Http\Controllers\PlayerDuplicateController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayerHandoutController;
@@ -259,6 +260,11 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::get('/players/duplicates/merge', [PlayerMergeController::class, 'show'])->name('players.duplicates.merge');
     Route::post('/players/duplicates/merge', [PlayerMergeController::class, 'store'])->name('players.duplicates.merge.store');
     Route::delete('/players/duplicates/{decision}', [PlayerDuplicateController::class, 'restore'])->name('players.duplicates.restore');
+
+    // Category age moves (before the resource so the static path wins); Players → edit (config/permissions.php).
+    Route::get('/players/category-moves', [PlayerCategoryMoveController::class, 'index'])->name('players.category-moves.index');
+    Route::post('/players/category-moves', [PlayerCategoryMoveController::class, 'apply'])->name('players.category-moves.apply');
+    Route::post('/players/registrations/{registration}/category-lock', [PlayerCategoryMoveController::class, 'lock'])->name('players.category-lock');
 
     // Players
     Route::resource('players', PlayerController::class);

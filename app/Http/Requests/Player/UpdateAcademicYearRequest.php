@@ -55,7 +55,8 @@ class UpdateAcademicYearRequest extends FormRequest
                     ->where('academic_year', (int) $this->input('academic_year'))
                     ->whereKeyNot($year->id)
                     ->exists()) {
-                $validator->errors()->add('academic_year', UiLang::get('academic_year_taken'));
+                $n = (int) $this->input('academic_year');
+                $validator->errors()->add('academic_year', str_replace('{year}', $n.'/'.($n + 1), UiLang::get('academic_year_taken')));
             }
         });
     }

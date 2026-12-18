@@ -17,7 +17,7 @@
     "academic_results_students": "students",
     "academic_year": "Academic year",
     "academic_year_complete": "All trimesters of this year are already entered.",
-    "academic_year_taken": "This player already has this school year.",
+    "academic_year_taken": "This player already has the school year {year}.",
     "account": "Account",
     "account_access": "Account & Access",
     "account_number": "Account number (RIB)",

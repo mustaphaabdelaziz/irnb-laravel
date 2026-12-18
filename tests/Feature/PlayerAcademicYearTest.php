@@ -97,7 +97,7 @@ class PlayerAcademicYearTest extends TestCase
                 'education_level' => 'secondary',
                 'academic_year' => 2024,
             ])
-            ->assertSessionHasErrors('academic_year');
+            ->assertSessionHasErrors(['academic_year' => 'لهذا اللاعب السنة الدراسية 2024/2025 من قبل.']);
 
         $this->assertSame(2025, $year->fresh()->academic_year);
     }

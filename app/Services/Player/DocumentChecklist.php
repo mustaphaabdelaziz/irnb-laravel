@@ -327,6 +327,7 @@ final class DocumentChecklist
         $notExempt = 'NOT EXISTS (SELECT 1 FROM player_documents pd'
             .' WHERE {owner} AND pd.document_type_id = ?'
             ." AND pd.state = 'exempt')";
+
         return self::whenPlayer($conditions, $bindings, self::rowsSql($notExempt, [$type->id], $type->id, $branchId, $joinedRow));
     }
 

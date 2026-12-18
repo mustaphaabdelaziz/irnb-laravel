@@ -143,6 +143,7 @@ class PlayerMerger
         foreach ($this->clashes->registrationMap($clashes) as $loser => $winner) {
             $this->keepLosingDetails($loser, $winner);
             DB::table('registration_status_changes')->where('branch_registration_id', $loser)->update(['branch_registration_id' => $winner]);
+            DB::table('registration_category_changes')->where('branch_registration_id', $loser)->update(['branch_registration_id' => $winner]);
             DB::table('player_documents')->where('branch_registration_id', $loser)->update(['branch_registration_id' => $winner]);
             DB::table('branch_player')->where('id', $loser)->delete();
         }

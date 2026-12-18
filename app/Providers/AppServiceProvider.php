@@ -7,6 +7,7 @@ use App\Services\Backup\BackupService;
 use App\Services\Backup\BackupSettings;
 use App\Services\Help\HelpArticleParser;
 use App\Services\Help\HelpLibrary;
+use App\Services\Player\CategoryHistory;
 use App\Support\ArabicFold;
 use App\Support\ClubTimezone;
 use Illuminate\Console\Events\CommandStarting;
@@ -46,6 +47,9 @@ class AppServiceProvider extends ServiceProvider
             resource_path('help'),
             public_path('help-shots'),
         ));
+
+        // Holds the review-apply context between the caller and BranchRegistration's hook.
+        $this->app->singleton(CategoryHistory::class);
     }
 
     /**

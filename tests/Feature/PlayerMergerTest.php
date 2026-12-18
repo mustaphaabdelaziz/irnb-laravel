@@ -102,6 +102,7 @@ class PlayerMergerTest extends TestCase
         $missing = DB::table('player_documents')->insertGetId(['player_id' => $keeper->id, 'branch_registration_id' => $mine, 'document_type_id' => $type, 'state' => 'missing']);
         $received = DB::table('player_documents')->insertGetId(['player_id' => $duplicate->id, 'branch_registration_id' => $theirs, 'document_type_id' => $type, 'state' => PlayerDocument::RECEIVED]);
         DB::table('player_document_files')->insert(['player_document_id' => $missing, 'path' => 'x/a.pdf', 'original_name' => 'a.pdf', 'mime' => 'application/pdf', 'size' => 10, 'created_at' => now()]);
+        DB::table('registration_category_changes')->insert(['branch_registration_id' => $theirs, 'changed_on' => '2026-01-01', 'origin' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('registration_status_changes')->insert(['branch_registration_id' => $mine, 'changed_on' => '2025-01-01', 'origin' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
 
         $this->merge($keeper, $duplicate);
@@ -111,6 +112,7 @@ class PlayerMergerTest extends TestCase
         $this->assertSame([$received], DB::table('player_documents')->where('player_id', $keeper->id)->pluck('id')->all());
         $this->assertSame($received, (int) DB::table('player_document_files')->value('player_document_id'));
         $this->assertSame($theirs, (int) DB::table('registration_status_changes')->value('branch_registration_id'));
+        $this->assertSame(1, DB::table('registration_category_changes')->where('branch_registration_id', $theirs)->count());
     }
 
     #[Test]

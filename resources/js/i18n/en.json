@@ -1134,7 +1134,7 @@
     "category_prices": "Price per category",
     "category_tab.activate": "Activate",
     "category_tab.deactivate": "Deactivate",
-    "category_band.born_between": "{season}: born {from}–{to}",
+    "category_band.born_between": "{season}: born \u2066{from}–{to}\u2069",
     "category_band.born_or_earlier": "{season}: born {year} or earlier",
     "category_band.born_or_later": "{season}: born {year} or later",
     "category_band.column": "Age band",

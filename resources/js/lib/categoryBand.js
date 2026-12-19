@@ -4,11 +4,15 @@
 
 const blank = (v) => v === null || v === undefined || v === '';
 
+// Left-to-right isolate (LRI … PDI): keeps "17–18" in that order inside Arabic
+// text, where the dash between two numbers would otherwise flip them.
+const ltr = (s) => `⁦${s}⁩`;
+
 export function bandLabel(min, max) {
     if (blank(min) && blank(max)) return '—';
-    if (blank(max)) return `${min}+`;
-    if (blank(min)) return `≤ ${max}`;
-    return Number(min) === Number(max) ? `${min}` : `${min}–${max}`;
+    if (blank(max)) return ltr(`${min}+`);
+    if (blank(min)) return ltr(`≤ ${max}`);
+    return ltr(Number(min) === Number(max) ? `${min}` : `${min}–${max}`);
 }
 
 /** Birth years the band covers in that season; null when the category has no rule. */

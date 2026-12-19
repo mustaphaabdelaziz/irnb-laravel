@@ -320,6 +320,8 @@
     "flash.institution_in_use": "هذه المؤسسة مستعملة في سنوات دراسية ولا يمكن حذفها.",
     "flash.institution_updated": "تم تعديل المؤسسة التعليمية.",
     "flash.transaction_locked_change": "هذه المعاملة جزء من باقٍ مستحق للاعب: لا يتغيّر مبلغها ولا نوعها ولا فئتها ولا تُصحَّح بنسخة. يمكن إلغاؤها فقط.",
+    "flash.transactions_archived_some_change_refused": "أُلغيت {count} معاملة، ورُفض إلغاء {refused} (باقٍ أُرجع أو استُعمل).",
+    "flash.transactions_archived_some_skipped_and_refused": "أُلغيت {count} معاملة، وتم تجاوز {skipped} (سنة مالية مغلقة)، ورُفض إلغاء {refused} (باقٍ أُرجع أو استُعمل).",
     "handout.active": "نشط",
     "handout.add": "تسليم جديد",
     "handout.add_piece": "إضافة قطعة",

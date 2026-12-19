@@ -352,12 +352,19 @@ const editForm = useForm({ amount: '', payment_method: 'cash', finance_account_i
 
 function openEdit(tx) {
     // The payment form below writes player income: other rows use the transaction form.
-    if (!tx.is_player_payment) {
+    // A payment made with change owed (copy_locked) goes there too: its money is
+    // locked, only its note changes (spec 2026-12-18, P5).
+    if (!tx.is_player_payment || tx.copy_locked) {
         router.visit(route('transactions.edit', tx.id));
         return;
     }
     editingId.value = tx.id;
-    editForm.amount = tx.amount;
+    // The payment left change: the correction takes that change along and records
+    // the surplus as change again, so the amount starts at the cash handed over.
+    const change = tx.payment_group
+        ? props.transactions.find((o) => o.id !== tx.id && o.payment_group === tx.payment_group && o.category === 'change_owed')
+        : null;
+    editForm.amount = change ? Math.round((Number(tx.amount) + Number(change.amount)) * 100) / 100 : tx.amount;
     editForm.payment_method = tx.payment_method || 'cash';
     editForm.finance_account_id = tx.finance_account_id || props.defaultFinanceAccountId || '';
     editForm.description = tx.description || '';

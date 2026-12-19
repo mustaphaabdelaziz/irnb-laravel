@@ -4,6 +4,7 @@ namespace App\Services\Finance;
 
 use App\Models\FiscalYear;
 use App\Models\Player;
+use App\Models\PlayerChangeOwed;
 use App\Models\PlayerSubscription;
 use App\Models\Transaction;
 use App\Models\User;
@@ -95,11 +96,12 @@ class TransactionCanceller
 
     /**
      * Cancel several at once. Rows in a closed season, and change already
-     * given back or used, are skipped and counted rather than failing the
-     * batch; already-cancelled ones are ignored. A change pair leaves whole.
+     * given back or used (or the payment it came from), are left alone and
+     * counted rather than failing the batch; already-cancelled ones are
+     * ignored. A change pair, and a payment with its change, leave whole.
      *
      * @param  list<int>  $ids
-     * @return array{0: int, 1: int} [cancelled, skipped]
+     * @return array{0: int, 1: int, 2: int} [cancelled, skipped (closed season), refused (settled change)]
      */
     public function cancelMany(array $ids, ?User $user, string $reason): array
     {
@@ -109,14 +111,17 @@ class TransactionCanceller
             ->pluck('year')
             ->all();
         [$skipped, $cancellable] = $transactions->partition(fn (Transaction $tx) => in_array((int) $tx->fiscal_year, $closedYears, true));
-        [$refused, $cancellable] = $cancellable->partition(fn (Transaction $tx) => $this->change->cancelRefusal($tx) !== null);
 
-        $cancellable = DB::transaction(function () use ($cancellable, $user, $reason) {
+        [$cancellable, $refused] = DB::transaction(function () use ($cancellable, $user, $reason) {
             // Read again, locked: a row another request cancelled meanwhile is
             // left alone (no second reason, no second log entry).
             $live = Transaction::whereKey($cancellable->modelKeys())->where('archived', false)
                 ->lockForUpdate()->pluck('id')->map(fn ($id) => (int) $id)->all();
             $cancellable = $cancellable->filter(fn (Transaction $tx) => in_array((int) $tx->id, $live, true))->values();
+
+            // Checked here, with the change rows locked: a give-back landing
+            // meanwhile either is seen now or waits for this batch.
+            [$refused, $cancellable] = $cancellable->partition(fn (Transaction $tx) => $this->change->cancelRefusal($tx) !== null);
 
             // The change ledger undoes its part; a change pair joins the batch whole.
             $linked = $cancellable->flatMap(fn (Transaction $tx) => $this->change->release($tx)->all());
@@ -145,12 +150,12 @@ class TransactionCanceller
                 ->get()
                 ->each(fn (PlayerSubscription $sub) => $this->debts->forSubscription($sub));
 
-            return $cancellable;
+            return [$cancellable, $refused->count()];
         });
 
         $this->refreshPlayers($cancellable);
 
-        return [$cancellable->count(), $skipped->count() + $refused->count()];
+        return [$cancellable->count(), $skipped->count(), $refused];
     }
 
     /** Cancel a general transaction and record its corrected copy, in one go. */
@@ -200,7 +205,19 @@ class TransactionCanceller
             throw new InvalidArgumentException("Transaction #{$original->id} is not a player payment.");
         }
 
+        // Change from this payment already given back or used: the payment stays
+        // (cancel() checks again, locked). The message sits on the amount field.
+        if ($refusal = $this->change->cancelRefusal($original)) {
+            throw ValidationException::withMessages(['amount' => $refusal]);
+        }
+
         $created = DB::transaction(function () use ($original, $player, $copy, $user, $reason) {
+            // The payment left change: cancel() takes that change along, and the
+            // correction keeps the choice, its surplus is change again (not a donation).
+            $surplus = $this->change->changeLineOf($original)
+                ? PlayerPaymentRecorder::SURPLUS_CHANGE
+                : PlayerPaymentRecorder::SURPLUS_DONATION;
+
             // One event for the edit (PAYMENT_EDITED below), not a cancellation plus a new payment.
             $this->cancel($original, $user, $reason, log: false, refreshPlayer: false);
 
@@ -216,10 +233,10 @@ class TransactionCanceller
                 $sub = PlayerSubscription::find($original->player_subscription_id);
                 // amount_paid was recomputed (minus the cancelled row) by the observer.
                 $created = $sub
-                    ? $this->payments->subscription($sub->refresh(), $player, $amount, $method, $description, $userId, $accountId, $date)
+                    ? $this->payments->subscription($sub->refresh(), $player, $amount, $method, $description, $userId, $accountId, $date, $surplus)
                     : [];
             } elseif ($original->category === 'debt_payment' && ! $original->player_subscription_id) {
-                $created = $this->payments->debt($player, $amount, $method, $description, $userId, $accountId, $date);
+                $created = $this->payments->debt($player, $amount, $method, $description, $userId, $accountId, $date, $surplus);
             } else {
                 $created = [$this->payments->playerLevel($player, $original->category, $amount, $method, $description, $userId, $accountId, $date)];
             }
@@ -231,7 +248,12 @@ class TransactionCanceller
                 if ($original->payment_group) {
                     $link['payment_group'] = $original->payment_group;
                 }
-                Transaction::whereKey(array_map(fn (Transaction $t) => $t->id, $created))->update($link);
+                $createdIds = array_map(fn (Transaction $t) => $t->id, $created);
+                Transaction::whereKey($createdIds)->update($link);
+                // A change row follows its line into the group.
+                if ($original->payment_group) {
+                    PlayerChangeOwed::whereIn('source_transaction_id', $createdIds)->update(['payment_group' => $original->payment_group]);
+                }
 
                 ActivityRecorder::record($user, ActivityAction::PAYMENT_EDITED, $created[0], [
                     'amount' => round(array_sum(array_map(fn (Transaction $t) => (float) $t->amount, $created)), 2),
@@ -241,7 +263,9 @@ class TransactionCanceller
             return $created;
         });
 
-        $this->debts->forPlayer($player);
+        // Read again: the observer already wrote this player (another instance)
+        // mid-way, and a stale copy whose values match would skip the save.
+        $this->debts->forPlayer($player->refresh());
 
         return $created;
     }

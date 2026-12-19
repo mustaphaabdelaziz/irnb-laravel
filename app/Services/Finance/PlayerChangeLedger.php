@@ -132,23 +132,30 @@ class PlayerChangeLedger
         return $created;
     }
 
-    /** Why this line cannot be cancelled now (a message), or null. */
+    /**
+     * Why this line cannot be cancelled now (a message), or null. Inside a
+     * transaction the change row is read locked, so a give-back or a use
+     * landing at the same moment waits for the cancel (MySQL).
+     */
     public function cancelRefusal(Transaction $transaction): ?string
     {
-        if ($transaction->category !== Transaction::CHANGE_OWED) {
-            return null;
+        if ($transaction->category === Transaction::CHANGE_OWED) {
+            // Change already given back or used cannot vanish with its payment.
+            return $this->changeRowSettled($transaction->id) ? __('validation.change_owed_settled') : null;
         }
 
-        $row = PlayerChangeOwed::where('source_transaction_id', $transaction->id)->first();
+        // The payment the change came from (spec 2026-12-18, P5): it takes its
+        // change along, so only while nothing of that change is settled.
+        $source = $this->changeLineOf($transaction);
 
-        // Change already given back or used cannot vanish with its payment.
-        return $row && (float) $row->settled_amount > 0 ? __('validation.change_owed_settled') : null;
+        return $source && $this->changeRowSettled($source->id) ? __('validation.change_source_settled') : null;
     }
 
     /**
      * Undo what this line did to the change ledger, just before it is
      * cancelled, and return the live lines that must be cancelled with it.
      * - the change itself: its row is cancelled (cancelRefusal() ran first);
+     * - the payment the change came from: its change line and row go too;
      * - a give-back: its settlements go, the change reopens;
      * - a payment made with change or its change_applied expense: the pair
      *   leaves together, its settlements go, the change reopens.
@@ -158,8 +165,7 @@ class PlayerChangeLedger
     public function release(Transaction $transaction): Collection
     {
         if ($transaction->category === Transaction::CHANGE_OWED) {
-            PlayerChangeOwed::where('source_transaction_id', $transaction->id)
-                ->update(['status' => PlayerChangeOwed::CANCELLED, 'updated_at' => now()]);
+            $this->cancelChangeRow($transaction->id, 'validation.change_owed_settled');
 
             return collect();
         }
@@ -170,7 +176,17 @@ class PlayerChangeLedger
             return collect();
         }
 
-        if (! $transaction->isChangeLocked() || ! $transaction->payment_group) {
+        if (! $transaction->isChangeLocked()) {
+            $source = $this->changeLineOf($transaction);
+            if (! $source) {
+                return collect();
+            }
+            $this->cancelChangeRow($source->id, 'validation.change_source_settled');
+
+            return collect([$source]);
+        }
+
+        if (! $transaction->payment_group) {
             return collect();
         }
 
@@ -186,6 +202,56 @@ class PlayerChangeLedger
         $this->dropSettlements(PlayerChangeSettlement::whereIn('transaction_id', $expenseIds)->get());
 
         return $siblings->values();
+    }
+
+    /** The live change_owed line recorded with this payment (same payment group), if any. */
+    public function changeLineOf(Transaction $transaction): ?Transaction
+    {
+        if ($transaction->isChangeLocked() || ! $transaction->payment_group) {
+            return null;
+        }
+
+        return Transaction::query()
+            ->where('payment_group', $transaction->payment_group)
+            ->where('category', Transaction::CHANGE_OWED)
+            ->where('archived', false)
+            ->whereKeyNot($transaction->id)
+            ->first();
+    }
+
+    /** Is part of the change from this change_owed line already given back or used? */
+    private function changeRowSettled(int $sourceId): bool
+    {
+        $query = PlayerChangeOwed::where('source_transaction_id', $sourceId);
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        return $query->get()->contains(fn (PlayerChangeOwed $row) => self::cents($row->settled_amount) > 0);
+    }
+
+    /**
+     * Cancel the change row of this change_owed line, only while nothing of it
+     * is settled: a settlement that slipped in after the check refuses the
+     * cancel (and rolls back the transaction it runs in).
+     */
+    private function cancelChangeRow(int $sourceId, string $refusal): void
+    {
+        $rows = PlayerChangeOwed::where('source_transaction_id', $sourceId)
+            ->where('status', '!=', PlayerChangeOwed::CANCELLED)
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($rows as $row) {
+            $updated = PlayerChangeOwed::whereKey($row->id)
+                ->where('settled_amount', 0)
+                ->where('status', '!=', PlayerChangeOwed::CANCELLED)
+                ->update(['status' => PlayerChangeOwed::CANCELLED, 'updated_at' => now()]);
+
+            if ($updated !== 1) {
+                throw ValidationException::withMessages(['reason' => __($refusal)]);
+            }
+        }
     }
 
     /** @param  Collection<int, PlayerChangeSettlement>  $settlements */

@@ -45,5 +45,6 @@ return [
     'change_not_this_player' => "These lines are not this player's.",
     'change_owed_settled' => 'Part of this change was already given back or used. Cancel that first.',
     'change_line_locked' => 'This line is part of change owed to a player: it can only be cancelled.',
+    'change_source_settled' => 'This payment left change that was already given back or used. Cancel that first.',
 
 ];

@@ -293,9 +293,10 @@ class TransactionController extends Controller
             unset($validated['related_entity_type'], $validated['related_entity_id']);
         }
         unset($validated['receipt']);
-        // A change line stays with its player, caisse and method: the change ledger pairs them.
+        // A change line stays with its player, caisse, method and date: the change
+        // ledger pairs them, and a pair must not split across two seasons.
         if ($transaction->isChangeLocked()) {
-            unset($validated['related_entity_type'], $validated['related_entity_id'], $validated['finance_account_id'], $validated['payment_method']);
+            unset($validated['related_entity_type'], $validated['related_entity_id'], $validated['finance_account_id'], $validated['payment_method'], $validated['transaction_date']);
         }
         $this->assertCoachPaymentKept($transaction, $validated);
 
@@ -519,7 +520,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    /** Cancel several at once, with one reason. Closed-season rows are skipped and counted. */
+    /** Cancel several at once, with one reason. Closed-season rows are skipped, settled change refused; both counted. */
     public function bulkCancel(Request $request, TransactionCanceller $canceller): RedirectResponse
     {
         $validated = $request->validate([
@@ -529,13 +530,16 @@ class TransactionController extends Controller
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        [$count, $skipped] = $canceller->cancelMany($validated['ids'], $request->user(), $validated['reason']);
-        $params = ['count' => $count, 'skipped' => $skipped];
+        [$count, $skipped, $refused] = $canceller->cancelMany($validated['ids'], $request->user(), $validated['reason']);
+        $params = ['count' => $count, 'skipped' => $skipped, 'refused' => $refused];
+        $key = match (true) {
+            $skipped > 0 && $refused > 0 => 'flash.transactions_archived_some_skipped_and_refused',
+            $refused > 0 => 'flash.transactions_archived_some_change_refused',
+            $skipped > 0 => 'flash.transactions_archived_some_skipped',
+            default => 'flash.transactions_archived',
+        };
 
-        return back()->with(
-            $count === 0 ? 'error' : 'success',
-            ['key' => $skipped === 0 ? 'flash.transactions_archived' : 'flash.transactions_archived_some_skipped', 'params' => $params],
-        );
+        return back()->with($count === 0 ? 'error' : 'success', ['key' => $key, 'params' => $params]);
     }
 
     /**

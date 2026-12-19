@@ -320,6 +320,8 @@
     "flash.institution_in_use": "Cet établissement est utilisé par des années scolaires : suppression impossible.",
     "flash.institution_updated": "Établissement modifié.",
     "flash.transaction_locked_change": "Cette transaction fait partie de la monnaie due à un joueur : son montant, son type et sa catégorie ne changent pas et elle ne reçoit pas de copie corrigée. Elle peut seulement être annulée.",
+    "flash.transactions_archived_some_change_refused": "{count} transaction(s) annulée(s), {refused} refusée(s) (monnaie déjà rendue ou utilisée).",
+    "flash.transactions_archived_some_skipped_and_refused": "{count} transaction(s) annulée(s), {skipped} ignorée(s) (exercice clôturé), {refused} refusée(s) (monnaie déjà rendue ou utilisée).",
     "handout.active": "Active",
     "handout.add": "Nouvelle remise",
     "handout.add_piece": "Ajouter une pièce",

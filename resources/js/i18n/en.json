@@ -320,6 +320,8 @@
     "flash.institution_in_use": "This institution is used by school years and cannot be deleted.",
     "flash.institution_updated": "Institution updated.",
     "flash.transaction_locked_change": "This transaction is part of change owed to a player: its amount, type and category don't change and it gets no corrected copy. It can only be cancelled.",
+    "flash.transactions_archived_some_change_refused": "{count} transaction(s) cancelled, {refused} refused (change already given back or used).",
+    "flash.transactions_archived_some_skipped_and_refused": "{count} transaction(s) cancelled, {skipped} skipped (closed fiscal year), {refused} refused (change already given back or used).",
     "handout.active": "Active",
     "handout.add": "New handout",
     "handout.add_piece": "Add a piece",

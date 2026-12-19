@@ -122,8 +122,10 @@ but with the option to pick by hand, and nothing moves before the owner decides.
     (stale page): send the current `category_id` with each row and compare.
   - Sets `category_id`; if it is the main-branch registration, the `players.category_id`
     mirror follows through the existing mirror path.
-  - **Move date = season start** (`Season::start()`). Training groups end the day
-    before (`closeInBranch(..., moveDate)`: membership closes from that date).
+  - **Move date = season start** (`Season::start()`), on the history line only.
+    Training groups end the day before Apply is pressed (owner 2026-12-19: a
+    mid-season apply must not erase group memberships started since season start;
+    same rule for every writer).
   - History line `origin = review`, `changed_on = move date`, user = current user.
   - Flash: "N players moved" (+ "M skipped: changed meanwhile" when any).
 - **Money untouched**: no subscription, debt or transaction is read or written.
@@ -187,7 +189,7 @@ but with the option to pick by hand, and nothing moves before the owner decides.
 - Overlap: 2 fitting categories → "choose" row, not ticked; 0 fitting → can't decide.
 - No birthdate → can't decide. Locked → absent. Left registration → absent.
 - Apply: sets category, main mirror follows, move date = season start, training group
-  closed from that date, history line `review` with user; stale row skipped and
+  ends the day before Apply is pressed, history line `review` with user; stale row skipped and
   reported; category of another branch refused; inactive category refused.
 - Hand move from the player form: history line `manual`, today.
 - Money: apply leaves subscriptions/transactions tables unchanged (row counts + sums).

@@ -126,7 +126,7 @@ const byParts = () => t('status_history.by', { name: '\u0000' }).split('\u0000')
                 <ul class="mt-1 space-y-1 text-sm text-slate-600 dark:text-slate-300">
                     <li v-for="line in registration.category_history" :key="line.id">
                         <span class="tabular-nums">{{ formatDate(line.changed_on) }}</span>:
-                        {{ line.from_category?.localized_name ?? '—' }} <span class="inline-block rtl:rotate-180" aria-hidden="true">→</span> <span class="font-medium text-slate-800 dark:text-slate-100">{{ line.to_category?.localized_name ?? '—' }}</span>
+                        <bdi>{{ line.from_category?.localized_name ?? '—' }}</bdi> <span class="inline-block rtl:rotate-180" aria-hidden="true">→</span> <bdi class="font-medium text-slate-800 dark:text-slate-100">{{ line.to_category?.localized_name ?? '—' }}</bdi>
                         <span class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-slate-800">{{ originLabel(line.origin) }}</span>
                         <span v-if="line.user" class="ms-1 text-xs text-slate-400 dark:text-slate-500">({{ byParts()[0] }}<bdi>{{ line.user }}</bdi>{{ byParts()[1] ?? '' }})</span>
                     </li>

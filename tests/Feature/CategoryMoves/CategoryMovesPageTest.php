@@ -101,6 +101,19 @@ class CategoryMovesPageTest extends TestCase
     }
 
     #[Test]
+    public function a_locked_registration_is_skipped_even_when_posted(): void
+    {
+        $registration = $this->agedOut();
+        $registration->forceFill(['category_locked' => true])->save();
+        $this->actingAs($this->editor());
+
+        $this->post(route('players.category-moves.apply'), ['season' => 2026, 'moves' => [$this->move($registration)]])
+            ->assertSessionHas('success', ['key' => 'flash.category_moves_applied_skipped', 'params' => ['count' => 0, 'skipped' => 1]]);
+        $this->assertSame($this->minime->id, (int) $registration->fresh()->category_id);
+        $this->assertSame(0, RegistrationCategoryChange::count());
+    }
+
+    #[Test]
     public function another_branch_category_or_an_inactive_one_is_refused(): void
     {
         $registration = $this->agedOut();

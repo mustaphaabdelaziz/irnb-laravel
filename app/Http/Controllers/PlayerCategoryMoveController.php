@@ -69,8 +69,8 @@ class PlayerCategoryMoveController extends Controller
                 $players = [];
                 foreach ($moves as $move) {
                     $registration = $rows[$move['registration_id']] ?? null;
-                    // Left, deleted, or moved by someone else since the page loaded.
-                    if ($registration === null || (int) $registration->category_id !== (int) $move['from_category_id']) {
+                    // Left, deleted, locked, or moved by someone else since the page loaded.
+                    if ($registration === null || $registration->category_locked || (int) $registration->category_id !== (int) $move['from_category_id']) {
                         $skipped++;
 
                         continue;

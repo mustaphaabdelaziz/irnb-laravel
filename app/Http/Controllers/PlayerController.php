@@ -29,6 +29,7 @@ use App\Services\Attendance\AttendanceStatusCatalog;
 use App\Services\Attendance\GroupMembership;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
+use App\Services\Finance\PlayerChangeLedger;
 use App\Services\Handouts\HandoutRoster;
 use App\Services\Pdf\ClubHeader;
 use App\Services\Pdf\PdfService;
@@ -352,6 +353,8 @@ class PlayerController extends Controller
             'transactions' => $transactions,
             'availableSubscriptions' => $this->availableSubscriptions($player, $registers),
             'totalDebt' => $player->calculateTotalDebt(),
+            // What the club owes the player (spec 2026-12-18, P5).
+            'changeOwed' => app(PlayerChangeLedger::class)->summary($player),
             'financeAccounts' => $registersVisible ? $financeAccounts : [],
             'defaultFinanceAccountId' => $registers->forPlayer($player)?->id,
         ];

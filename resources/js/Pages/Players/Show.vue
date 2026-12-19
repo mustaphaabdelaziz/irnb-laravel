@@ -20,6 +20,7 @@ import AcademicSection from '@/Pages/Players/Partials/AcademicSection.vue';
 import AttendanceSection from '@/Pages/Players/Partials/AttendanceSection.vue';
 import MatchesSection from '@/Pages/Players/Partials/MatchesSection.vue';
 import HandoutsSection from '@/Pages/Players/Partials/HandoutsSection.vue';
+import ChangeOwedCard from '@/Pages/Players/Partials/ChangeOwedCard.vue';
 import FamilySection from '@/Pages/Players/Partials/FamilySection.vue';
 import PlayerDocumentsCard from '@/Components/PlayerDocumentsCard.vue';
 import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
@@ -52,6 +53,8 @@ const props = defineProps({
     // payments or registers, and the page hides the whole money block.
     canSeeMoney: { type: Boolean, default: false },
     totalDebt: { type: Number, default: 0 },
+    // What the club owes the player (change kept from a payment); null without the money block.
+    changeOwed: { type: Object, default: null },
     transactions: { type: Array, default: () => [] },
     availableSubscriptions: { type: Array, default: () => [] },
     financeAccounts: { type: Array, default: () => [] },
@@ -581,6 +584,15 @@ function formatPlainDate(val) {
                             <IconButton icon="money" :label="t('add_payment')" variant="primary" data-help="player-add-payment" @click="showPaymentModal = true" />
                         </div>
                     </div>
+
+                    <ChangeOwedCard
+                        v-if="canSeeMoney && changeOwed"
+                        :player="player"
+                        :change-owed="changeOwed"
+                        :obligations="subscriptions"
+                        :finance-accounts="financeAccounts"
+                        :default-finance-account-id="defaultFinanceAccountId"
+                    />
 
                     <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800" data-help="player-actions">
                         <IconButton :href="route('players.edit', player.id)" icon="pencil" :label="t('edit_player')" data-help="player-edit" />

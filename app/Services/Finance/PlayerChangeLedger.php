@@ -267,6 +267,41 @@ class PlayerChangeLedger
     }
 
     /** Money compared in whole cents, never as floats. */
+    /**
+     * What the player page shows: the open total, and each live change line
+     * (newest first) with how it was settled.
+     *
+     * @return array{total: float, lines: list<array<string, mixed>>}
+     */
+    public function summary(Player $player): array
+    {
+        $rows = PlayerChangeOwed::query()
+            ->where('player_id', $player->id)
+            ->where('status', '!=', PlayerChangeOwed::CANCELLED)
+            ->with(['settlements' => fn ($query) => $query->orderBy('id'), 'settlements.user:id,name'])
+            ->orderByDesc('id')
+            ->get();
+
+        return [
+            'total' => round((float) $rows->sum(fn (PlayerChangeOwed $row) => $row->remaining()), 2),
+            'lines' => $rows->map(fn (PlayerChangeOwed $row) => [
+                'id' => $row->id,
+                'date' => $row->created_at?->toDateString(),
+                'amount' => (float) $row->amount,
+                'settled' => (float) $row->settled_amount,
+                'remaining' => $row->remaining(),
+                'status' => $row->status,
+                'settlements' => $row->settlements->map(fn (PlayerChangeSettlement $settlement) => [
+                    'id' => $settlement->id,
+                    'kind' => $settlement->kind,
+                    'amount' => (float) $settlement->amount,
+                    'date' => $settlement->created_at?->toDateString(),
+                    'by' => $settlement->user?->name,
+                ])->values()->all(),
+            ])->values()->all(),
+        ];
+    }
+
     public static function cents(float|int|string|null $value): int
     {
         return (int) round(((float) $value) * 100);

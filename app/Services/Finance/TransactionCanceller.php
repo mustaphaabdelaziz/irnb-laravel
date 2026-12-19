@@ -35,6 +35,8 @@ class TransactionCanceller
     public function cancel(Transaction $transaction, ?User $user, string $reason, bool $log = true, bool $refreshPlayer = true): void
     {
         $linked = DB::transaction(function () use ($transaction, $user, $reason, $log) {
+            $this->lockGroups([$transaction]);
+
             // Read again, locked: a double submit must not cancel (and replace)
             // twice, even when both requests reach this line at once (MySQL).
             if (Transaction::whereKey($transaction->id)->lockForUpdate()->value('archived')) {
@@ -113,6 +115,8 @@ class TransactionCanceller
         [$skipped, $cancellable] = $transactions->partition(fn (Transaction $tx) => in_array((int) $tx->fiscal_year, $closedYears, true));
 
         [$cancellable, $refused] = DB::transaction(function () use ($cancellable, $user, $reason) {
+            $this->lockGroups($cancellable);
+
             // Read again, locked: a row another request cancelled meanwhile is
             // left alone (no second reason, no second log entry).
             $live = Transaction::whereKey($cancellable->modelKeys())->where('archived', false)
@@ -215,10 +219,17 @@ class TransactionCanceller
         }
 
         $created = DB::transaction(function () use ($original, $player, $copy, $user, $reason) {
-            // Read under the lock cancel() takes (original first, then its
-            // group's change lines), so the choice below cannot go stale.
-            Transaction::whereKey($original->id)->lockForUpdate()->value('id');
+            // Read under the locks cancel() takes (the whole group, ascending
+            // id), so the choices below cannot go stale.
+            $this->lockGroups([$original]);
             $groupChange = $this->change->changeLinesOf($original);
+            // The hand-over gave its surplus as a donation: the correction's surplus stays one.
+            $groupDonation = $original->payment_group !== null && Transaction::query()
+                ->where('payment_group', $original->payment_group)
+                ->where('category', 'donation')
+                ->where('archived', false)
+                ->whereKeyNot($original->id)
+                ->exists();
 
             // One event for the edit (PAYMENT_EDITED below), not a cancellation plus a new payment.
             $this->cancel($original, $user, $reason, log: false, refreshPlayer: false);
@@ -228,8 +239,9 @@ class TransactionCanceller
             // same amount, so the player is owed exactly what they were before.
             $keptChange = $groupChange->isEmpty() ? collect() : Transaction::whereKey($groupChange->pluck('id'))->where('archived', true)->get();
             $reChange = round((float) $keptChange->sum('amount'), 2);
-            // The hand-over left change: the correction's own surplus is change too (not a donation).
-            $surplus = $groupChange->isNotEmpty() ? PlayerPaymentRecorder::SURPLUS_CHANGE : PlayerPaymentRecorder::SURPLUS_DONATION;
+            // A surplus is change owed by default (owner rule), a donation only
+            // when the original hand-over chose one.
+            $surplus = $groupDonation ? PlayerPaymentRecorder::SURPLUS_DONATION : PlayerPaymentRecorder::SURPLUS_CHANGE;
 
             $amount = (float) $copy['amount'];
             $method = $copy['payment_method'] ?? null;
@@ -241,7 +253,7 @@ class TransactionCanceller
 
             // When the typed amount itself goes beyond what is due, its surplus and the
             // kept change are one change line (one live change row for the hand-over).
-            $merge = fn (float $due) => $reChange > 0 && $amount > $due;
+            $merge = fn (float $due) => $reChange > 0 && PlayerChangeLedger::cents($amount) > PlayerChangeLedger::cents($due);
 
             if ($original->category === 'subscription' && $original->player_subscription_id) {
                 $sub = PlayerSubscription::find($original->player_subscription_id);
@@ -302,6 +314,37 @@ class TransactionCanceller
         $this->debts->forPlayer($player->refresh());
 
         return $created;
+    }
+
+    /**
+     * Lock these rows and every live line of their payment groups, in
+     * ascending id order, before anything reads siblings or change: two
+     * cancels touching one group (both halves of a change pair, two lines of
+     * one hand-over) then queue instead of deadlocking or leaving a group's
+     * change with no live payment (MySQL; a no-op on SQLite).
+     *
+     * @param  iterable<Transaction>  $transactions
+     */
+    private function lockGroups(iterable $transactions): void
+    {
+        $ids = collect($transactions)->map(fn (Transaction $tx) => (int) $tx->id)->all();
+        if ($ids === []) {
+            return;
+        }
+
+        $groups = Transaction::whereKey($ids)->whereNotNull('payment_group')->distinct()->pluck('payment_group')->all();
+        $lineIds = $groups === [] ? [] : Transaction::query()
+            ->whereIn('payment_group', $groups)
+            ->where('archived', false)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        // One locking read by primary key, ascending: every request takes the locks in the same order.
+        Transaction::whereKey(array_values(array_unique([...$ids, ...$lineIds])))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
     }
 
     /** A change line is paired by the ledger: cancel it, never copy or edit its money. */

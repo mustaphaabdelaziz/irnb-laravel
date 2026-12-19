@@ -343,7 +343,8 @@ class PlayerController extends Controller
         // The last payment of a hand-over that left change takes it along when cancelled: the dialog says so.
         $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds($transactions);
         $transactions->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id]))
-            ->setAttribute('cancels_change', isset($cancelsChange[$transaction->id])));
+            ->setAttribute('cancels_change', ($cancelsChange[$transaction->id] ?? null) === 'source')
+            ->setAttribute('cancels_change_direct', ($cancelsChange[$transaction->id] ?? null) === 'direct'));
 
         $financeAccounts = FinanceAccount::selectable()->get();
         $registers = new DefaultRegisterResolver($financeAccounts);

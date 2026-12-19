@@ -51,6 +51,10 @@ A payment from a closed season cannot be corrected or cancelled. A message shows
 A discount as an amount? Choose “Fixed amount”, and type the amount in the “Amount” box. The percentage cannot go above 100. To remove the discount, choose “No discount”.
 :::
 
+:::tip
+The payment left change owed to the player? The amount you type is the payment only: the change stays as it was. Typed more than is still due? The extra becomes change owed to the player too, unless the payment's surplus was a donation.
+:::
+
 :::warning
 The “Cancel transaction” button in the payment's row cancels it, once you write the reason. It no longer counts after that, and it does not come back on the player's page. The payment stays on record as cancelled, and is never deleted. To correct an amount, use the pencil button.
 :::

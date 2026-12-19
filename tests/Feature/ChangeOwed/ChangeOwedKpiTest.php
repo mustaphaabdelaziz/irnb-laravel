@@ -98,6 +98,15 @@ class ChangeOwedKpiTest extends TestCase
     }
 
     #[Test]
+    public function the_season_detail_shows_the_change_held_for_players(): void
+    {
+        $this->actingAs($this->admin())->get(route('finance.index', ['year' => $this->year]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('detail.net', fn ($v) => (float) $v === 800.0)
+                ->where('detail.change', fn ($v) => (float) $v === 400.0));
+    }
+
+    #[Test]
     public function the_transactions_tiles_and_the_summary_report_count_results_only(): void
     {
         $admin = $this->admin();

@@ -49,7 +49,7 @@ Vous vous êtes trompé dans la dette ? Cliquez sur le bouton crayon de sa ligne
 :::
 
 :::tip
-Plus rapide : choisissez « Paiement de dette » dans « Type de paiement », et tapez le montant payé. L'application règle d'abord la dette la plus ancienne, puis la suivante. Ce qui dépasse le total des dettes est enregistré comme don.
+Plus rapide : choisissez « Paiement de dette » dans « Type de paiement », et tapez le montant payé. L'application règle d'abord la dette la plus ancienne, puis la suivante. Ce qui dépasse le total des dettes est gardé comme monnaie due au joueur. Ou choisissez « Don du joueur » dans l'encadré qui s'affiche.
 :::
 
 :::tip

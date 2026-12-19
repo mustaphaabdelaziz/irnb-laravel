@@ -178,6 +178,8 @@ class FinanceController extends Controller
             'income' => (float) $fy->total_income,
             'expense' => (float) $fy->total_expense,
             'net' => (float) $fy->total_income - (float) $fy->total_expense,
+            // Change held for players: in the caisse, never a result (opening + net + change = closing).
+            'change' => $this->finance->yearTotals($year)['change'],
             'closing_balance' => $fy->closing_balance !== null ? (float) $fy->closing_balance : null,
             'closed_at' => $fy->closed_at?->toDateString(),
             'closed_by' => $fy->closedBy?->name,

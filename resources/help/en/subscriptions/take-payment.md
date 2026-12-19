@@ -50,7 +50,7 @@ The player paid more than the total? Type the whole amount. A box appears under 
 :::
 
 :::tip
-What the club owes him shows on his page, under “Club owes the player”. “Give back” records the cash you hand back to him. “Use for payment” pays his subscriptions or debts with it, with no new money. Cancelling the payment also cancels its change, unless the change was already given back or used; correcting a payment keeps the change as it was.
+What the club owes him shows on his page, under “Club owes the player”. “Give back” records the cash you hand back to him. “Use for payment” pays his subscriptions or debts with it, with no new money. Cancelling the payment also cancels its change, unless the change was already given back or used. Several subscriptions paid together? The change goes only when the last of them is cancelled. Correcting a payment keeps the change as it was.
 :::
 
 :::warning

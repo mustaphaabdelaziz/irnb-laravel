@@ -49,7 +49,7 @@ Made a mistake in the debt? Click the pencil button in its row. The “Edit prev
 :::
 
 :::tip
-A faster way: choose “Debt payment” in “Payment category”, and type the amount he paid. The app pays off the oldest debt first, then the next one. Anything above the total debt is recorded as a donation.
+A faster way: choose “Debt payment” in “Payment category”, and type the amount he paid. The app pays off the oldest debt first, then the next one. Anything above the total debt is kept as change owed to the player. Or choose “Donation from the player” in the box that appears.
 :::
 
 :::tip

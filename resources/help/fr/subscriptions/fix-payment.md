@@ -51,6 +51,10 @@ On ne peut ni corriger ni annuler un paiement d'une saison clôturée. Un messag
 Une remise en montant ? Choisissez « Montant fixe », et tapez le montant dans la zone « Montant ». Le pourcentage ne dépasse pas 100. Pour enlever la remise, choisissez « Aucune remise ».
 :::
 
+:::tip
+Le paiement a laissé de la monnaie due au joueur ? Le montant que vous tapez est le paiement seul : la monnaie reste telle quelle. Vous avez tapé plus que ce qui reste dû ? Le surplus devient lui aussi de la monnaie due au joueur, sauf si le surplus du paiement était un don.
+:::
+
 :::warning
 Le bouton « Annuler la transaction » dans la ligne du paiement l'annule, une fois le motif écrit. Il ne compte plus ensuite, et il ne revient pas sur la page du joueur. Le paiement reste conservé comme annulé, et n'est jamais supprimé. Pour corriger un montant, utilisez le bouton crayon.
 :::

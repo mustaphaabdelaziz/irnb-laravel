@@ -88,6 +88,10 @@ Deux exceptions. Le paiement d'un joueur garde son type et sa catégorie : seul 
 La transaction est un paiement de cotisation ? Le plus simple est de la corriger depuis la page du joueur, comme dans « Comment corriger un paiement ou accorder une remise ». L'annuler ici recalcule aussi la dette du joueur.
 :::
 
+:::tip
+Un paiement de joueur qui lui a laissé de la monnaie due ? L'annuler annule aussi la monnaie, sauf si elle a déjà été rendue ou utilisée : l'application refuse alors. Plusieurs abonnements payés ensemble partagent une seule monnaie : elle ne part qu'avec l'annulation du dernier d'entre eux. Un paiement corrigé garde la monnaie. Annuler la ligne de monnaie elle-même retire son argent de la caisse sans enregistrer de remboursement : pour rendre l'argent, utilisez « Rendre la monnaie » sur la page du joueur.
+:::
+
 :::warning
 Une transaction ne peut pas être supprimée, et une transaction annulée ne peut pas être rétablie. Annulée par erreur ? Enregistrez une nouvelle transaction avec la bonne valeur. Pour la même raison, un joueur ne peut pas être supprimé définitivement tant qu'il a une transaction, même annulée. Archivez-le plutôt.
 :::

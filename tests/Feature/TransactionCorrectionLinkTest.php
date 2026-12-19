@@ -73,7 +73,7 @@ class TransactionCorrectionLinkTest extends TestCase
     {
         $original = $this->pay($this->line(500), 500);
 
-        // 800 against a 500 line: 500 on the subscription, 300 as a donation.
+        // 800 against a 500 line: 500 on the subscription, 300 as change owed.
         $this->actingAs($this->admin)
             ->put(route('players.transactions.update', [$this->player, $original]), ['amount' => 800, 'payment_method' => 'cash'])
             ->assertSessionHasNoErrors();

@@ -88,6 +88,10 @@ Two exceptions. A player's payment keeps its type and category: only its amount 
 Is the transaction a subscription payment? It is easier to fix it from the player's page, as in “How do I fix a payment or give a discount”. Cancelling it here also recalculates the player's debt.
 :::
 
+:::tip
+A player's payment that left change owed to him? Cancelling it cancels the change too, unless the change was already given back or used: then the app refuses. Several subscriptions paid together share one change: it goes only when the last of them is cancelled. A corrected payment keeps the change. Cancelling the change line itself takes its cash out of the caisse without recording a give-back: to hand the money back, use “Give back” on the player's page.
+:::
+
 :::warning
 A transaction can't be deleted, and a cancelled one can't be brought back. Cancelled by mistake? Record a new transaction with the right value. For the same reason, a player can't be permanently deleted while they have any transaction, cancelled ones included. Archive them instead.
 :::

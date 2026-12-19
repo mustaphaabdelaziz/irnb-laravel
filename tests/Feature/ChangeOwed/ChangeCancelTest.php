@@ -460,6 +460,35 @@ class ChangeCancelTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('transaction.cancels_change', true));
     }
 
+    #[Test]
+    public function rows_say_when_cancelling_the_change_line_itself_takes_the_cash_out(): void
+    {
+        $change = $this->changeLine();
+        $source = $this->sourcePaymentOf($this->player);
+
+        $this->actingAs($this->admin)->get(route('players.show', $this->player))
+            ->assertInertia(fn (Assert $page) => $page->where('transactions', fn ($rows) => collect($rows)->firstWhere('id', $change->id)['cancels_change_direct'] === true
+                && collect($rows)->firstWhere('id', $source->id)['cancels_change_direct'] === false));
+        $this->actingAs($this->admin)->get(route('transactions.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('transactions.data', fn ($rows) => collect($rows)->firstWhere('id', $change->id)['cancels_change_direct'] === true));
+        $this->actingAs($this->admin)->get(route('transactions.show', $change))
+            ->assertInertia(fn (Assert $page) => $page->where('transaction.cancels_change_direct', true)->where('transaction.cancels_change', false));
+    }
+
+    #[Test]
+    public function settled_change_shows_no_cancel_hint(): void
+    {
+        $this->giveBack(100);
+        $change = $this->changeLine();
+        $source = $this->sourcePaymentOf($this->player);
+
+        $this->actingAs($this->admin)->get(route('players.show', $this->player))
+            ->assertInertia(fn (Assert $page) => $page->where('transactions', fn ($rows) => collect($rows)->firstWhere('id', $source->id)['cancels_change'] === false
+                && collect($rows)->firstWhere('id', $change->id)['cancels_change_direct'] === false));
+        $this->actingAs($this->admin)->get(route('transactions.show', $source))
+            ->assertInertia(fn (Assert $page) => $page->where('transaction.cancels_change', false));
+    }
+
     private function sourcePaymentOf(Player $player): Transaction
     {
         return Transaction::where('related_entity_id', $player->id)->where('category', 'subscription')->where('archived', false)->sole();
@@ -507,5 +536,46 @@ class ChangeCancelTest extends TestCase
                 'transactions',
                 fn ($rows) => (bool) collect($rows)->firstWhere('id', $payment->id)['copy_locked'],
             ));
+    }
+
+    #[Test]
+    public function correcting_a_payment_without_change_above_what_is_due_records_change(): void
+    {
+        // 1500 on a 2000 debt: no surplus, no change. Corrected to 2500.
+        $player = $this->changePlayer();
+        $debt = $this->changeDebt($player, 'Season', 2000);
+        $this->payWithSurplus($this->admin, $player, ['player_subscription_id' => $debt->id, 'amount' => 1500, 'finance_account_id' => $this->caisse->id])
+            ->assertSessionHasNoErrors();
+        $original = Transaction::where('related_entity_id', $player->id)->sole();
+
+        $this->correctOnPlayerPage($original, 2500, $player)->assertSessionHasNoErrors();
+
+        $live = Transaction::where('related_entity_id', $player->id)->where('archived', false)->get();
+        $this->assertSame(0, $live->where('category', 'donation')->count());
+        $change = $live->where('category', Transaction::CHANGE_OWED)->sole();
+        $this->assertSame(500.0, (float) $change->amount);
+        $this->assertSame(500.0, (float) PlayerChangeOwed::where('player_id', $player->id)->where('status', '!=', PlayerChangeOwed::CANCELLED)->sole()->amount);
+        $this->assertSame(2000.0, (float) $live->firstWhere('category', 'subscription')->amount);
+        $this->assertSame(500.0, (float) $player->fresh()->change_owed);
+    }
+
+    #[Test]
+    public function correcting_a_payment_whose_surplus_was_a_donation_keeps_a_donation(): void
+    {
+        // 2300 on a 2000 debt, surplus chosen as a donation (300). The payment corrected to 2500.
+        $player = $this->changePlayer();
+        $debt = $this->changeDebt($player, 'Season', 2000);
+        $this->payWithSurplus($this->admin, $player, [
+            'player_subscription_id' => $debt->id, 'amount' => 2300, 'surplus_mode' => 'donation', 'finance_account_id' => $this->caisse->id,
+        ])->assertSessionHasNoErrors();
+        $original = Transaction::where('related_entity_id', $player->id)->where('category', 'subscription')->sole();
+
+        $this->correctOnPlayerPage($original, 2500, $player)->assertSessionHasNoErrors();
+
+        $live = Transaction::where('related_entity_id', $player->id)->where('archived', false)->get();
+        $this->assertSame(0, $live->where('category', Transaction::CHANGE_OWED)->count());
+        $this->assertSame([300.0, 500.0], $live->where('category', 'donation')->pluck('amount')->map(fn ($a) => (float) $a)->sort()->values()->all());
+        $this->assertSame(0, PlayerChangeOwed::where('player_id', $player->id)->count());
+        $this->assertSame(0.0, (float) $player->fresh()->change_owed);
     }
 }

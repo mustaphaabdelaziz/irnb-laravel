@@ -97,7 +97,8 @@ class TransactionController extends Controller
         // The last payment of a hand-over that left change takes it along when cancelled: the dialog says so.
         $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds($transactions->getCollection());
         $transactions->getCollection()->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id]))
-            ->setAttribute('cancels_change', isset($cancelsChange[$transaction->id])));
+            ->setAttribute('cancels_change', ($cancelsChange[$transaction->id] ?? null) === 'source')
+            ->setAttribute('cancels_change_direct', ($cancelsChange[$transaction->id] ?? null) === 'direct'));
 
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
@@ -175,7 +176,9 @@ class TransactionController extends Controller
         TransactionTitle::decorate($transaction);
         $transaction->append('is_player_payment');
         $transaction->setAttribute('copy_locked', $this->linkRefusal($transaction) !== null);
-        $transaction->setAttribute('cancels_change', app(PlayerChangeLedger::class)->changeCancellingIds([$transaction]) !== []);
+        $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds([$transaction])[$transaction->id] ?? null;
+        $transaction->setAttribute('cancels_change', $cancelsChange === 'source');
+        $transaction->setAttribute('cancels_change_direct', $cancelsChange === 'direct');
 
         $history = TransactionHistory::entries($transaction);
 

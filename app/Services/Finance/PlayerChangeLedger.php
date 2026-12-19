@@ -258,38 +258,62 @@ class PlayerChangeLedger
     }
 
     /**
-     * Which of these rows would take change along when cancelled (the last
-     * live payment of a hand-over that left change)? Two queries for any
-     * number of rows; the cancel dialog shows a hint for them.
+     * Which of these rows would cancel open change, for the cancel dialog's
+     * hint? 'source': the last live payment of a hand-over that left change
+     * (the change goes too); 'direct': a live change_owed line itself (its
+     * cash leaves the caisse with no give-back). Only while nothing of that
+     * change is settled: settled change refuses the cancel anyway. At most
+     * three queries for any number of rows.
      *
      * @param  iterable<Transaction>  $transactions
-     * @return array<int, true> the ids as keys
+     * @return array<int, 'source'|'direct'> keyed by id
      */
     public function changeCancellingIds(iterable $transactions): array
     {
-        $candidates = collect($transactions)->filter(fn (Transaction $tx) => ! $tx->archived
-            && $tx->payment_group
+        $live = collect($transactions)->filter(fn (Transaction $tx) => ! $tx->archived);
+        $direct = $live->filter(fn (Transaction $tx) => $tx->category === Transaction::CHANGE_OWED);
+        $candidates = $live->filter(fn (Transaction $tx) => $tx->payment_group
             && $tx->category !== Transaction::CHANGE_OWED
             && ! $tx->isChangeLocked());
-        if ($candidates->isEmpty()) {
+        if ($direct->isEmpty() && $candidates->isEmpty()) {
             return [];
         }
 
-        $groups = Transaction::query()
+        $groups = $candidates->isEmpty() ? collect() : Transaction::query()
             ->whereIn('payment_group', $candidates->pluck('payment_group')->unique()->values())
             ->where('archived', false)
             ->get(['id', 'payment_group', 'category'])
             ->groupBy('payment_group');
 
-        return $candidates
-            ->filter(function (Transaction $tx) use ($groups) {
-                $group = $groups->get($tx->payment_group, collect());
-
-                return $group->contains('category', Transaction::CHANGE_OWED)
-                    && ! $group->contains(fn (Transaction $other) => $other->category !== Transaction::CHANGE_OWED && (int) $other->id !== (int) $tx->id);
-            })
-            ->mapWithKeys(fn (Transaction $tx) => [(int) $tx->id => true])
+        $changeIds = $direct->pluck('id')
+            ->merge($groups->flatten(1)->where('category', Transaction::CHANGE_OWED)->pluck('id'))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+        $settled = $changeIds->isEmpty() ? [] : PlayerChangeOwed::query()
+            ->whereIn('source_transaction_id', $changeIds)
+            ->get(['source_transaction_id', 'settled_amount'])
+            ->filter(fn (PlayerChangeOwed $row) => self::cents($row->settled_amount) > 0)
+            ->mapWithKeys(fn (PlayerChangeOwed $row) => [(int) $row->source_transaction_id => true])
             ->all();
+
+        $ids = [];
+        foreach ($direct as $tx) {
+            if (! isset($settled[(int) $tx->id])) {
+                $ids[(int) $tx->id] = 'direct';
+            }
+        }
+        foreach ($candidates as $tx) {
+            $group = $groups->get($tx->payment_group, collect());
+            $change = $group->where('category', Transaction::CHANGE_OWED);
+            $lastPayment = ! $group->contains(fn (Transaction $other) => $other->category !== Transaction::CHANGE_OWED && (int) $other->id !== (int) $tx->id);
+            if ($change->isNotEmpty() && $lastPayment
+                && ! $change->contains(fn (Transaction $line) => isset($settled[(int) $line->id]))) {
+                $ids[(int) $tx->id] = 'source';
+            }
+        }
+
+        return $ids;
     }
 
     /** Is part of the change from this change_owed line already given back or used? */
@@ -339,7 +363,6 @@ class PlayerChangeLedger
         PlayerChangeOwed::whereKey($rowIds)->get()->each->refreshSettled();
     }
 
-    /** Money compared in whole cents, never as floats. */
     /**
      * What the player page shows: the open total, and each live change line
      * (newest first) with how it was settled.
@@ -375,6 +398,7 @@ class PlayerChangeLedger
         ];
     }
 
+    /** Money compared in whole cents, never as floats. */
     public static function cents(float|int|string|null $value): int
     {
         return (int) round(((float) $value) * 100);

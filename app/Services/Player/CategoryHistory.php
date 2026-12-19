@@ -9,7 +9,8 @@ use Illuminate\Support\Collection;
 /**
  * The past categories of a branch registration: one dated line per change, written by
  * the registration's `updated` hook for every writer. A review apply wraps its saves in
- * during() so its lines carry the season start and the `review` origin.
+ * during() so its lines carry the season start and the `review` origin. That date is only
+ * the history line: training groups always end the day before the change is saved.
  *
  * Bound as a singleton (AppServiceProvider): the context must survive between
  * the caller and the model hook.

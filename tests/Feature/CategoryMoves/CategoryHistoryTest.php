@@ -71,19 +71,40 @@ class CategoryHistoryTest extends TestCase
     }
 
     #[Test]
-    public function the_training_group_ends_the_day_before_the_move_date(): void
+    public function the_training_group_ends_the_day_before_the_change_is_applied(): void
     {
         $player = $this->bothActive();
         $registration = $this->football($player);
         $group = TrainingGroup::create(['branch_id' => $this->foot->id, 'category_id' => $this->senior->id, 'name' => 'A']);
-        $member = TrainingGroupMember::create(['training_group_id' => $group->id, 'player_id' => $player->id, 'from_date' => '2025-09-01', 'to_date' => null]);
+        $old = TrainingGroupMember::create(['training_group_id' => $group->id, 'player_id' => $player->id, 'from_date' => '2025-09-01', 'to_date' => null]);
+        $recent = TrainingGroupMember::create(['training_group_id' => $group->id, 'player_id' => $player->id, 'from_date' => '2026-09-15', 'to_date' => null]);
 
         app(CategoryHistory::class)->during(RegistrationCategoryChange::ORIGIN_REVIEW, '2026-09-01', function () use ($registration) {
             $registration->category_id = $this->junior->id;
             $registration->save();
         });
 
-        $this->assertSame('2026-08-31', (string) $member->fresh()->to_date);
+        $this->assertSame('2026-10-04', (string) $old->fresh()->to_date);
+        $this->assertNotNull($recent->fresh(), 'a membership started since season start is kept');
+        $this->assertSame('2026-10-04', (string) $recent->fresh()->to_date);
+        $this->assertSame('2026-09-01', RegistrationCategoryChange::sole()->changed_on->toDateString());
+    }
+
+    #[Test]
+    public function applying_next_season_early_still_ends_the_group_today_but_dates_the_line_next_season(): void
+    {
+        $player = $this->bothActive();
+        $registration = $this->football($player);
+        $group = TrainingGroup::create(['branch_id' => $this->foot->id, 'category_id' => $this->senior->id, 'name' => 'A']);
+        $member = TrainingGroupMember::create(['training_group_id' => $group->id, 'player_id' => $player->id, 'from_date' => '2025-09-01', 'to_date' => null]);
+
+        app(CategoryHistory::class)->during(RegistrationCategoryChange::ORIGIN_REVIEW, '2027-09-01', function () use ($registration) {
+            $registration->category_id = $this->junior->id;
+            $registration->save();
+        });
+
+        $this->assertSame('2026-10-04', (string) $member->fresh()->to_date);
+        $this->assertSame('2027-09-01', RegistrationCategoryChange::sole()->changed_on->toDateString());
     }
 
     #[Test]

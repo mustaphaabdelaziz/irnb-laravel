@@ -89,15 +89,16 @@ class BranchRegistration extends Pivot
         });
 
         // A training group belongs to one category: leaving the category ends the membership
-        // the day before. One place for every writer (player form, bulk edit, review page),
-        // which also keeps the category history line. A review apply sets the date (season start).
+        // the day before the change is saved, for every writer (player form, bulk edit, review apply):
+        // past memberships and sessions are never rewritten. The category history line keeps its
+        // own date (moveDate: season start for a review apply, today for a hand move).
         static::updated(function (BranchRegistration $registration) {
             if (! $registration->wasChanged('category_id')) {
                 return;
             }
             $history = app(CategoryHistory::class);
             $on = $history->moveDate();
-            app(GroupMembership::class)->closeInBranch((int) $registration->player_id, (int) $registration->branch_id, $on);
+            app(GroupMembership::class)->closeInBranch((int) $registration->player_id, (int) $registration->branch_id, now()->toDateString());
             $from = $registration->getRawOriginal('category_id');
             $history->record($registration, $from === null ? null : (int) $from, $registration->category_id === null ? null : (int) $registration->category_id, $on);
         });

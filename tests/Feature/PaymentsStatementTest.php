@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Models\PlayerSubscription;
 use App\Models\ReceiptPrint;
 use App\Models\Role;
+use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Pdf\PdfService;
@@ -210,5 +211,67 @@ class PaymentsStatementTest extends TestCase
         $this->actingAs($actor(['transactions' => ['view']]))->get($url)->assertOk();
 
         $this->assertSame(['transactions', 'view'], PermissionMap::resolve('players.payments-statement'));
+    }
+
+    #[Test]
+    public function a_percentage_discount_shows_the_net_owed_and_the_remaining_after_it(): void
+    {
+        $player = $this->player();
+        $line = $this->line($player, 'Discounted fee', 10000);
+        $line->update(['discount_type' => 'percent', 'discount_value' => 20]);
+        $this->payment($player, $line, 3000, '2026-09-01');
+
+        $html = $this->statementHtml($player, [$line->id]);
+
+        // Due 8,000 after 20 % off (not 10,000); 3,000 paid; 5,000 left.
+        $this->assertStringContainsString('8,000.00', $html);
+        $this->assertStringNotContainsString('10,000.00', $html);
+        $this->assertStringContainsString('5,000.00', $html);
+    }
+
+    #[Test]
+    public function the_linked_subscription_name_wins_over_the_line_label(): void
+    {
+        $player = $this->player();
+        $subscription = Subscription::create([
+            'name' => 'Catalog name', 'year' => 2026, 'amount_student' => 5000, 'amount_worker' => 5000,
+            'is_mandatory' => true, 'is_active' => true,
+        ]);
+        $line = $this->line($player, 'Old line label', 5000);
+        $line->update(['subscription_id' => $subscription->id]);
+
+        $html = $this->statementHtml($player, [$line->id]);
+
+        $this->assertStringContainsString('Catalog name', $html);
+        $this->assertStringNotContainsString('Old line label', $html);
+        $this->assertStringContainsString(Subscription::seasonLabel(2026), $html);
+    }
+
+    #[Test]
+    public function a_previous_debt_shows_its_plain_year_as_the_season(): void
+    {
+        $player = $this->player();
+        $debt = $this->line($player, 'Previous debt', 1000);
+        $debt->update(['year' => 2019]);
+
+        $html = $this->statementHtml($player, [$debt->id]);
+        $this->assertStringContainsString(__('Season'), $html);
+        $this->assertStringContainsString('2019', $html);
+    }
+
+    #[Test]
+    public function an_exceptional_subscription_shows_no_season_row(): void
+    {
+        $player = $this->player();
+        $exceptional = Subscription::create([
+            'name' => 'Club t-shirt', 'kind' => Subscription::KIND_EXCEPTIONAL, 'year' => null,
+            'amount_student' => 800, 'amount_worker' => 800, 'is_mandatory' => false, 'is_active' => true,
+        ]);
+        $shirt = $this->line($player, 'Shirt', 800);
+        $shirt->update(['subscription_id' => $exceptional->id, 'year' => 2026]);
+
+        $html = $this->statementHtml($player, [$shirt->id]);
+        $this->assertStringContainsString('Club t-shirt', $html);
+        $this->assertStringNotContainsString(__('Season'), $html);
     }
 }

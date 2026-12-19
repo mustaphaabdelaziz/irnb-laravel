@@ -4,7 +4,6 @@ namespace App\Services\Finance;
 
 use App\Models\Player;
 use App\Models\PlayerSubscription;
-use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Pdf\ClubHeader;
@@ -30,7 +29,7 @@ class PaymentsStatementData
         $player->loadMissing(['category', 'registrations.branch', 'registrations.category']);
         // A cancelled payment is archived, and never counts, as everywhere else in the books.
         $lines->load(['payments' => fn ($query) => $query->where('archived', false)->orderBy('transaction_date')->orderBy('id')]);
-        $lines->loadMissing('subscription:id,name,year');
+        $lines->loadMissing('subscription:id,name,kind,year');
 
         $registration = $this->registrations->forSubscriptions($player, $lines->modelKeys());
         $blocks = $lines->map(fn (PlayerSubscription $line) => $this->block($line))->values()->all();
@@ -63,8 +62,11 @@ class PaymentsStatementData
         $exempt = $line->isExempt();
 
         return [
-            'label' => trim((string) ($line->label ?: $line->subscription?->name)) ?: __('Subscription'),
-            'season' => $line->year ? Subscription::seasonLabel((int) $line->year) : null,
+            'label' => trim((string) ($line->subscription?->name ?: $line->label)) ?: __('Subscription'),
+            // As on the player page: the linked subscription's own season (none for an exceptional one), else the line's plain year.
+            'season' => $line->subscription
+                ? $line->subscription->year_label
+                : ($line->year ? (string) $line->year : null),
             'exempt' => $exempt,
             'owed' => $owed,
             'paid' => $paid,

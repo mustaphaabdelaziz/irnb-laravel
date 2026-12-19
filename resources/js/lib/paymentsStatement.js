@@ -17,7 +17,7 @@ export function syncTicked(ticked, previousIds, currentIds) {
 }
 
 /**
- * The ids sent to the statement: the ticked rows, in the order they show.
+ * The ids sent to the statement: the ticked rows. The server prints them by season (year), then id.
  *
  * @param {number[]} ticked
  * @param {number[]} currentIds

@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Player;
+use App\Models\PlayerChangeOwed;
 use App\Models\PlayerDocument;
 use App\Models\PlayerDuplicateDecision;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Player\Merge\MergePreview;
 use App\Services\Player\Merge\PlayerMerger;
@@ -423,5 +425,27 @@ class PlayerMergerTest extends TestCase
         $this->assertSame(0, DB::table('mission_order_travelers')->where('traveler_type', 'player')->where('traveler_id', $duplicate->id)->count());
         $this->assertSame(1, DB::table('mission_order_travelers')->where('mission_order_id', $orderIds[0])->where('traveler_id', $keeper->id)->count());
         $this->assertSame(1, DB::table('mission_order_travelers')->where('mission_order_id', $orderIds[1])->where('traveler_id', $keeper->id)->count());
+    }
+
+    #[Test]
+    public function change_owed_moves_to_the_keeper(): void
+    {
+        $keeper = $this->player();
+        $duplicate = $this->player();
+        $line = Transaction::create([
+            'amount' => 300, 'transaction_date' => '2026-10-01', 'transaction_type' => 'income',
+            'category' => 'change_owed', 'payment_method' => 'cash', 'status' => 'Paid',
+            'related_entity_type' => 'Player', 'related_entity_id' => $duplicate->id,
+        ]);
+        PlayerChangeOwed::create([
+            'player_id' => $duplicate->id, 'amount' => 300, 'settled_amount' => 0,
+            'source_transaction_id' => $line->id, 'status' => PlayerChangeOwed::OPEN,
+        ]);
+
+        $this->merge($keeper, $duplicate);
+
+        $this->assertSame(1, PlayerChangeOwed::where('player_id', $keeper->id)->count());
+        $this->assertSame(300.0, (float) $keeper->fresh()->change_owed);
+        $this->assertNothingPointsAt($duplicate->id);
     }
 }

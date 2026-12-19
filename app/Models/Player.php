@@ -36,7 +36,7 @@ class Player extends Model
     public const PARENTS_STATUSES = ['married', 'divorced', 'separated'];
 
     /** search_name is an index for scopeSearch, never shown. */
-    protected $hidden = ['search_name'];
+    protected $hidden = ['search_name', 'change_owed'];
 
     protected $fillable = [
         'membership_id',
@@ -358,6 +358,7 @@ class Player extends Model
             'join_year' => 'integer',
             'archived' => 'boolean',
             'outstanding_debt' => 'decimal:2',
+            'change_owed' => 'decimal:2',
         ];
     }
 

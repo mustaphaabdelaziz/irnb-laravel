@@ -33,6 +33,7 @@ final class LegacyFinanceCategory
             'grant' => 'GRT', 'grants' => 'GRT', 'subsidy' => 'GRT',
             'debt_payment' => 'ARR', 'debts' => 'ARR', 'arrears' => 'ARR',
             'event' => 'EVR', 'events' => 'EVR',
+            'change_owed' => 'CHO',
         ],
         'expense' => [
             'equipment' => 'EQP', 'equipment_purchase' => 'EQP',
@@ -43,6 +44,8 @@ final class LegacyFinanceCategory
             'salaries' => 'SAL', 'wages' => 'SAL',
             'event' => 'EVE', 'events' => 'EVE',
             'administrative' => 'ADM',
+            'change_returned' => 'CHR',
+            'change_applied' => 'CHA',
         ],
     ];
 

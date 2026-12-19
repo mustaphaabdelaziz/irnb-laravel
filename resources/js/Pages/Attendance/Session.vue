@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import MenuButton from '@/Components/MenuButton.vue';
 import PageActions from '@/Components/PageActions.vue';
 import Modal from '@/Components/Modal.vue';
 import InputError from '@/Components/InputError.vue';
@@ -49,6 +50,12 @@ const editable = computed(() => can('attendance', 'edit') && !cancelled.value);
 // Paper sheet for this session: blank, or with the marks once they are saved.
 const sheetHref = computed(() => route('attendance.sheets.session', props.session.id));
 const filledSheetHref = computed(() => route('attendance.sheets.session', { session: props.session.id, filled: 1 }));
+// Both sheets behind one print menu (owner 2026-12-19); the filled one waits for saved marks.
+const printItems = computed(() => [
+    { key: 'blank', icon: 'print', label: t('print_menu.blank_sheet'), hint: t('att.sheet.print_hint'), href: sheetHref.value, target: '_blank' },
+    { key: 'filled', icon: 'clipboard', label: t('print_menu.filled_sheet'), hint: t('print_menu.filled_hint'),
+      href: filledSheetHref.value, target: '_blank', disabled: !props.saved, disabledHint: t('print_menu.filled_needs_save') },
+]);
 const dateLabel = computed(() => new Date(`${props.session.date}T00:00:00`).toLocaleDateString(locale.value === 'ar' ? 'ar' : locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 
 const rows = ref(props.rows.map((r) => ({ ...r, note: r.note ?? '' })));
@@ -215,8 +222,7 @@ const tr = (e) => (typeof e === 'string' && e.startsWith('att.') ? t(e) : e);
                     </div>
                 </div>
                 <PageActions class="print:hidden">
-                    <IconButton v-if="!cancelled" :href="sheetHref" external target="_blank" :title="t('att.sheet.print_hint')" icon="print" :label="t('att.sheet.print_session')" />
-                    <IconButton v-if="!cancelled && saved" :href="filledSheetHref" external target="_blank" icon="clipboard" :label="t('att.sheet.print_filled')" />
+                    <MenuButton v-if="!cancelled" icon="print" :label="t('print')" :items="printItems" data-help="att-print" />
                     <template v-if="editable">
                         <IconButton icon="pencil" :label="t('att.edit')" @click="openEdit" />
                         <IconButton data-help="att-cancel" icon="xcircle" :label="t('att.cancel')" variant="danger" @click="showCancel = true" />

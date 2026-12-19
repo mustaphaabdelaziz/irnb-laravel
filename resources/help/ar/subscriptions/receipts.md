@@ -23,8 +23,8 @@ related: [subscriptions/take-payment, subscriptions/fix-payment]
 ::figure receipt-tx-index ring=nav-transactions,tx-search,tx-row-first
 :::
 
-:::step اضغط زر «طباعة الوصل A4»
-في أعلى الصفحة زرّا الطباعة: الذي عليه طابعة للتذكرة، والذي عليه ورقة للوصل A4. عندما تضع الفأرة على زر يظهر اسمه. اضغط «طباعة الوصل A4». يفتح الوصل في نافذة جديدة.
+:::step اطبع «الوصل A4»
+في أعلى الصفحة، اضغط زر «طباعة». تظهر قائمة فيها «التذكرة (80 مم)» و«الوصل A4». اضغط «الوصل A4». يفتح الوصل في نافذة جديدة.
 ::figure receipt-tx-show ring=tx-print-a4 zoom=tx-print-a4
 :::
 

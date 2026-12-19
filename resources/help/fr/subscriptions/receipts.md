@@ -23,8 +23,8 @@ Vous voulez un reçu au format A4 ? Ouvrez la page du paiement. Sur téléphone,
 ::figure receipt-tx-index ring=nav-transactions,tx-search,tx-row-first
 :::
 
-:::step Cliquez sur le bouton « Imprimer le reçu A4 »
-En haut de la page, il y a deux boutons d'impression : celui avec une imprimante pour le ticket, et celui avec une feuille pour le reçu A4. Quand vous placez la souris sur un bouton, son nom apparaît. Cliquez sur « Imprimer le reçu A4 ». Le reçu s'ouvre dans une nouvelle fenêtre.
+:::step Imprimez le « Reçu A4 »
+En haut de la page, cliquez sur le bouton « Imprimer ». Un menu s'ouvre avec « Ticket (80 mm) » et « Reçu A4 ». Cliquez sur « Reçu A4 ». Le reçu s'ouvre dans une nouvelle fenêtre.
 ::figure receipt-tx-show ring=tx-print-a4 zoom=tx-print-a4
 :::
 

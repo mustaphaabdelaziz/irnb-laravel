@@ -532,8 +532,13 @@ export default [
     {
         name: 'receipt-tx-show',
         url: '/players/1',
-        targets: ['tx-print-ticket', 'tx-print-a4', 'tx-prints'],
-        before: openAhmedTransactionScrolled,
+        // «طباعة» opened: its menu shows «التذكرة (80 مم)» and «الوصل A4».
+        targets: ['tx-print', 'tx-print-ticket', 'tx-print-a4', 'tx-prints'],
+        before: async (page) => {
+            await openAhmedTransactionScrolled(page);
+            await page.locator('[data-help="tx-print"] button[aria-haspopup="menu"]').click();
+            await page.locator('[data-help="tx-print-a4"]').waitFor({ state: 'visible' });
+        },
     },
     {
         // أحمد's payment page: the trace line under the first card, then «سجل المعاملة».
@@ -2553,7 +2558,7 @@ export default [
     {
         name: 'fin-tx-saved',
         url: '/transactions/create',
-        targets: ['tx-show-amount', 'tx-print-ticket', 'tx-print-a4'],
+        targets: ['tx-show-amount', 'tx-print'],
         before: async (page) => {
             await fillNets(page);
             await Promise.all([
@@ -2562,11 +2567,11 @@ export default [
             ]);
             await page.waitForLoadState('networkidle');
         },
-        // Archive the entry just saved (the only row with this title) through the list's «حذف».
+        // Cancel the entry just saved, from its own page (transactions are cancelled, never deleted).
         after: async (page) => {
-            await page.goto(new URL('/transactions?search=' + encodeURIComponent('شباك المرمى'), page.url()).href, { waitUntil: 'networkidle' });
-            await page.locator('tbody tr', { hasText: textOf('شباك المرمى') }).first().locator('button').last().click();
-            await page.getByRole('button', { name: ui('delete'), exact: true }).last().click();
+            await page.locator('[data-help="tx-show-cancel"]').click();
+            await page.locator('[data-help="tx-cancel-reason"]').fill('مثال المساعدة');
+            await page.locator('[data-help="tx-cancel-confirm"]').click();
             await page.getByText(ui('flash.transaction_archived')).waitFor({ state: 'visible', timeout: 10000 });
         },
     },

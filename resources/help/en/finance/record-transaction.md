@@ -43,7 +43,7 @@ The button is at the bottom of the page. To scroll down to it, roll the mouse wh
 ::figure fin-tx-saved ring=tx-show-amount
 :::
 
-At the top of the transaction's page are two print buttons: the one with a printer for the ticket, and the one with a sheet for the A4 receipt. Hover over a button to see its name. In “Transactions”, the transaction shows on a new row at the top of the list.
+At the top of the transaction's page, a “Print” button opens a menu with “Ticket (80mm)” and “A4 receipt”. In “Transactions”, the transaction shows on a new row at the top of the list.
 
 Is the date in a closed season? The app refuses to save and writes: “Season … is closed. Reopen it to change its transactions.”. Change the date, or ask the person in charge to reopen the season.
 

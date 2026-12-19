@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Badge from '@/Components/Badge.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
+import MenuButton from '@/Components/MenuButton.vue';
 import PageActions from '@/Components/PageActions.vue';
 import CancelTransactionModal from '@/Components/Finance/CancelTransactionModal.vue';
 import TransactionHistory from '@/Pages/Transactions/Partials/TransactionHistory.vue';
@@ -44,6 +45,11 @@ const props = defineProps({
 const { can } = useCan();
 const { formatDate, formatDateTime } = useFormatDate();
 const isIncome = computed(() => props.transaction.transaction_type === 'income');
+// Ticket and A4 receipt behind one print menu, the ticket first (owner 2026-12-19).
+const printItems = computed(() => [
+    { key: 'ticket', help: 'tx-print-ticket', icon: 'print', label: t('print_menu.ticket'), hint: t('print_menu.ticket_hint'), href: route('transactions.ticket', props.transaction.id), target: '_blank' },
+    { key: 'a4', help: 'tx-print-a4', icon: 'document', label: t('print_menu.a4_receipt'), hint: t('print_menu.a4_hint'), href: route('transactions.receipt', props.transaction.id), target: '_blank' },
+]);
 // The category's own name — never the stored slug.
 const categoryName = computed(() => props.transaction.finance_category?.localized_name
     || props.transaction.finance_category?.name || t('tx.uncategorised'));
@@ -73,14 +79,13 @@ const paymentDetails = computed(() => [
                     <h1 class="min-w-0 truncate text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('transaction') }} #{{ transaction.id }}</h1>
                 </div>
                 <PageActions primary-first>
-                    <IconButton :href="route('transactions.receipt', transaction.id)" external target="_blank" icon="document" :label="t('receipts.print_a4')" data-help="tx-print-a4" />
                     <IconButton v-if="paymentOrder && can('payment_orders', 'view')" :href="route('payment-orders.show', paymentOrder.id)" icon="document" :label="t('po.title') + ' ' + paymentOrder.reference" data-help="tx-payment-order" />
                     <IconButton v-else-if="!paymentOrder && transaction.transaction_type === 'expense' && !transaction.archived && can('payment_orders', 'add')" icon="plus" :label="t('po.create_from_expense')"
                         @click="router.post(route('transactions.payment-order.store', transaction.id))" data-help="tx-payment-order-create" />
                     <IconButton v-if="can('transactions', 'edit') && !transaction.archived" :href="route('transactions.edit', transaction.id)" icon="pencil" :label="t('edit')" />
                     <IconButton v-if="can('transactions', 'delete') && !transaction.archived" icon="xcircle" :label="t('tx.cancel')" variant="danger" data-help="tx-show-cancel" @click="cancelling = true" />
                     <template #primary>
-                        <IconButton :href="route('transactions.ticket', transaction.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" variant="primary" data-help="tx-print-ticket" />
+                        <MenuButton icon="print" :label="t('print')" :items="printItems" variant="primary" data-help="tx-print" />
                     </template>
                 </PageActions>
             </div>

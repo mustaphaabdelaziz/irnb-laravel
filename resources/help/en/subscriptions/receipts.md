@@ -23,8 +23,8 @@ Want an A4 receipt? Open the payment's page. On a phone, first open the menu wit
 ::figure receipt-tx-index ring=nav-transactions,tx-search,tx-row-first
 :::
 
-:::step Click the “Print A4 receipt” button
-At the top of the page are the two print buttons: the one with a printer for the ticket, and the one with a sheet of paper for the A4 receipt. When you hover over a button, its name appears. Click “Print A4 receipt”. The receipt opens in a new window.
+:::step Print the “A4 receipt”
+At the top of the page, click the “Print” button. A menu opens with “Ticket (80mm)” and “A4 receipt”. Click “A4 receipt”. The receipt opens in a new window.
 ::figure receipt-tx-show ring=tx-print-a4 zoom=tx-print-a4
 :::
 

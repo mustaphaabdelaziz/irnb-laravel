@@ -43,7 +43,7 @@ Le bouton est en bas de la page. Pour descendre jusqu'à lui, tournez la molette
 ::figure fin-tx-saved ring=tx-show-amount
 :::
 
-En haut de la page de la transaction, il y a deux boutons d'impression : celui avec une imprimante pour le ticket, et celui avec une feuille pour le reçu A4. Passez la souris sur un bouton pour voir son nom. Dans « Transactions », la transaction apparaît sur une nouvelle ligne en haut de la liste.
+En haut de la page de la transaction, un bouton « Imprimer » ouvre un menu avec « Ticket (80 mm) » et « Reçu A4 ». Dans « Transactions », la transaction apparaît sur une nouvelle ligne en haut de la liste.
 
 La date tombe dans une saison clôturée ? L'application refuse d'enregistrer et écrit : « La saison … est clôturée. Rouvrez-la pour modifier ses transactions. ». Changez la date, ou demandez au responsable de rouvrir la saison.
 

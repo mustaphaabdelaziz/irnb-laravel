@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
+import MenuButton from '@/Components/MenuButton.vue';
 import PageActions from '@/Components/PageActions.vue';
 import Badge from '@/Components/Badge.vue';
 import Modal from '@/Components/Modal.vue';
@@ -23,6 +24,11 @@ const { formatMoney } = useFormatMoney();
 const { formatDate } = useFormatDate();
 const { statusLabel } = useStatusLabel();
 const props = defineProps({ order: Object, prints: { type: Array, default: () => [] }, can: Object });
+
+// The order's forms (payment, then transfer or cash) behind one print menu (owner 2026-12-19).
+const printItems = computed(() => props.prints.map((p) => ({
+    key: p, icon: 'document', label: t(`print_menu.po_${p}`), href: route('payment-orders.print', { paymentOrder: props.order.id, form: p }), target: '_blank',
+})));
 
 const STATUS_COLOR = { draft: 'slate', approved: 'amber', paid: 'emerald', cancelled: 'rose' };
 const payOpen = ref(false);
@@ -61,7 +67,7 @@ const cancel = () => cancelForm.post(route('payment-orders.cancel', props.order.
                     <Badge :label="statusLabel('payment_order', order.status)" :color="STATUS_COLOR[order.status]" />
                 </div>
                 <PageActions>
-                    <IconButton v-for="p in prints" :key="p" :href="route('payment-orders.print', { paymentOrder: order.id, form: p })" external target="_blank" icon="print" :label="t('po.print.' + p)" />
+                    <MenuButton v-if="printItems.length" icon="print" :label="t('print')" :items="printItems" data-help="po-print" />
                     <IconButton v-if="can.edit" :href="route('payment-orders.edit', order.id)" icon="pencil" :label="t('edit')" />
                     <IconButton v-if="can.cancel" icon="xcircle" :label="t('po.cancel_order')" variant="danger" @click="cancelOpen = true" />
                     <template #primary>

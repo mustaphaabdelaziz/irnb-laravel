@@ -8,11 +8,12 @@ import IconButton from '@/Components/IconButton.vue';
  * of a page), so the bar keeps a single icon instead of one per action.
  *
  * Items: { key, label, icon, hint?, href?, target?, onClick?, disabled?,
- *          disabledHint?, formats?: [{ key, label, href, target?, download? }] }
+ *          disabledHint?, help?, formats?: [{ key, label, href, target?, download? }] }
  * - href items are plain links (prints open a new tab, files download);
  * - onClick items run code (e.g. open a dialog first: end the label with "…");
  * - disabled items stay listed, greyed, with disabledHint saying why;
  * - formats add small trailing links on the row (other file types of it).
+ * - help is the row's data-help anchor (Help Center figures ring it with the menu open).
  *
  * Menu pattern (WAI-ARIA APG): aria-haspopup/expanded on the button, arrow
  * keys, Home/End, Esc returns focus to the button, Tab or a click outside
@@ -23,6 +24,7 @@ const props = defineProps({
     icon: { type: String, required: true },
     items: { type: Array, required: true },
     align: { type: String, default: 'end' }, // end | start: which edge of the button the menu lines up with
+    variant: { type: String, default: 'neutral' }, // the toolbar button's IconButton variant (primary for a page's main action)
 });
 
 const sheet = inject('sheetScope', null);
@@ -46,9 +48,22 @@ function focusAt(index) {
     list[(index + list.length) % list.length].focus();
 }
 
+// The menu lines up with the `align` edge of the button, unless that pushes it off
+// the screen (a wrapped toolbar on a phone puts the button on the other side): then it
+// lines up with the other edge.
+const flipped = ref(false);
+const side = computed(() => ((props.align === 'start') !== flipped.value ? 'start-0' : 'end-0'));
+
+function keepOnScreen() {
+    const box = menu.value?.getBoundingClientRect();
+    if (box && (box.left < 0 || box.right > document.documentElement.clientWidth)) flipped.value = true;
+}
+
 async function show(focusFirst = false) {
+    flipped.value = false;
     open.value = true;
     await nextTick();
+    keepOnScreen();
     if (focusFirst) focusAt(0);
 }
 
@@ -128,6 +143,7 @@ const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1
                 :target="item.href ? item.target : undefined"
                 :type="item.href && !item.disabled ? undefined : 'button'"
                 :aria-disabled="item.disabled ? 'true' : undefined"
+                :data-help="item.help"
                 class="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg py-1.5 pe-3 ps-11 text-start text-sm"
                 :class="item.disabled ? ROW_OFF : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'"
                 @click="run(item, $event)"
@@ -150,6 +166,7 @@ const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1
             ref="trigger"
             :icon="icon"
             :label="label"
+            :variant="variant"
             aria-haspopup="menu"
             :aria-expanded="open ? 'true' : 'false'"
             :aria-controls="menuId"
@@ -174,7 +191,7 @@ const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1
                 role="menu"
                 :aria-label="label"
                 class="absolute top-full z-50 mt-2 w-72 overflow-hidden rounded-xl bg-white py-1.5 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-white/10"
-                :class="align === 'start' ? 'start-0' : 'end-0'"
+                :class="side"
                 @keydown="onMenuKey"
             >
                 <div v-for="item in visible" :key="item.key" class="group flex items-center" :class="item.disabled ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-700/60'">
@@ -186,6 +203,7 @@ const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1
                         :target="item.href ? item.target : undefined"
                         :type="item.href && !item.disabled ? undefined : 'button'"
                         :aria-disabled="item.disabled ? 'true' : undefined"
+                        :data-help="item.help"
                         :class="[ROW, item.disabled ? ROW_OFF : ROW_ON, 'min-w-0 flex-1 hover:bg-transparent dark:hover:bg-transparent']"
                         @click="run(item, $event)"
                     >

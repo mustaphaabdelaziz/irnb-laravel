@@ -4,7 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Icon from '@/Components/Icon.vue';
-import IconButton from '@/Components/IconButton.vue';
+import MenuButton from '@/Components/MenuButton.vue';
 import InputError from '@/Components/InputError.vue';
 import Modal from '@/Components/Modal.vue';
 import { useCan } from '@/Composables/useCan';
@@ -67,6 +67,12 @@ function openPeriod() {
     period.to = `${props.month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
     showPeriod.value = true;
 }
+// Every printout of the grid behind one print menu (owner 2026-12-19).
+const printItems = computed(() => [
+    { key: 'blank', icon: 'print', label: t('print_menu.blank_sheet'), hint: t('att.sheet.print_hint'), href: sheetHref.value, target: '_blank' },
+    { key: 'filled', icon: 'clipboard', label: t('print_menu.filled_sheet'), hint: t('print_menu.filled_hint'), href: filledSheetHref.value, target: '_blank' },
+    { key: 'period', icon: 'calendar', label: `${t('print_menu.period_sheet')}…`, hint: t('att.sheet.print_period_hint'), onClick: openPeriod },
+]);
 const dateInput = 'mt-1 block w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 // A full visit: the page is rebuilt for the other group's sessions, so typed codes would be lost.
 function switchGroup(id) {
@@ -143,9 +149,7 @@ function save() {
                     <h1 class="text-lg font-bold capitalize text-slate-900 dark:text-slate-100">{{ t('att.grid') }}<template v-if="branch"> · {{ branch.name }}</template> · {{ category.name }}<template v-if="shownGroup"> · {{ groupName(shownGroup) }}</template> · {{ monthLabel }}</h1>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 print:hidden">
-                    <IconButton data-help="grid-print" :href="sheetHref" external target="_blank" :title="t('att.sheet.print_hint')" icon="print" :label="t('att.sheet.print')" />
-                    <IconButton :href="filledSheetHref" external target="_blank" icon="clipboard" :label="t('att.sheet.print_filled')" />
-                    <IconButton icon="calendar" :label="t('att.sheet.print_period')" :title="t('att.sheet.print_period_hint')" @click="openPeriod" />
+                    <MenuButton data-help="grid-print" icon="print" :label="t('print')" :items="printItems" />
                     <button v-if="editable" data-help="grid-save" :disabled="!dirty.size" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" @click="save">{{ t('att.save') }}</button>
                 </div>
             </div>

@@ -52,7 +52,7 @@ A discount as an amount? Choose “Fixed amount”, and type the amount in the �
 :::
 
 :::tip
-The payment left change owed to the player? The amount you type is the payment only: the change stays as it was. Typed more than is still due? The extra becomes change owed to the player too, unless the payment's surplus was a donation.
+The payment left change owed to the player? The window shows a second box, “Change owed to the player”, with that change in it. What you type in “Amount” is the payment only. The player handed over less? Lower the change, or type 0 if there is none. Typed more than is still due in “Amount”? The extra is added to the change, unless the payment's surplus was a donation. Part of the change already given back or used? The correction is refused: cancel that first.
 :::
 
 :::warning

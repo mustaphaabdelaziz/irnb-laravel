@@ -72,6 +72,7 @@ final class ValidationAttributes
         'emergency_contacts.*.phones' => 'phone',
         'emergency_contacts.*.phones.*' => 'phone',
         'amount' => 'amount',
+        'change_amount' => 'change.edit_amount',
         'amount_student' => 'student',
         'amount_worker' => 'worker',
         'description' => 'description',

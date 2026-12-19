@@ -126,6 +126,8 @@ class PlayerTransactionController extends Controller
     {
         return [
             'amount' => ['required', 'numeric', 'min:0.01'],
+            // The change this payment left, set again (only the line that carries it).
+            'change_amount' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'finance_account_id' => [

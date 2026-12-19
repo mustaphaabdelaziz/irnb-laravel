@@ -199,7 +199,12 @@ class TransactionCanceller
      * Cancel a player payment and record its correction through the payment
      * paths, so the subscription split and the debt stay right.
      *
-     * @param  array{amount: float|string, payment_method?: ?string, description?: ?string, finance_account_id?: int|string|null, transaction_date?: ?string}  $copy
+     * When this line takes the hand-over's change along (see
+     * PlayerChangeLedger::changeLeavingWith()), change_amount sets that change
+     * again (owner 2026-12-19: lower it, 0 removes it, or raise it); without
+     * it the change stays as it was. Other lines ignore it.
+     *
+     * @param  array{amount: float|string, change_amount?: float|string|null, payment_method?: ?string, description?: ?string, finance_account_id?: int|string|null, transaction_date?: ?string}  $copy
      * @return list<Transaction>
      */
     public function replacePlayerPayment(Transaction $original, Player $player, array $copy, ?User $user, string $reason): array
@@ -235,10 +240,14 @@ class TransactionCanceller
             $this->cancel($original, $user, $reason, log: false, refreshPlayer: false);
 
             // The typed amount is this line's payment, never the cash handed over.
-            // Change that left with it (the group's last payment) is recorded again,
-            // same amount, so the player is owed exactly what they were before.
+            // Change that left with it (the group's last payment) is recorded again:
+            // the typed change when the form sent one, else the same amount, so the
+            // player is owed exactly what they were before.
             $keptChange = $groupChange->isEmpty() ? collect() : Transaction::whereKey($groupChange->pluck('id'))->where('archived', true)->get();
-            $reChange = round((float) $keptChange->sum('amount'), 2);
+            $typedChange = $copy['change_amount'] ?? null;
+            $reChange = $keptChange->isNotEmpty() && $typedChange !== null && $typedChange !== ''
+                ? round(max(0.0, (float) $typedChange), 2)
+                : round((float) $keptChange->sum('amount'), 2);
             // A surplus is change owed by default (owner rule), a donation only
             // when the original hand-over chose one.
             $surplus = $groupDonation ? PlayerPaymentRecorder::SURPLUS_DONATION : PlayerPaymentRecorder::SURPLUS_CHANGE;

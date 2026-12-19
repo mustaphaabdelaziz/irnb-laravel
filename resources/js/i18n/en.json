@@ -172,6 +172,8 @@
     "change.cancel_direct_hint": "Cancelling this change line takes the cash out of the caisse without recording a give-back.",
     "change.cancel_hint": "Cancelling this payment also cancels the change owed from it.",
     "change.card_title": "Club owes the player",
+    "change.edit_amount": "Change owed to the player",
+    "change.edit_hint": "The change this payment left. Lower it if the player handed over less, or type 0 if there is no change.",
     "change.give_back": "Give back",
     "change.give_back_title": "Give the change back",
     "change.pick_debts": "Subscriptions and debts",

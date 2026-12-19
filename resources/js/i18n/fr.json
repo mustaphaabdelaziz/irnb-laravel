@@ -172,6 +172,8 @@
     "change.cancel_direct_hint": "Annuler cette ligne de monnaie retire l'argent de la caisse sans enregistrer de remboursement.",
     "change.cancel_hint": "Annuler ce paiement annule aussi la monnaie due qui en découle.",
     "change.card_title": "Le club doit au joueur",
+    "change.edit_amount": "Monnaie due au joueur",
+    "change.edit_hint": "La monnaie laissée par ce paiement. Baissez-la si le joueur a donné moins, ou tapez 0 s'il n'y a pas de monnaie.",
     "change.give_back": "Rendre la monnaie",
     "change.give_back_title": "Rendre la monnaie au joueur",
     "change.pick_debts": "Abonnements et dettes",

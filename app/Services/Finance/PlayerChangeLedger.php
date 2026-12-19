@@ -316,6 +316,33 @@ class PlayerChangeLedger
         return $ids;
     }
 
+    /**
+     * The open change each row's pencil can set again: for the 'source' rows
+     * of changeCancellingIds() only (last live payment of a hand-over whose
+     * change is not settled), the sum of its group's live change lines.
+     *
+     * @param  array<int, 'source'|'direct'>  $cancelling  changeCancellingIds() of the same rows
+     * @param  iterable<Transaction>  $transactions
+     * @return array<int, float> keyed by id
+     */
+    public function changeCarried(array $cancelling, iterable $transactions): array
+    {
+        $sources = collect($transactions)->filter(fn (Transaction $tx) => ($cancelling[(int) $tx->id] ?? null) === 'source');
+        if ($sources->isEmpty()) {
+            return [];
+        }
+
+        $byGroup = Transaction::query()
+            ->whereIn('payment_group', $sources->pluck('payment_group')->unique()->values())
+            ->where('category', Transaction::CHANGE_OWED)
+            ->where('archived', false)
+            ->get(['payment_group', 'amount'])
+            ->groupBy('payment_group')
+            ->map(fn ($lines) => round((float) $lines->sum('amount'), 2));
+
+        return $sources->mapWithKeys(fn (Transaction $tx) => [(int) $tx->id => (float) ($byGroup[$tx->payment_group] ?? 0.0)])->all();
+    }
+
     /** Is part of the change from this change_owed line already given back or used? */
     private function changeRowSettled(int $sourceId): bool
     {

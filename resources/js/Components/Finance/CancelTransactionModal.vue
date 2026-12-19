@@ -36,6 +36,8 @@ const copyLocked = computed(() => !isBulk.value && !!props.transaction?.copy_loc
 const cancelsChange = computed(() => !isBulk.value && !!props.transaction?.cancels_change);
 // The row is itself a live, unsettled change line: its cash leaves the caisse with no give-back.
 const cancelsChangeDirect = computed(() => !isBulk.value && !!props.transaction?.cancels_change_direct);
+// The open change the row takes along, when the page sent it: the correction can set it again (owner 2026-12-19).
+const carriesChange = computed(() => !isBulk.value && props.transaction?.change_amount !== null && props.transaction?.change_amount !== undefined);
 const canCopy = computed(() => !isBulk.value && !copyLocked.value && can('transactions', 'add'));
 // The transaction form's methods, plus the original's own if it is outside them.
 const methods = computed(() => paymentMethodOptions(props.transaction?.payment_method));
@@ -44,11 +46,12 @@ const methods = computed(() => paymentMethodOptions(props.transaction?.payment_m
 const uid = Math.random().toString(36).slice(2, 8);
 const reasonId = `cancel-reason-${uid}`;
 const amountId = `cancel-amount-${uid}`;
+const changeId = `cancel-change-${uid}`;
 const methodId = `cancel-method-${uid}`;
 const accountId = `cancel-account-${uid}`;
 const descriptionId = `cancel-description-${uid}`;
 
-const form = useForm({ reason: '', with_copy: false, amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
+const form = useForm({ reason: '', with_copy: false, amount: '', change_amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
 
 // Set every field explicitly: after a successful submit Inertia makes the
 // submitted data the form's defaults, so reset() would restore the previous
@@ -59,6 +62,7 @@ watch(() => props.show, (open) => {
     form.reason = '';
     form.with_copy = false;
     form.amount = props.transaction ? props.transaction.amount : '';
+    form.change_amount = carriesChange.value ? props.transaction.change_amount : '';
     form.payment_method = props.transaction ? (props.transaction.payment_method || 'cash') : 'cash';
     form.finance_account_id = props.transaction ? (props.transaction.finance_account_id || '') : '';
     form.description = props.transaction ? (props.transaction.description || '') : '';
@@ -75,7 +79,7 @@ function submit() {
     const id = props.transaction.id;
     if (playerPayment.value) {
         form.transform((d) => (d.with_copy
-            ? { reason: d.reason, with_copy: true, amount: d.amount, payment_method: d.payment_method, finance_account_id: d.finance_account_id || null, description: d.description }
+            ? { reason: d.reason, with_copy: true, amount: d.amount, change_amount: carriesChange.value ? d.change_amount : null, payment_method: d.payment_method, finance_account_id: d.finance_account_id || null, description: d.description }
             : { reason: d.reason }))
             .post(route('players.transactions.cancel', [props.transaction.related_entity_id, id]), done);
         return;
@@ -120,6 +124,12 @@ function submit() {
                         <InputLabel :value="t('amount')" :for="amountId" />
                         <TextInput :id="amountId" v-model="form.amount" type="number" step="0.01" min="0.01" class="mt-1 w-full" required />
                         <InputError :message="form.errors.amount" class="mt-1" />
+                    </div>
+                    <div v-if="carriesChange">
+                        <InputLabel :value="t('change.edit_amount')" :for="changeId" />
+                        <TextInput :id="changeId" v-model="form.change_amount" type="number" step="0.01" min="0" class="mt-1 w-full" required />
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('change.edit_hint') }}</p>
+                        <InputError :message="form.errors.change_amount" class="mt-1" />
                     </div>
                     <div>
                         <InputLabel :value="t('payment_method')" :for="methodId" />

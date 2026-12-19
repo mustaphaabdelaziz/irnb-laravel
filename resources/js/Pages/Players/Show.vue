@@ -351,7 +351,9 @@ function paymentStatus(sub) {
 // Edit a payment = archive the original + record a new one (handled server-side).
 const showEditModal = ref(false);
 const editingId = ref(null);
-const editForm = useForm({ amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
+const editForm = useForm({ amount: '', change_amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
+// The row takes its hand-over's open change along: the pencil can set it again (owner 2026-12-19).
+const editCarriesChange = ref(false);
 
 function openEdit(tx) {
     // The payment form below writes player income: other rows use the transaction form.
@@ -362,9 +364,11 @@ function openEdit(tx) {
         return;
     }
     editingId.value = tx.id;
-    // This line's payment, as everywhere a correction is typed: the server keeps
-    // any change the hand-over left (spec 2026-12-18, P5).
+    // This line's payment, as everywhere a correction is typed. The change the
+    // hand-over left has its own box; '' (no box) keeps it as it was.
     editForm.amount = tx.amount;
+    editCarriesChange.value = tx.change_amount !== null && tx.change_amount !== undefined;
+    editForm.change_amount = editCarriesChange.value ? tx.change_amount : '';
     editForm.payment_method = tx.payment_method || 'cash';
     editForm.finance_account_id = tx.finance_account_id || props.defaultFinanceAccountId || '';
     editForm.description = tx.description || '';
@@ -937,6 +941,12 @@ function formatPlainDate(val) {
                         <InputLabel :value="t('amount')" />
                         <TextInput v-model="editForm.amount" type="number" step="0.01" min="0" class="mt-1 w-full" required />
                         <InputError :message="editForm.errors.amount" class="mt-1" />
+                    </div>
+                    <div v-if="editCarriesChange" data-help="payment-edit-change">
+                        <InputLabel :value="t('change.edit_amount')" for="payment-edit-change" />
+                        <TextInput id="payment-edit-change" v-model="editForm.change_amount" type="number" step="0.01" min="0" class="mt-1 w-full" required />
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('change.edit_hint') }}</p>
+                        <InputError :message="editForm.errors.change_amount" class="mt-1" />
                     </div>
                     <div>
                         <InputLabel :value="t('payment_method')" />

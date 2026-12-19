@@ -50,7 +50,7 @@ Le joueur a payé plus que le total ? Tapez tout le montant. Un encadré s'affic
 :::
 
 :::tip
-Ce que le club lui doit s'affiche sur sa page, sous « Le club doit au joueur ». « Rendre la monnaie » enregistre l'argent que vous lui rendez. « Utiliser pour un paiement » paie ses abonnements ou ses dettes avec, sans argent nouveau. Annuler le paiement annule aussi sa monnaie, sauf si elle a déjà été rendue ou utilisée. Plusieurs abonnements payés ensemble ? La monnaie ne part qu'avec l'annulation du dernier d'entre eux. Corriger un paiement garde la monnaie telle quelle.
+Ce que le club lui doit s'affiche sur sa page, sous « Le club doit au joueur ». « Rendre la monnaie » enregistre l'argent que vous lui rendez. « Utiliser pour un paiement » paie ses abonnements ou ses dettes avec, sans argent nouveau. Annuler le paiement annule aussi sa monnaie, sauf si elle a déjà été rendue ou utilisée. Plusieurs abonnements payés ensemble ? La monnaie ne part qu'avec l'annulation du dernier d'entre eux. Pour corriger la monnaie, corrigez le paiement avec le bouton crayon : sa fenêtre a une case pour la monnaie.
 :::
 
 :::warning

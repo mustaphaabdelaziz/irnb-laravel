@@ -341,8 +341,12 @@ class PlayerController extends Controller
 
         $locked = Transaction::copyLockedIds($transactions->pluck('id'));
         // The last payment of a hand-over that left change takes it along when cancelled: the dialog says so.
-        $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds($transactions);
+        $ledger = app(PlayerChangeLedger::class);
+        $cancelsChange = $ledger->changeCancellingIds($transactions);
+        // The change the pencil shows and can lower (null: the row carries none).
+        $carried = $ledger->changeCarried($cancelsChange, $transactions);
         $transactions->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id]))
+            ->setAttribute('change_amount', $carried[$transaction->id] ?? null)
             ->setAttribute('cancels_change', ($cancelsChange[$transaction->id] ?? null) === 'source')
             ->setAttribute('cancels_change_direct', ($cancelsChange[$transaction->id] ?? null) === 'direct'));
 

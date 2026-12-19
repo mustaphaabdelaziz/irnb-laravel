@@ -52,7 +52,7 @@ Une remise en montant ? Choisissez « Montant fixe », et tapez le montant dans 
 :::
 
 :::tip
-Le paiement a laissé de la monnaie due au joueur ? Le montant que vous tapez est le paiement seul : la monnaie reste telle quelle. Vous avez tapé plus que ce qui reste dû ? Le surplus devient lui aussi de la monnaie due au joueur, sauf si le surplus du paiement était un don.
+Le paiement a laissé de la monnaie due au joueur ? La fenêtre affiche une deuxième case, « Monnaie due au joueur », avec cette monnaie. Ce que vous tapez dans « Montant » est le paiement seul. Le joueur a donné moins ? Baissez la monnaie, ou tapez 0 s'il n'y en a pas. Vous avez tapé dans « Montant » plus que ce qui reste dû ? Le surplus s'ajoute à la monnaie, sauf si le surplus du paiement était un don. Une partie de la monnaie a déjà été rendue ou utilisée ? La correction est refusée : annulez cela d'abord.
 :::
 
 :::warning

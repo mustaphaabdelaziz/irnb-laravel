@@ -9,6 +9,7 @@ return [
 
     'attributes' => ValidationAttributes::for('en'),
 
+    'category_move_target' => "This category can't be used: it is inactive or belongs to another branch. Reload the page.",
     'branch_code_locked' => "This code can't change: membership IDs already use it.",
     'equipment_expense_needs_price' => 'Enter the unit price to record the expense.',
     'equipment_source_required' => 'Choose where the stock came from.',

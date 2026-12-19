@@ -172,6 +172,7 @@ return [
 
     'attributes' => ValidationAttributes::for('ar'),
 
+    'category_move_target' => 'هذه الفئة غير صالحة: إما غير مفعّلة أو تابعة لفرع آخر. أعد تحميل الصفحة.',
     'branch_code_locked' => 'لا يمكن تغيير الرمز بعد استخدامه في أرقام الانخراط.',
     'equipment_expense_needs_price' => 'اكتب سعر الوحدة لتسجيل المصروف.',
     'equipment_source_required' => 'اختر مصدر الاستلام.',

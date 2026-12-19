@@ -122,8 +122,8 @@ class CategoryMovesPageTest extends TestCase
         $foreign = Category::create(['name' => 'Swim', 'branch_id' => $swim->id, 'min_age' => 15]);
         $inactive = Category::create(['name' => 'Old', 'branch_id' => $this->foot->id, 'is_active' => false]);
 
-        $this->post(route('players.category-moves.apply'), ['season' => 2026, 'moves' => [$this->move($registration, $foreign->id)]])->assertSessionHasErrors('moves');
-        $this->post(route('players.category-moves.apply'), ['season' => 2026, 'moves' => [$this->move($registration, $inactive->id)]])->assertSessionHasErrors('moves');
+        $this->post(route('players.category-moves.apply'), ['season' => 2026, 'moves' => [$this->move($registration, $foreign->id)]])->assertSessionHasErrors(['moves' => 'هذه الفئة غير صالحة: إما غير مفعّلة أو تابعة لفرع آخر. أعد تحميل الصفحة.']);
+        $this->post(route('players.category-moves.apply'), ['season' => 2026, 'moves' => [$this->move($registration, $inactive->id)]])->assertSessionHasErrors(['moves' => 'هذه الفئة غير صالحة: إما غير مفعّلة أو تابعة لفرع آخر. أعد تحميل الصفحة.']);
         $this->assertSame($this->minime->id, (int) $registration->fresh()->category_id);
     }
 

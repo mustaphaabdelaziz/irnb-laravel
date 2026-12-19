@@ -172,6 +172,7 @@ return [
 
     'attributes' => ValidationAttributes::for('fr'),
 
+    'category_move_target' => "Cette catégorie n'est pas utilisable : elle est inactive ou d'une autre branche. Rechargez la page.",
     'branch_code_locked' => "Ce code ne peut plus changer : des numéros d'adhérent l'utilisent.",
     'equipment_expense_needs_price' => 'Saisissez le prix unitaire pour enregistrer la dépense.',
     'equipment_source_required' => 'Choisissez la provenance.',

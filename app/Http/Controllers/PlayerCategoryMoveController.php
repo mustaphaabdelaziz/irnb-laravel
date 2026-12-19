@@ -58,7 +58,7 @@ class PlayerCategoryMoveController extends Controller
             $registration = $rows[$move['registration_id']] ?? null;
             $target = $targets[$move['category_id']] ?? null;
             if ($registration !== null && ($target === null || ! in_array($target->branch_id, [null, $registration->branch_id], false))) {
-                throw ValidationException::withMessages(['moves' => __('validation.in', ['attribute' => 'category'])]);
+                throw ValidationException::withMessages(['moves' => __('validation.category_move_target')]);
             }
         }
 

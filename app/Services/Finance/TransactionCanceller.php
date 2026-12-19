@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
 use App\Services\FinanceService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +19,8 @@ use InvalidArgumentException;
 /**
  * The only way a transaction leaves the books: cancelled (kept, with who,
  * when and why), never deleted. A corrected copy may replace it and points
- * back at it through replaces_transaction_id.
+ * back at it through replaces_transaction_id. Lines of the change ledger
+ * (spec 2026-12-18, P5) are only cancelled, through PlayerChangeLedger.
  */
 class TransactionCanceller
 {
@@ -26,42 +28,58 @@ class TransactionCanceller
         private readonly PlayerPaymentRecorder $payments,
         private readonly RecalculatePlayerDebtService $debts,
         private readonly FinanceService $finance,
+        private readonly PlayerChangeLedger $change,
     ) {}
 
     public function cancel(Transaction $transaction, ?User $user, string $reason, bool $log = true, bool $refreshPlayer = true): void
     {
-        DB::transaction(function () use ($transaction, $user, $reason, $log) {
+        $linked = DB::transaction(function () use ($transaction, $user, $reason, $log) {
             // Read again, locked: a double submit must not cancel (and replace)
             // twice, even when both requests reach this line at once (MySQL).
             if (Transaction::whereKey($transaction->id)->lockForUpdate()->value('archived')) {
                 throw ValidationException::withMessages(['reason' => __('validation.transaction_already_cancelled')]);
             }
 
-            // The observer locks closed seasons and recomputes balances and debt.
-            $transaction->update([
-                'archived' => true,
-                'cancelled_at' => now(),
-                'cancelled_by' => $user?->id,
-                'cancel_reason' => $reason,
-            ]);
-
-            if ($log) {
-                // No free text in the log: the reason stays on the row.
-                ActivityRecorder::record($user, ActivityAction::TRANSACTION_CANCELLED, $transaction, [
-                    'amount' => (float) $transaction->amount,
-                ]);
+            if ($refusal = $this->change->cancelRefusal($transaction)) {
+                throw ValidationException::withMessages(['reason' => $refusal]);
             }
+
+            $linked = $this->change->release($transaction);
+
+            $this->archive($transaction, $user, $reason, $log);
+            // A payment made with change and its change_applied expense leave together.
+            $linked->each(fn (Transaction $other) => $this->archive($other, $user, $reason, $log));
+
+            return $linked;
         });
 
         // Rows tied to a subscription are covered by the observer; a payment on
-        // the player alone (debt, donation) only moves the player's debt here.
+        // the player alone (debt, donation, change) only moves the player here.
         if ($refreshPlayer) {
-            $this->refreshPlayers([$transaction]);
+            $this->refreshPlayers([$transaction, ...$linked->all()]);
+        }
+    }
+
+    /** Archive one row; the observer locks closed seasons and recomputes balances and debt. */
+    private function archive(Transaction $transaction, ?User $user, string $reason, bool $log): void
+    {
+        $transaction->update([
+            'archived' => true,
+            'cancelled_at' => now(),
+            'cancelled_by' => $user?->id,
+            'cancel_reason' => $reason,
+        ]);
+
+        if ($log) {
+            // No free text in the log: the reason stays on the row.
+            ActivityRecorder::record($user, ActivityAction::TRANSACTION_CANCELLED, $transaction, [
+                'amount' => (float) $transaction->amount,
+            ]);
         }
     }
 
     /**
-     * Recompute the debt of each distinct player the given rows belong to.
+     * Recompute the debt and change of each distinct player the given rows belong to.
      *
      * @param  iterable<Transaction>  $transactions
      */
@@ -76,8 +94,9 @@ class TransactionCanceller
     }
 
     /**
-     * Cancel several at once. Rows in a closed season are skipped and counted
-     * rather than failing the batch; already-cancelled ones are ignored.
+     * Cancel several at once. Rows in a closed season, and change already
+     * given back or used, are skipped and counted rather than failing the
+     * batch; already-cancelled ones are ignored. A change pair leaves whole.
      *
      * @param  list<int>  $ids
      * @return array{0: int, 1: int} [cancelled, skipped]
@@ -90,6 +109,7 @@ class TransactionCanceller
             ->pluck('year')
             ->all();
         [$skipped, $cancellable] = $transactions->partition(fn (Transaction $tx) => in_array((int) $tx->fiscal_year, $closedYears, true));
+        [$refused, $cancellable] = $cancellable->partition(fn (Transaction $tx) => $this->change->cancelRefusal($tx) !== null);
 
         $cancellable = DB::transaction(function () use ($cancellable, $user, $reason) {
             // Read again, locked: a row another request cancelled meanwhile is
@@ -97,6 +117,10 @@ class TransactionCanceller
             $live = Transaction::whereKey($cancellable->modelKeys())->where('archived', false)
                 ->lockForUpdate()->pluck('id')->map(fn ($id) => (int) $id)->all();
             $cancellable = $cancellable->filter(fn (Transaction $tx) => in_array((int) $tx->id, $live, true))->values();
+
+            // The change ledger undoes its part; a change pair joins the batch whole.
+            $linked = $cancellable->flatMap(fn (Transaction $tx) => $this->change->release($tx)->all());
+            $cancellable = (new EloquentCollection([...$cancellable->all(), ...$linked->all()]))->unique('id')->values();
 
             // One query instead of one observer round per row; totals are
             // recomputed once below.
@@ -126,12 +150,14 @@ class TransactionCanceller
 
         $this->refreshPlayers($cancellable);
 
-        return [$cancellable->count(), $skipped->count()];
+        return [$cancellable->count(), $skipped->count() + $refused->count()];
     }
 
     /** Cancel a general transaction and record its corrected copy, in one go. */
     public function replace(Transaction $original, array $attributes, ?User $user, string $reason): Transaction
     {
+        $this->assertNotChangeLocked($original);
+
         return DB::transaction(function () use ($original, $attributes, $user, $reason) {
             $this->cancel($original, $user, $reason);
 
@@ -166,6 +192,8 @@ class TransactionCanceller
      */
     public function replacePlayerPayment(Transaction $original, Player $player, array $copy, ?User $user, string $reason): array
     {
+        $this->assertNotChangeLocked($original);
+
         // The payment paths only write player income: an expense or a general
         // row linked to a player would come back as income (the Correct page fixes those).
         if (! $original->is_player_payment) {
@@ -216,5 +244,13 @@ class TransactionCanceller
         $this->debts->forPlayer($player);
 
         return $created;
+    }
+
+    /** A change line is paired by the ledger: cancel it, never copy or edit its money. */
+    private function assertNotChangeLocked(Transaction $transaction): void
+    {
+        if ($transaction->isChangeLocked()) {
+            throw ValidationException::withMessages(['amount' => __('validation.change_line_locked')]);
+        }
     }
 }

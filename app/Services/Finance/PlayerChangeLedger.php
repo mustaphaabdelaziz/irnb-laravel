@@ -132,6 +132,74 @@ class PlayerChangeLedger
         return $created;
     }
 
+    /** Why this line cannot be cancelled now (a message), or null. */
+    public function cancelRefusal(Transaction $transaction): ?string
+    {
+        if ($transaction->category !== Transaction::CHANGE_OWED) {
+            return null;
+        }
+
+        $row = PlayerChangeOwed::where('source_transaction_id', $transaction->id)->first();
+
+        // Change already given back or used cannot vanish with its payment.
+        return $row && (float) $row->settled_amount > 0 ? __('validation.change_owed_settled') : null;
+    }
+
+    /**
+     * Undo what this line did to the change ledger, just before it is
+     * cancelled, and return the live lines that must be cancelled with it.
+     * - the change itself: its row is cancelled (cancelRefusal() ran first);
+     * - a give-back: its settlements go, the change reopens;
+     * - a payment made with change or its change_applied expense: the pair
+     *   leaves together, its settlements go, the change reopens.
+     *
+     * @return Collection<int, Transaction>
+     */
+    public function release(Transaction $transaction): Collection
+    {
+        if ($transaction->category === Transaction::CHANGE_OWED) {
+            PlayerChangeOwed::where('source_transaction_id', $transaction->id)
+                ->update(['status' => PlayerChangeOwed::CANCELLED, 'updated_at' => now()]);
+
+            return collect();
+        }
+
+        if ($transaction->category === Transaction::CHANGE_RETURNED) {
+            $this->dropSettlements(PlayerChangeSettlement::where('transaction_id', $transaction->id)->get());
+
+            return collect();
+        }
+
+        if (! $transaction->isChangeLocked() || ! $transaction->payment_group) {
+            return collect();
+        }
+
+        $siblings = Transaction::query()
+            ->where('payment_group', $transaction->payment_group)
+            ->where('archived', false)
+            ->whereKeyNot($transaction->id)
+            ->get();
+        $expenseIds = collect([$transaction])->merge($siblings)
+            ->where('category', Transaction::CHANGE_APPLIED)
+            ->pluck('id');
+
+        $this->dropSettlements(PlayerChangeSettlement::whereIn('transaction_id', $expenseIds)->get());
+
+        return $siblings->values();
+    }
+
+    /** @param  Collection<int, PlayerChangeSettlement>  $settlements */
+    private function dropSettlements(Collection $settlements): void
+    {
+        if ($settlements->isEmpty()) {
+            return;
+        }
+
+        $rowIds = $settlements->pluck('player_change_owed_id')->unique();
+        PlayerChangeSettlement::whereKey($settlements->modelKeys())->delete();
+        PlayerChangeOwed::whereKey($rowIds)->get()->each->refreshSettled();
+    }
+
     /** Money compared in whole cents, never as floats. */
     public static function cents(float|int|string|null $value): int
     {

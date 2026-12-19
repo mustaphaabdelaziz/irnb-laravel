@@ -293,6 +293,10 @@ class TransactionController extends Controller
             unset($validated['related_entity_type'], $validated['related_entity_id']);
         }
         unset($validated['receipt']);
+        // A change line stays with its player, caisse and method: the change ledger pairs them.
+        if ($transaction->isChangeLocked()) {
+            unset($validated['related_entity_type'], $validated['related_entity_id'], $validated['finance_account_id'], $validated['payment_method']);
+        }
         $this->assertCoachPaymentKept($transaction, $validated);
 
         if ($transaction->archived) {
@@ -543,6 +547,10 @@ class TransactionController extends Controller
      */
     private function copyRefusal(Transaction $transaction): string|array|null
     {
+        if ($transaction->isChangeLocked()) {
+            return 'flash.transaction_locked_change';
+        }
+
         return $transaction->is_player_payment
             ? 'flash.transaction_copy_player_page'
             : $this->linkRefusal($transaction);
@@ -567,6 +575,7 @@ class TransactionController extends Controller
                 'params' => ['reference' => PaymentOrder::where('transaction_id', $transaction->id)->first()?->reference ?? ''],
             ],
             'equipment' => 'flash.transaction_locked_equipment',
+            'change' => 'flash.transaction_locked_change',
             default => null,
         };
     }
@@ -575,6 +584,7 @@ class TransactionController extends Controller
     private function moneyLock(Transaction $transaction): ?string
     {
         return match (true) {
+            $transaction->isChangeLocked() => 'change',
             PaymentOrder::where('transaction_id', $transaction->id)->exists() => 'payment_order',
             EquipmentItem::where('purchase_transaction_id', $transaction->id)->exists() => 'equipment',
             default => null,

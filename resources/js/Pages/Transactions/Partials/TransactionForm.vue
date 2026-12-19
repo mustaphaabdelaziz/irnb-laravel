@@ -39,7 +39,7 @@ const isCorrect = props.cancelReason !== null;
 const typeLocked = computed(() => props.coachLocked || !!props.moneyLock || props.playerPayment);
 const categoryLocked = computed(() => !!props.moneyLock || props.playerPayment);
 const amountLocked = computed(() => props.coachLocked || !!props.moneyLock);
-const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment' })[props.moneyLock] || null);
+const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment', change: 'tx.locked_by_change' })[props.moneyLock] || null);
 
 // Today on the user's clock: toISOString() is UTC, a day behind before 1 AM in Algeria.
 const today = localToday;

@@ -225,6 +225,10 @@ class Transaction extends Model
             ->merge(CoachPayment::whereIn('transaction_id', $ids)->pluck('transaction_id'))
             ->merge(PaymentOrder::whereIn('transaction_id', $ids)->pluck('transaction_id'))
             ->merge(EquipmentItem::whereIn('purchase_transaction_id', $ids)->pluck('purchase_transaction_id'))
+            // Change ledger lines (spec 2026-12-18, P5): the ledger pairs them.
+            ->merge(static::whereIn('id', $ids)
+                ->where(fn ($q) => $q->whereIn('category', self::CHANGE_CATEGORIES)->orWhere('payment_method', self::CHANGE_METHOD))
+                ->pluck('id'))
             ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
     }

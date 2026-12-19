@@ -43,5 +43,7 @@ return [
     'change_amount_too_high' => 'The amount is more than the change owed (at most :max).',
     'change_more_than_due' => 'The amount is more than what the ticked lines owe (at most :max).',
     'change_not_this_player' => "These lines are not this player's.",
+    'change_owed_settled' => 'Part of this change was already given back or used. Cancel that first.',
+    'change_line_locked' => 'This line is part of change owed to a player: it can only be cancelled.',
 
 ];

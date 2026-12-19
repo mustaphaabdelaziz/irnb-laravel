@@ -6,11 +6,14 @@ import { useCan } from '@/Composables/useCan';
 import DangerButton from '@/Components/DangerButton.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import InstitutionPicker from '@/Components/InstitutionPicker.vue';
+import InstitutionQuickAddModal from '@/Components/InstitutionQuickAddModal.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { CERTIFICATES, EDUCATION_LEVELS, PERIODS, scaleForLevel, suggestCertificate, yearLabel } from '@/lib/academic';
+import { CERTIFICATES, academicYearOptions, EDUCATION_LEVELS, PERIODS, scaleForLevel, suggestCertificate, yearLabel } from '@/lib/academic';
+import { levelToInstitutionType } from '@/lib/institutions';
 
 // Add a trimester grade (optionally opening a new school year) or edit one.
 // `preset` = { record } to edit, or { academicYear, period } to prefill an add.
@@ -22,9 +25,11 @@ const props = defineProps({
     preset: { type: Object, default: () => ({}) },
     // The club's current season start year, from the server.
     currentSchoolYear: { type: Number, default: null },
+    // Slim institution list [{ id, name, city, type }] for the picker.
+    institutions: { type: Array, default: () => [] },
 });
 
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'institution-added']);
 const { t } = useI18n();
 const { can } = useCan();
 
@@ -40,12 +45,20 @@ const blank = () => ({
     certificate: '',
     remark: '',
     education_level: '',
-    institution: '',
+    institution_id: '',
     field_of_study: '',
 });
 
 const editingId = ref(null);
 const form = useForm(blank());
+
+// The quick add opens on top. While it is open, Escape and the backdrop close
+// only it (Modal listens on the whole document), not this form behind it.
+const quickOpen = ref(false);
+function onInstitutionCreated(institution) {
+    emit('institution-added', institution);
+    form.institution_id = institution.id;
+}
 
 const existingYear = computed(() => props.years.find((y) => Number(y.academic_year) === Number(form.academic_year)) ?? null);
 const isNewYear = computed(() => !editingId.value && !existingYear.value);
@@ -53,13 +66,7 @@ const scale = computed(() => (existingYear.value ? Number(existingYear.value.sca
 // Adding: a trimester already graded in that year can't be picked again.
 const filledPeriods = computed(() => (editingId.value ? [] : (existingYear.value?.records ?? []).map((r) => r.period)));
 
-const yearOptions = computed(() => {
-    const top = new Date().getFullYear();
-    const years = new Set(Array.from({ length: 12 }, (_, i) => top - i));
-    props.years.forEach((y) => years.add(Number(y.academic_year)));
-    if (form.academic_year) years.add(Number(form.academic_year));
-    return [...years].sort((a, b) => b - a);
-});
+const yearOptions = computed(() => academicYearOptions(props.years, form.academic_year));
 
 // Suggest a certificate from the grade until the user picks one themselves.
 const certificateTouched = ref(false);
@@ -87,6 +94,7 @@ watch(() => props.show, (open) => {
     certificateTouched.value = false;
     confirmingDelete.value = false;
     deleteError.value = '';
+    quickOpen.value = false;
     const { record, academicYear, period } = props.preset ?? {};
     if (record) {
         editingId.value = record.id;
@@ -127,7 +135,7 @@ function submit() {
             ...base,
             ...(newYear ? {
                 education_level: data.education_level || null,
-                institution: data.institution || null,
+                institution_id: data.institution_id || null,
                 field_of_study: data.field_of_study || null,
             } : {}),
         };
@@ -155,7 +163,7 @@ const selectClass = 'mt-1 w-full rounded-lg border-slate-300 dark:border-slate-7
 </script>
 
 <template>
-    <Modal :show="show" @close="emit('close')" max-width="lg">
+    <Modal :show="show" :closeable="!quickOpen" overflow-visible @close="emit('close')" max-width="lg">
         <form @submit.prevent="submit" class="p-6">
             <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ editingId ? t('edit_gpa') : t('add_gpa') }}</h3>
             <InputError :message="form.errors.student" class="mt-2" />
@@ -186,10 +194,10 @@ const selectClass = 'mt-1 w-full rounded-lg border-slate-300 dark:border-slate-7
                         </select>
                         <InputError :message="form.errors.education_level" class="mt-1" />
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <InputLabel :value="t('institution')" />
-                        <TextInput v-model="form.institution" type="text" maxlength="255" class="mt-1 w-full" />
-                        <InputError :message="form.errors.institution" class="mt-1" />
+                        <InstitutionPicker v-model="form.institution_id" :institutions="institutions" :level="form.education_level" @add="quickOpen = true" />
+                        <InputError :message="form.errors.institution_id" class="mt-1" />
                     </div>
                     <div>
                         <InputLabel :value="t('field_of_study')" />
@@ -232,4 +240,6 @@ const selectClass = 'mt-1 w-full rounded-lg border-slate-300 dark:border-slate-7
             </div>
         </form>
     </Modal>
+    <InstitutionQuickAddModal :show="quickOpen" :known="institutions" :default-type="levelToInstitutionType(form.education_level) ?? ''"
+        @close="quickOpen = false" @created="onInstitutionCreated" />
 </template>

@@ -7,12 +7,14 @@ use App\Observers\TransactionObserver;
 use App\Support\Media;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 #[ObservedBy(TransactionObserver::class)]
 class Transaction extends Model
@@ -29,6 +31,21 @@ class Transaction extends Model
 
     /** Categories the player page records; such rows are corrected there, through the payment paths. */
     public const PLAYER_PAYMENT_CATEGORIES = ['subscription', 'donation', 'debt_payment'];
+
+    /**
+     * Change owed to players (spec 2026-12-18, P5): money the club holds for a
+     * player. Counted in caisse balances, never in income or expense figures.
+     */
+    public const CHANGE_OWED = 'change_owed';
+
+    public const CHANGE_RETURNED = 'change_returned';
+
+    public const CHANGE_APPLIED = 'change_applied';
+
+    public const CHANGE_CATEGORIES = [self::CHANGE_OWED, self::CHANGE_RETURNED, self::CHANGE_APPLIED];
+
+    /** The payment method of a payment made with change owed: no new cash came in. */
+    public const CHANGE_METHOD = 'change_owed';
 
     protected $fillable = [
         'title',
@@ -162,6 +179,33 @@ class Transaction extends Model
     }
 
     /**
+     * Leave out change owed to players: income and expense figures count what
+     * the club earned and spent, not money it holds for a player. Works on an
+     * Eloquent or a plain query on the transactions table. A null slug stays in.
+     */
+    public static function excludingChange(EloquentBuilder|QueryBuilder $query, string $column = 'transactions.category'): EloquentBuilder|QueryBuilder
+    {
+        return $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, self::CHANGE_CATEGORIES));
+    }
+
+    /** Only rows that count in income / expense figures (see excludingChange). */
+    public function scopeCountsInResults(EloquentBuilder $query): void
+    {
+        self::excludingChange($query);
+    }
+
+    /**
+     * A line of the change ledger: the change itself, its give-back or use
+     * expense, or a payment made with change. The ledger pairs them, so such a
+     * line is only cancelled, never edited in its money or copied.
+     */
+    public function isChangeLocked(): bool
+    {
+        return in_array($this->category, self::CHANGE_CATEGORIES, true)
+            || $this->payment_method === self::CHANGE_METHOD;
+    }
+
+    /**
      * Which of these transactions another module points at by id (a coach
      * payment, a payment order, an equipment lot)? Such a row can only be
      * cancelled, never copied: the controller's linkRefusal() says the same per
@@ -181,9 +225,14 @@ class Transaction extends Model
             ->merge(CoachPayment::whereIn('transaction_id', $ids)->pluck('transaction_id'))
             ->merge(PaymentOrder::whereIn('transaction_id', $ids)->pluck('transaction_id'))
             ->merge(EquipmentItem::whereIn('purchase_transaction_id', $ids)->pluck('purchase_transaction_id'))
+            // Change ledger lines (spec 2026-12-18, P5): the ledger pairs them.
+            ->merge(static::whereIn('id', $ids)
+                ->where(fn ($q) => $q->whereIn('category', self::CHANGE_CATEGORIES)->orWhere('payment_method', self::CHANGE_METHOD))
+                ->pluck('id'))
             ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
     }
+
     /**
      * The player a transaction is about. Only meaningful when
      * related_entity_type is 'Player' — callers check the type first
@@ -240,6 +289,8 @@ class Transaction extends Model
             ->with($with)
             ->where('payment_group', $this->payment_group)
             ->where('archived', (bool) $this->archived)
+            // A payment made with change shares its group with the change_applied expense: not printed.
+            ->where('transaction_type', $this->transaction_type)
             ->orderBy('id')
             ->get();
     }

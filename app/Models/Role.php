@@ -32,7 +32,7 @@ class Role extends Model
         'config' => [
             'categories', 'branches', 'positions', 'player_statuses', 'document_types', 'jobs',
             'board_roles', 'board_committees', 'equipment_categories', 'storage_locations',
-            'game_formats', 'opponents', 'venues', 'activity_types', 'suppliers',
+            'game_formats', 'opponents', 'venues', 'activity_types', 'suppliers', 'institutions',
         ],
         'system' => ['users', 'settings'],
     ];
@@ -48,7 +48,7 @@ class Role extends Model
         'activities', 'literary_reports',
         'categories', 'branches', 'positions', 'player_statuses', 'document_types', 'jobs',
         'board_roles', 'board_committees', 'equipment_categories', 'storage_locations',
-        'game_formats', 'opponents', 'venues', 'activity_types', 'suppliers',
+        'game_formats', 'opponents', 'venues', 'activity_types', 'suppliers', 'institutions',
         'users', 'settings',
     ];
 

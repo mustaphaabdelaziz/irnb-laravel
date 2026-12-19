@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Player;
 
+use App\Models\Player;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -23,6 +24,10 @@ class StorePlayerRequest extends FormRequest
             'nickname' => ['nullable', 'string', 'max:255'],
             'father' => ['nullable', 'string', 'max:255'],
             'grandfather' => ['nullable', 'string', 'max:255'],
+            // Family situation (owner 2026-12-18); null = not filled in.
+            'father_status' => ['nullable', 'string', Rule::in(Player::PARENT_STATUSES)],
+            'mother_status' => ['nullable', 'string', Rule::in(Player::PARENT_STATUSES)],
+            'parents_status' => ['nullable', 'string', Rule::in(Player::PARENTS_STATUSES)],
             'birthdate' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
             'gender' => ['nullable', 'string', 'in:Male,Female'],
             'phones' => ['nullable', 'array'],

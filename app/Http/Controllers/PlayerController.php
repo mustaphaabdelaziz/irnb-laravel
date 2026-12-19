@@ -8,9 +8,9 @@ use App\Http\Requests\Player\StorePlayerRequest;
 use App\Http\Requests\Player\UpdatePlayerRequest;
 use App\Models\Branch;
 use App\Models\Category;
-use App\Models\CountryState;
 use App\Models\DocumentType;
 use App\Models\FinanceAccount;
+use App\Models\Institution;
 use App\Models\MemberJob;
 use App\Models\Player;
 use App\Models\PlayerAcademicRecord;
@@ -29,6 +29,7 @@ use App\Services\Attendance\AttendanceStatusCatalog;
 use App\Services\Attendance\GroupMembership;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
+use App\Services\Finance\PlayerChangeLedger;
 use App\Services\Handouts\HandoutRoster;
 use App\Services\Pdf\ClubHeader;
 use App\Services\Pdf\PdfService;
@@ -44,6 +45,7 @@ use App\Services\Player\RegistrationDisplay;
 use App\Services\Player\RegistrationService;
 use App\Services\Player\StatusHistory;
 use App\Services\Storage\FileStorageService;
+use App\Support\AlgeriaGeo;
 use App\Support\CertificateThresholds;
 use App\Support\ClubIdentity;
 use App\Support\Export;
@@ -59,7 +61,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -276,7 +277,7 @@ class PlayerController extends Controller
         // stay stored but are not sent, so the page has nothing to show.
         // Years come oldest first, each with its trimesters T1 → T3.
         if ($player->is_student) {
-            $player->load('academicYears.records');
+            $player->load(['academicYears.records', 'academicYears.school']);
         }
 
         // Instance-only append (not $appends on the model): is_overdue re-implements
@@ -303,6 +304,9 @@ class PlayerController extends Controller
             'certificateThresholds' => CertificateThresholds::all(),
             // Default school year for a new grade: the club's season, not the browser's clock.
             'currentSchoolYear' => Season::current()->startYear,
+            // The school-year forms' institution picker: slim, and only where the
+            // academic section shows (students).
+            'institutions' => $player->is_student ? Institution::options() : [],
             // Owner decision: documents have their own permission. Without
             // documents/view the checklist is not even sent to the page.
             'documents' => $request->user()?->hasPermission('documents', 'view')
@@ -339,7 +343,15 @@ class PlayerController extends Controller
             ->each(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
         $locked = Transaction::copyLockedIds($transactions->pluck('id'));
-        $transactions->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id])));
+        // The last payment of a hand-over that left change takes it along when cancelled: the dialog says so.
+        $ledger = app(PlayerChangeLedger::class);
+        $cancelsChange = $ledger->changeCancellingIds($transactions);
+        // The change the pencil shows and can lower (null: the row carries none).
+        $carried = $ledger->changeCarried($cancelsChange, $transactions);
+        $transactions->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id]))
+            ->setAttribute('change_amount', $carried[$transaction->id] ?? null)
+            ->setAttribute('cancels_change', ($cancelsChange[$transaction->id] ?? null) === 'source')
+            ->setAttribute('cancels_change_direct', ($cancelsChange[$transaction->id] ?? null) === 'direct'));
 
         $financeAccounts = FinanceAccount::selectable()->get();
         $registers = new DefaultRegisterResolver($financeAccounts);
@@ -352,6 +364,8 @@ class PlayerController extends Controller
             'transactions' => $transactions,
             'availableSubscriptions' => $this->availableSubscriptions($player, $registers),
             'totalDebt' => $player->calculateTotalDebt(),
+            // What the club owes the player (spec 2026-12-18, P5).
+            'changeOwed' => app(PlayerChangeLedger::class)->summary($player),
             'financeAccounts' => $registersVisible ? $financeAccounts : [],
             'defaultFinanceAccountId' => $registers->forPlayer($player)?->id,
         ];
@@ -400,43 +414,6 @@ class PlayerController extends Controller
     }
 
     /**
-     * The wilaya list for the player form, from the table the migration owns,
-     * plus the commune lists keyed by the SAME id the form submits.
-     *
-     * Rows with no `code` are stray/duplicate legacy rows the wilaya-sync
-     * migration could not identify (see 2026_09_23_100003_official_wilayas.php)
-     * — they are excluded so the form never offers an uncoded row.
-     *
-     * @return array{wilayas: array<int, array{id:int,code:?string,name:string,ar_name:?string,localized_name:string}>, communes: array<int, array<int,string>>}
-     */
-    private function algeriaGeo(): array
-    {
-        $states = CountryState::query()->whereNotNull('code')->orderBy('code')->get();
-
-        $wilayas = $states->map(fn (CountryState $state) => [
-            'id' => $state->id,
-            'code' => $state->code,
-            'name' => $state->name_fr ?: $state->name,
-            'ar_name' => $state->name_ar ?: $state->ar_name,
-            'localized_name' => $state->localized_name,
-        ])->values()->all();
-
-        // The commune file is keyed by the official wilaya number; the form works
-        // in row ids, so translate the keys once here.
-        $data = json_decode(File::get(database_path('seeders/algeria_wilayas.json')), true);
-        $communes = [];
-
-        foreach ($states as $state) {
-            $list = $data['communes'][(string) $state->external_id] ?? [];
-            if ($list !== []) {
-                $communes[$state->id] = $list;
-            }
-        }
-
-        return ['wilayas' => $wilayas, 'communes' => $communes];
-    }
-
-    /**
      * Next membership sequence per join year (years present in players + current year).
      *
      * @return array<int, int>
@@ -477,7 +454,7 @@ class PlayerController extends Controller
 
     public function create(): Response
     {
-        $geo = $this->algeriaGeo();
+        $geo = AlgeriaGeo::lists();
 
         return Inertia::render('Players/Create', [
             'categories' => Category::orderBy('name')->get(),
@@ -559,7 +536,7 @@ class PlayerController extends Controller
         if (! Money::canSee($request->user())) {
             $player->makeHidden('outstanding_debt');
         }
-        $geo = $this->algeriaGeo();
+        $geo = AlgeriaGeo::lists();
 
         return Inertia::render('Players/Edit', [
             'player' => $player,
@@ -1096,6 +1073,22 @@ class PlayerController extends Controller
             );
         }
 
+        if ($family = $pick('family_situation')) {
+            // Parents status (owner 2026-12-18). Orphan = either parent deceased.
+            $query->where(function ($q) use ($family) {
+                foreach ($family as $situation) {
+                    match ($situation) {
+                        'orphan_father' => $q->orWhere('players.father_status', 'deceased'),
+                        'orphan_mother' => $q->orWhere('players.mother_status', 'deceased'),
+                        'orphan' => $q->orWhere(fn ($either) => $either
+                            ->where('players.father_status', 'deceased')
+                            ->orWhere('players.mother_status', 'deceased')),
+                        'parents_apart' => $q->orWhereIn('players.parents_status', ['divorced', 'separated']),
+                    };
+                }
+            });
+        }
+
         if ($ages = $pick('age')) {
             $at = fn (int $years) => Carbon::today()->subYears($years);
 
@@ -1139,6 +1132,8 @@ class PlayerController extends Controller
             'wilaya_id' => 'ids|none',
             'academic' => ['at_risk', 'good', 'none'],
             'certificate' => AcademicCertificate::values(),
+            // Same values as resources/js/lib/familySituation.js FAMILY_FILTERS.
+            'family_situation' => ['orphan_father', 'orphan_mother', 'orphan', 'parents_apart'],
             // missing | expiring | missing-{documentTypeId}
             'documents' => '/^(missing|expiring|missing-[1-9]\d*)$/',
         ];

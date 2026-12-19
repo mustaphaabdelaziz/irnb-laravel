@@ -41,7 +41,7 @@ class ReportController extends Controller
     {
         abort_unless($player->is_student, 404);
 
-        $player->load(['category', 'academicYears.records', 'registrations.category']);
+        $player->load(['category', 'academicYears.records', 'academicYears.school', 'registrations.category']);
         RegistrationDisplay::make()->overlay($player, $request->integer('branch') ?: null);
 
         // Pass mark per scale in use (primary /10, everything else /20), for the legend at the bottom.
@@ -67,7 +67,8 @@ class ReportController extends Controller
 
         $year = (int) ($request->query('year') ?: FiscalPeriod::currentKey());
 
-        $base = Transaction::query()->where('archived', false)->where('fiscal_year', $year);
+        // Change owed to players is money held, not income or expense (spec 2026-12-18, P5).
+        $base = Transaction::query()->countsInResults()->where('archived', false)->where('fiscal_year', $year);
 
         $totalIncome = (float) (clone $base)->where('transaction_type', 'income')->sum('amount');
         $totalExpense = (float) (clone $base)->where('transaction_type', 'expense')->sum('amount');
@@ -79,7 +80,7 @@ class ReportController extends Controller
             : 0.0;
 
         $names = FinanceCategory::query()->get()->keyBy('id');
-        $byCategory = DB::table('transactions')
+        $byCategory = Transaction::excludingChange(DB::table('transactions'))
             ->where('archived', false)
             ->where('fiscal_year', $year)
             ->groupBy('transaction_type', 'finance_category_id')

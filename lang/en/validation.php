@@ -40,5 +40,12 @@ return [
     'coach_payment_amount_locked' => "A coach payment uses this amount, so it cannot change. Cancel, then pay again from the coach's page.",
     'coach_payment_payee_locked' => "A coach payment uses this record, so the payee cannot change. Cancel, then pay again from the coach's page.",
     'coach_payment_type_locked' => "A coach payment uses this expense, so it stays an expense. Cancel, then pay again from the coach's page.",
+    'change_none_open' => 'This player has no change owed to settle.',
+    'change_amount_too_high' => 'The amount is more than the change owed (at most :max).',
+    'change_more_than_due' => 'The amount is more than what the ticked lines owe (at most :max).',
+    'change_not_this_player' => "These lines are not this player's.",
+    'change_owed_settled' => 'Part of this change was already given back or used. Cancel that first.',
+    'change_line_locked' => 'This line is part of change owed to a player: it can only be cancelled.',
+    'change_source_settled' => 'This payment left change that was already given back or used. Cancel that first.',
 
 ];

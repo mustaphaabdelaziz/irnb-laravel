@@ -14,9 +14,11 @@ class PlayerAcademicYear extends Model
 {
     use SerializesClubDates;
 
-    protected $fillable = ['player_id', 'academic_year', 'education_level', 'institution', 'field_of_study'];
+    // `institution` is the old typed name: read-only fallback since the
+    // institutions list (2026-12-18); new choices go to `institution_id`.
+    protected $fillable = ['player_id', 'academic_year', 'education_level', 'institution', 'institution_id', 'field_of_study'];
 
-    protected $appends = ['scale', 'average', 'is_provisional'];
+    protected $appends = ['scale', 'average', 'is_provisional', 'institution_label'];
 
     protected function casts(): array
     {
@@ -26,6 +28,29 @@ class PlayerAcademicYear extends Model
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
+    }
+
+    /** The picked institution. Not `institution()`: that name is the old text column. */
+    public function school(): BelongsTo
+    {
+        return $this->belongsTo(Institution::class, 'institution_id');
+    }
+
+    /** "Name (City)" of the picked institution; the old typed text when none is picked. */
+    public function institutionLabel(): ?string
+    {
+        if ($this->institution_id && $this->school) {
+            return $this->school->label();
+        }
+
+        $text = trim((string) $this->institution);
+
+        return $text === '' ? null : $text;
+    }
+
+    public function getInstitutionLabelAttribute(): ?string
+    {
+        return $this->institutionLabel();
     }
 
     /** Trimesters of this year, T1 first. */

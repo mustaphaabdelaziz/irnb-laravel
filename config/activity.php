@@ -40,6 +40,7 @@ $settingLists = [
     'game-formats' => 'game_formats',
     'venues' => 'venues',
     'suppliers' => 'suppliers',
+    'institutions' => 'institutions',
     'activity-types' => 'activity_types',
 ];
 
@@ -190,5 +191,8 @@ foreach ($settingLists as $prefix => $kind) {
         $routes["{$prefix}.{$verb}"] ??= $entry;
     }
 }
+
+// The academic form's quick add creates an item of the institutions list too.
+$routes['institutions.quick.store'] = [ActivityAction::SETTING_ITEM_CREATED, 'kind' => 'institutions'];
 
 return ['routes' => $routes];

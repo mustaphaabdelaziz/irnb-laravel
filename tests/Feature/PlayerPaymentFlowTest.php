@@ -97,6 +97,7 @@ class PlayerPaymentFlowTest extends TestCase
                 'category' => 'subscription',
                 'amount' => 2500,
                 'payment_method' => 'cash',
+                'surplus_mode' => 'donation',
             ])
             ->assertRedirect();
 

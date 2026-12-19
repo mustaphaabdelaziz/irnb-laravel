@@ -205,6 +205,8 @@ const csvName = (title) => `${title} ${season.value}`;
                             <p class="text-xs text-slate-500 dark:text-slate-400">
                                 <template v-if="isClosed">{{ t('closing_balance') }}: {{ formatMoney(detail.closing_balance) }}<span v-if="detail.closed_by"> · {{ detail.closed_by }}</span></template>
                                 <template v-else>{{ t('finance.opening_balance') }}: {{ formatMoney(detail.opening_balance) }}</template>
+                                <!-- In the caisse but not a result: opening + net + this = closing. -->
+                                <span v-if="detail.change" data-help="fin-change-held"> · {{ t('finance.change_held') }}: {{ formatMoney(detail.change) }}</span>
                             </p>
                         </div>
                     </div>

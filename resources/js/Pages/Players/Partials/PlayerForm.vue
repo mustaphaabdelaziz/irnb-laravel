@@ -18,6 +18,7 @@ import { sportLabeller } from '@/lib/sportLabels';
 import { useCan } from '@/Composables/useCan';
 import { isMinor, localToday } from '@/lib/localDate';
 import { cardFromRegistration, cardPayload, newCard, withFreshIds, withoutCard } from '@/lib/registrationCards';
+import { PARENT_STATES, PARENTS_STATES, fatherStatusKey, motherStatusKey, parentsStatusKey } from '@/lib/familySituation';
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -46,6 +47,10 @@ const form = useForm({
     lastname: p.lastname || '',
     father: p.father || '',
     grandfather: p.grandfather || '',
+    // Family situation (owner 2026-12-18): '' = not filled in.
+    father_status: p.father_status || '',
+    mother_status: p.mother_status || '',
+    parents_status: p.parents_status || '',
     nickname: p.nickname || '',
     birthdate: p.birthdate ? String(p.birthdate).split('T')[0] : '',
     gender: p.gender || 'Male',
@@ -260,6 +265,10 @@ function submit() {
         lastname: data.lastname,
         father: data.father,
         grandfather: data.grandfather,
+        // Always sent, so emptying a select clears the stored value.
+        father_status: data.father_status || null,
+        mother_status: data.mother_status || null,
+        parents_status: data.parents_status || null,
         nickname: data.nickname,
         birthdate: data.birthdate || null,
         gender: data.gender,
@@ -377,6 +386,37 @@ const cancelHref = computed(() => (isEdit ? route('players.show', p.id) : route(
                     <SearchableSelect v-if="hasCityList" v-model="form.city" :options="cityOptions" :placeholder="t('search_city')" />
                     <TextInput v-else v-model="form.city" class="mt-1 w-full" />
                     <InputError :message="form.errors.city" class="mt-1" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Family situation (owner 2026-12-18): optional, '-' = not filled in -->
+        <div data-help="player-family-form" class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+            <h2 class="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('family.title') }}</h2>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                    <InputLabel :value="t('family.father_status')" />
+                    <select v-model="form.father_status" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option value="">-</option>
+                        <option v-for="value in PARENT_STATES" :key="value" :value="value">{{ t(fatherStatusKey(value)) }}</option>
+                    </select>
+                    <InputError :message="form.errors.father_status" class="mt-1" />
+                </div>
+                <div>
+                    <InputLabel :value="t('family.mother_status')" />
+                    <select v-model="form.mother_status" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option value="">-</option>
+                        <option v-for="value in PARENT_STATES" :key="value" :value="value">{{ t(motherStatusKey(value)) }}</option>
+                    </select>
+                    <InputError :message="form.errors.mother_status" class="mt-1" />
+                </div>
+                <div>
+                    <InputLabel :value="t('family.parents_status')" />
+                    <select v-model="form.parents_status" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option value="">-</option>
+                        <option v-for="value in PARENTS_STATES" :key="value" :value="value">{{ t(parentsStatusKey(value)) }}</option>
+                    </select>
+                    <InputError :message="form.errors.parents_status" class="mt-1" />
                 </div>
             </div>
         </div>

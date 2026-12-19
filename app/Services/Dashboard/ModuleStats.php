@@ -133,7 +133,8 @@ class ModuleStats
      */
     public function transactions(Builder $filtered): array
     {
-        $row = (clone $filtered)->toBase()
+        // Change owed to players is held, not income or expense (spec 2026-12-18, P5).
+        $row = Transaction::excludingChange((clone $filtered)->toBase())
             ->reorder()
             ->selectRaw(
                 "COALESCE(SUM(CASE WHEN transaction_type = 'income' THEN amount ELSE 0 END), 0) as income, "

@@ -26,7 +26,10 @@ final class TransactionTitle
      * finance category name, and must never be looked up in the UI catalog —
      * it could collide with an unrelated key there (paid, cancel, all…).
      */
-    private const SYSTEM_CATEGORY_SLUGS = ['subscription', 'donation', 'debt_payment'];
+    private const SYSTEM_CATEGORY_SLUGS = [
+        'subscription', 'donation', 'debt_payment',
+        'change_owed', 'change_returned', 'change_applied',
+    ];
 
     /** Eager loads that for() and decorate() read. */
     public const RELATIONS = [

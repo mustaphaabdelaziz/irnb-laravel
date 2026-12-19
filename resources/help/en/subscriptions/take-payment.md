@@ -3,7 +3,7 @@ title: How do I record a payment
 summary: Record what a player paid, for one subscription or for several subscriptions together on one receipt.
 module: transactions
 pages: [players.show]
-keywords: [payment, pay, add payment, settle, take money, receipt, cash register, subscription, debt]
+keywords: [payment, pay, add payment, settle, take money, receipt, cash register, subscription, debt, change, change owed, give back, surplus]
 related: [players/find-player, subscriptions/fix-payment, subscriptions/previous-debt, subscriptions/receipts]
 ---
 
@@ -46,7 +46,11 @@ The button is at the end of the window. To scroll down to it, turn the mouse whe
 The payment takes today's date. In “Transaction History”, two rows appear, one per subscription. The printer button in either of them prints one receipt with both subscriptions.
 
 :::tip
-The player paid more than the total? Type the whole amount. An orange line appears under it: the extra is recorded as a donation from the player.
+The player paid more than the total? Type the whole amount. A box appears under it. Leave “Change owed to the player (given back or used later)”: the club keeps the extra as change it owes him, and the receipt shows “Change owed to you”. Or choose “Donation from the player”. Either way, all the money goes into the cash register.
+:::
+
+:::tip
+What the club owes him shows on his page, under “Club owes the player”. “Give back” records the cash you hand back to him. “Use for payment” pays his subscriptions or debts with it, with no new money. Cancelling the payment also cancels its change, unless the change was already given back or used. Several subscriptions paid together? The change goes only when the last of them is cancelled. To fix the change, correct the payment with the pencil button: its window has a box for the change.
 :::
 
 :::warning

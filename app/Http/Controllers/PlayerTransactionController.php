@@ -44,8 +44,13 @@ class PlayerTransactionController extends Controller
                 'integer',
                 Rule::exists('finance_accounts', 'id')->where('is_active', true),
             ],
+            // What is paid beyond what is due: change owed to the player (default) or a donation.
+            'surplus_mode' => ['nullable', 'string', 'in:change,donation'],
         ]);
 
+        $surplus = ($validated['surplus_mode'] ?? null) === 'donation'
+            ? PlayerPaymentRecorder::SURPLUS_DONATION
+            : PlayerPaymentRecorder::SURPLUS_CHANGE;
         $userId = $request->user()?->id;
         $method = $validated['payment_method'] ?? null;
         $description = $validated['description'] ?? null;
@@ -72,8 +77,8 @@ class PlayerTransactionController extends Controller
                     $request,
                     ActivityAction::PAYMENT_RECORDED,
                     $single
-                        ? $this->payments->subscription($single, $player, $amount, $method, $description, $userId, $financeAccountId)
-                        : $this->payments->group($subs, $player, $amount, $method, $description, $userId, $financeAccountId),
+                        ? $this->payments->subscription($single, $player, $amount, $method, $description, $userId, $financeAccountId, surplus: $surplus)
+                        : $this->payments->group($subs, $player, $amount, $method, $description, $userId, $financeAccountId, surplus: $surplus),
                 ));
             }
 
@@ -92,7 +97,7 @@ class PlayerTransactionController extends Controller
             DB::transaction(fn () => $this->recordPayment(
                 $request,
                 ActivityAction::PAYMENT_RECORDED,
-                $this->payments->debt($player, $amount, $method, $description, $userId, $financeAccountId),
+                $this->payments->debt($player, $amount, $method, $description, $userId, $financeAccountId, surplus: $surplus),
             ));
 
             app(RecalculatePlayerDebtService::class)->forPlayer($player);
@@ -121,6 +126,8 @@ class PlayerTransactionController extends Controller
     {
         return [
             'amount' => ['required', 'numeric', 'min:0.01'],
+            // The change this payment left, set again (only the line that carries it).
+            'change_amount' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'finance_account_id' => [

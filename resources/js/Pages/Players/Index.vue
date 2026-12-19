@@ -18,6 +18,7 @@ import BulkEditModal from '@/Components/BulkEditModal.vue';
 import StatBars from '@/Components/StatBars.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
+import MenuButton from '@/Components/MenuButton.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PageActions from '@/Components/PageActions.vue';
@@ -27,6 +28,7 @@ import CompletionBar from '@/Components/Stats/CompletionBar.vue';
 import { completionBarProps } from '@/lib/completion';
 import { sportLabeller } from '@/lib/sportLabels';
 import { PLAYER_FILTERS_KEY, savedPlayerFilters } from '@/lib/playerListFilters';
+import { FAMILY_FILTERS, familyFilterKey } from '@/lib/familySituation';
 
 const { t } = useI18n();
 const isPhone = useIsPhone();
@@ -69,6 +71,8 @@ const ageFilter = ref(asList(props.filters?.age));
 const bloodGroupFilter = ref(asList(props.filters?.blood_group));
 const academicFilter = ref(asList(props.filters?.academic));
 const certificateFilter = ref(asList(props.filters?.certificate));
+// orphan_father | orphan_mother | orphan | parents_apart, mixable.
+const familySituationFilter = ref(asList(props.filters?.family_situation));
 // missing | expiring | missing-<typeId>, mixable.
 const documentsFilter = ref(asList(props.filters?.documents));
 // Active vs Archived view. Backend defaults to active when no `archived` param.
@@ -89,6 +93,7 @@ const { params: filterParams, loading: filtering } = useListFilters('players.ind
     blood_group: bloodGroupFilter.value,
     academic: academicFilter.value,
     certificate: certificateFilter.value,
+    family_situation: familySituationFilter.value,
     documents: documentsFilter.value,
     archived: archivedView.value ? 1 : undefined,
     per_page: perPage.value,
@@ -125,7 +130,7 @@ const FILTERS_KEY = PLAYER_FILTERS_KEY;
 const listFilterRefs = {
     lastname: lastnameFilter, category_id: categoryFilter, status: statusFilter, position_id: positionFilter,
     branch_id: branchFilter, age: ageFilter, blood_group: bloodGroupFilter, academic: academicFilter,
-    certificate: certificateFilter, documents: documentsFilter,
+    certificate: certificateFilter, documents: documentsFilter, family_situation: familySituationFilter,
 };
 
 if (!window.location.search) {
@@ -155,6 +160,7 @@ const hasActiveFilters = computed(() => Object.keys(filterParams.value).some((k)
 const activeFilterCount = computed(() => [
     categoryFilter.value, branchFilter.value, lastnameFilter.value, statusFilter.value,
     bloodGroupFilter.value, academicFilter.value, certificateFilter.value, documentsFilter.value,
+    familySituationFilter.value,
 ].filter((value) => Array.isArray(value) && value.length > 0).length);
 
 function clearFilters() {
@@ -181,6 +187,7 @@ const statusPlaceholder = computed(() => (leftStatus.value
 const academicOptions = computed(() => ['at_risk', 'good', 'none'].map((v) => ({ value: v, label: t(`academic_${v}`) })));
 const certificateOptions = computed(() => ['excellence', 'congratulations', 'encouragement', 'honor_roll']
     .map((v) => ({ value: v, label: t(`certificate_${v}`) })));
+const familySituationOptions = computed(() => FAMILY_FILTERS.map((v) => ({ value: v, label: t(familyFilterKey(v)) })));
 const documentOptions = computed(() => [
     { value: 'missing', label: t('doc_filter_missing') },
     { value: 'expiring', label: t('doc_filter_expiring') },
@@ -192,6 +199,39 @@ const exportHref = computed(() => route('players.export', filterParams.value));
 const printListHref = computed(() => route('players.print-list', filterParams.value));
 // The same list as an A4 sheet of each player's missing documents (documents → view).
 const printDocumentsHref = computed(() => route('players.print-documents', filterParams.value));
+
+// The print menu: every printout of the page behind one toolbar button. The
+// category table needs exactly one category: listed greyed with the reason
+// otherwise, so it is never a mystery where it went.
+const academicPrint = ref(null);
+const withFormat = (href, format) => {
+    const url = new URL(href, window.location.origin);
+    url.searchParams.set('format', format);
+    return url.pathname + url.search;
+};
+const printItems = computed(() => {
+    const boardHref = singleCategory.value ? route('players.board-table', { category_id: singleCategory.value }) : null;
+    return [
+        { key: 'list', icon: 'players', label: t('print_menu.list'), hint: t('print_menu.filtered_hint'), href: printListHref.value, target: '_blank' },
+        can('documents', 'view')
+            ? { key: 'documents', icon: 'clipboard', label: t('print_menu.documents'), hint: t('print_menu.filtered_hint'), href: printDocumentsHref.value, target: '_blank' }
+            : null,
+        {
+            key: 'board',
+            icon: 'categories',
+            label: t('print_board_table'),
+            hint: t('print_menu.board_hint'),
+            disabled: !boardHref,
+            disabledHint: t('print_menu.board_needs_category'),
+            href: boardHref ? withFormat(boardHref, 'pdf') : null,
+            target: '_blank',
+            formats: boardHref
+                ? ['xlsx', 'csv'].map((format) => ({ key: format, label: t(`print_menu.format_${format}`), href: withFormat(boardHref, format), download: true }))
+                : null,
+        },
+        { key: 'academic', icon: 'star', label: `${t('print_menu.academic')}…`, hint: t('print_academic_results_hint'), onClick: () => academicPrint.value?.open() },
+    ];
+});
 
 // The strip's "missing" link: the current list, narrowed to players missing a
 // document. It replaces the documents filter, which would widen a narrower
@@ -370,12 +410,8 @@ function runBulk() {
                     <!-- Template and export: format menus, always in the toolbar -->
                     <ExportMenu :href="route('players.import.template')" :label="t('template')" icon="document" />
                     <ExportMenu :href="exportHref" :label="t('export')" />
-                    <IconButton :href="printListHref" external target="_blank" icon="print" :label="t('print_players_list')" />
-                    <IconButton v-if="can('documents', 'view')" :href="printDocumentsHref" external target="_blank" icon="clipboard" :label="t('missing_docs.print')" />
-
-                    <ExportMenu v-if="singleCategory" :href="route('players.board-table', { category_id: singleCategory })"
-                        :label="t('print_board_table')" :formats="['pdf', 'xlsx', 'csv']" icon="print" />
-                    <AcademicResultsPrint :categories="categories" :category-id="singleCategory" :current-school-year="currentSchoolYear" />
+                    <!-- Every printout of the page behind one button -->
+                    <MenuButton icon="print" :label="t('print')" :items="printItems" data-help="players-print" />
 
                     <template v-if="!isPhone">
                         <Dropdown align="right" width="48" class="xl:hidden">
@@ -464,6 +500,7 @@ function runBulk() {
                     <MultiSelectFilter v-model="academicFilter" :options="academicOptions" :label="t('filter.studies')" :placeholder="t('academic_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                     <MultiSelectFilter v-model="certificateFilter" :options="certificateOptions" :label="t('certificate')" :placeholder="t('certificate_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                     <MultiSelectFilter v-model="documentsFilter" :options="documentOptions" :label="t('documents')" :placeholder="t('doc_filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                    <MultiSelectFilter v-model="familySituationFilter" :options="familySituationOptions" :label="t('family.title')" :placeholder="t('family.filter_all')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                 </FilterBar>
                 <IconButton v-if="hasActiveFilters && !isPhone" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
                 <!-- Toggles share a row on phones: status left, view right -->
@@ -724,5 +761,8 @@ function runBulk() {
             @close="showBulkEdit = false"
             @saved="clearSelection"
         />
+
+        <!-- Opened from the print menu -->
+        <AcademicResultsPrint ref="academicPrint" :categories="categories" :category-id="singleCategory" :current-school-year="currentSchoolYear" />
     </AuthenticatedLayout>
 </template>

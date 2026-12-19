@@ -223,7 +223,7 @@ class TransactionHistoryTest extends TestCase
         return $line;
     }
 
-    /** A 500 payment on a 500 line corrected to 800: 500 on the line, 300 as a donation. */
+    /** A 500 payment on a 500 line corrected to 800: 500 on the line, 300 as change owed. */
     private function splitCorrection(Player $player, ?User $member = null): Transaction
     {
         $this->actingAs($this->admin)->post(route('players.transactions.store', $player), [

@@ -22,6 +22,8 @@ const props = defineProps({
     branchId: { type: Number, default: null },
     certificateThresholds: { type: Object, default: () => ({}) },
     currentSchoolYear: { type: Number, default: null },
+    // Slim institution list for the school-year forms (sent for students only).
+    institutions: { type: Array, default: () => [] },
 });
 
 const { t, locale } = useI18n();
@@ -34,6 +36,17 @@ const { themeVersion } = useChartTheme();
 const years = computed(() => props.player.academic_years ?? []);
 const newestFirst = computed(() => [...years.value].reverse());
 const hasRecords = computed(() => years.value.some((y) => y.records?.length));
+
+// Institutions for the pickers: the server's list plus any quick-added since
+// the page loaded (the next page visit brings them from the server anyway).
+const addedInstitutions = ref([]);
+const institutionList = computed(() => {
+    const known = new Set(props.institutions.map((i) => i.id));
+    return [...props.institutions, ...addedInstitutions.value.filter((i) => !known.has(i.id))];
+});
+function onInstitutionAdded(institution) {
+    addedInstitutions.value.push(institution);
+}
 
 const fmt = (value) => (value === null || value === undefined ? '—' : Number(value).toFixed(2));
 const passes = (grade, scale) => Number(grade) >= Number(scale) / 2;
@@ -49,7 +62,7 @@ const rows = computed(() => newestFirst.value.map((year) => ({
 const currentSchool = computed(() => {
     const y = years.value.at(-1);
     if (!y) return '';
-    return [y.education_level ? t(`education_level_${y.education_level}`) : null, y.institution, y.field_of_study]
+    return [y.education_level ? t(`education_level_${y.education_level}`) : null, y.institution_label, y.field_of_study]
         .filter(Boolean).join(' · ');
 });
 
@@ -201,7 +214,7 @@ const gradeClass = (grade, scale) => (passes(grade, scale) ? 'text-emerald-700 d
             <template #title="{ item }"><bdi dir="ltr" class="tabular-nums">{{ yearLabel(item.year.academic_year) }}</bdi></template>
             <template #meta="{ item }">
                 <span v-if="item.year.education_level">{{ t(`education_level_${item.year.education_level}`) }}</span>
-                <span v-if="item.year.institution">{{ item.year.institution }}</span>
+                <span v-if="item.year.institution_label">{{ item.year.institution_label }}</span>
                 <span v-if="item.year.field_of_study">{{ item.year.field_of_study }}</span>
             </template>
             <template #aside="{ item }">
@@ -258,7 +271,7 @@ const gradeClass = (grade, scale) => (passes(grade, scale) ? 'text-emerald-700 d
                     <tr v-for="{ year: y, cells } in rows" :key="y.id" class="align-top">
                         <td class="whitespace-nowrap px-3 py-3 text-sm font-medium tabular-nums text-slate-700 dark:text-slate-200"><bdi dir="ltr">{{ yearLabel(y.academic_year) }}</bdi></td>
                         <td class="whitespace-nowrap px-3 py-3 text-sm text-slate-700 dark:text-slate-200">{{ y.education_level ? t(`education_level_${y.education_level}`) : '—' }}</td>
-                        <td class="px-3 py-3 text-sm text-slate-600 dark:text-slate-300">{{ y.institution || '—' }}</td>
+                        <td class="px-3 py-3 text-sm text-slate-600 dark:text-slate-300">{{ y.institution_label || '—' }}</td>
                         <td class="px-3 py-3 text-sm text-slate-600 dark:text-slate-300">{{ y.field_of_study || '—' }}</td>
                         <td v-for="cell in cells" :key="cell.period" class="px-2 py-2 text-center">
                             <component :is="canEdit ? 'button' : 'div'" v-if="cell.record" :type="canEdit ? 'button' : undefined"
@@ -305,9 +318,12 @@ const gradeClass = (grade, scale) => (passes(grade, scale) ? 'text-emerald-700 d
             :certificate-thresholds="certificateThresholds"
             :preset="gradePreset"
             :current-school-year="currentSchoolYear"
+            :institutions="institutionList"
             @close="gradeOpen = false"
+            @institution-added="onInstitutionAdded"
         />
-        <AcademicYearModal :show="yearOpen" :player="player" :year="editingYear" @close="yearOpen = false" />
+        <AcademicYearModal :show="yearOpen" :player="player" :year="editingYear" :years="years" :institutions="institutionList"
+            @close="yearOpen = false" @institution-added="onInstitutionAdded" />
         <ConfirmModal
             :show="removingYearId !== null"
             :title="t('delete_year')"

@@ -45,7 +45,7 @@ Click “Save”. Next to the document, “2 / 4 copies” and “Incomplete” 
 When the player brings the two missing copies, click the button with two arrows under “Photo”, named “Renew”. Check that the number is 4, then click “Save”.
 
 :::tip
-If you put the player's picture in their file, “Photo” counts as received on its own. Without a picture, record it with the button, as we did here.
+If you put the player's picture in their file, “Photo” counts as received on its own. The receive button stays, so you can still record the paper copies: once recorded, their count matters like any other document.
 :::
 
 :::tip

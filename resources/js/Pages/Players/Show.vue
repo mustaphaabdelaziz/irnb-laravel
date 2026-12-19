@@ -20,6 +20,8 @@ import AcademicSection from '@/Pages/Players/Partials/AcademicSection.vue';
 import AttendanceSection from '@/Pages/Players/Partials/AttendanceSection.vue';
 import MatchesSection from '@/Pages/Players/Partials/MatchesSection.vue';
 import HandoutsSection from '@/Pages/Players/Partials/HandoutsSection.vue';
+import ChangeOwedCard from '@/Pages/Players/Partials/ChangeOwedCard.vue';
+import FamilySection from '@/Pages/Players/Partials/FamilySection.vue';
 import PlayerDocumentsCard from '@/Components/PlayerDocumentsCard.vue';
 import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
@@ -30,6 +32,7 @@ import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
 import { ref, computed, watch } from 'vue';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { paymentMethodOptions, paymentStatusColor } from '@/lib/statusLabels';
+import { statementSubs, syncTicked } from '@/lib/paymentsStatement';
 import { useCan } from '@/Composables/useCan';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import { useIsPhone } from '@/Composables/useIsPhone';
@@ -50,12 +53,16 @@ const props = defineProps({
     // payments or registers, and the page hides the whole money block.
     canSeeMoney: { type: Boolean, default: false },
     totalDebt: { type: Number, default: 0 },
+    // What the club owes the player (change kept from a payment); null without the money block.
+    changeOwed: { type: Object, default: null },
     transactions: { type: Array, default: () => [] },
     availableSubscriptions: { type: Array, default: () => [] },
     financeAccounts: { type: Array, default: () => [] },
     defaultFinanceAccountId: { type: [Number, String], default: '' },
     certificateThresholds: { type: Object, default: () => ({}) },
     currentSchoolYear: { type: Number, default: null },
+    // Institutions for the academic section's pickers; [] for non-students.
+    institutions: { type: Array, default: () => [] },
     // null when the viewer lacks documents/view (the server does not send it).
     documents: { type: Object, default: null },
     // Free items handed to the player; null without handouts/view.
@@ -92,6 +99,29 @@ const documentBranches = computed(() => documentTabs.value.map((tab) => ({
 const shownDocuments = computed(() => documentTabs.value.find((tab) => tab.branch_id === shownBranchId.value) ?? props.documents);
 
 const subscriptions = computed(() => props.player?.player_subscriptions ?? []);
+
+// Payments statement (كشف الدفعات): every subscription starts ticked; one
+// print button sends the ticked ones (owner decision 2026-12-18). Same right
+// as a single ticket: Transactions → view.
+const canPrintStatement = computed(() => can('transactions', 'view'));
+const subscriptionIds = computed(() => subscriptions.value.map((sub) => sub.id));
+const statementTicked = ref([...subscriptionIds.value]);
+watch(subscriptionIds, (ids, previous) => {
+    statementTicked.value = syncTicked(statementTicked.value, previous ?? [], ids);
+});
+const statementIds = computed(() => statementSubs(statementTicked.value, subscriptionIds.value));
+const allStatementTicked = computed(() => subscriptionIds.value.length > 0 && statementIds.value.length === subscriptionIds.value.length);
+const statementHref = computed(() => (statementIds.value.length
+    ? route('players.payments-statement', { player: props.player.id, subs: statementIds.value })
+    : null));
+function toggleStatementAll() {
+    statementTicked.value = allStatementTicked.value ? [] : [...subscriptionIds.value];
+}
+function toggleStatement(id) {
+    statementTicked.value = statementTicked.value.includes(id)
+        ? statementTicked.value.filter((ticked) => ticked !== id)
+        : [...statementTicked.value, id];
+}
 const transactions = computed(() => props.transactions ?? []);
 const { accountLabel } = useFinanceAccountLabel();
 
@@ -162,6 +192,8 @@ const paymentForm = useForm({
     category: 'subscription',
     description: '',
     is_exempt: false,
+    // What is paid beyond what is due: change owed to the player (default) or a donation.
+    surplus_mode: 'change',
 });
 
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -319,16 +351,24 @@ function paymentStatus(sub) {
 // Edit a payment = archive the original + record a new one (handled server-side).
 const showEditModal = ref(false);
 const editingId = ref(null);
-const editForm = useForm({ amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
+const editForm = useForm({ amount: '', change_amount: '', payment_method: 'cash', finance_account_id: '', description: '' });
+// The row takes its hand-over's open change along: the pencil can set it again (owner 2026-12-19).
+const editCarriesChange = ref(false);
 
 function openEdit(tx) {
     // The payment form below writes player income: other rows use the transaction form.
-    if (!tx.is_player_payment) {
+    // A payment made with change owed (copy_locked) goes there too: its money is
+    // locked, only its note changes (spec 2026-12-18, P5).
+    if (!tx.is_player_payment || tx.copy_locked) {
         router.visit(route('transactions.edit', tx.id));
         return;
     }
     editingId.value = tx.id;
+    // This line's payment, as everywhere a correction is typed. The change the
+    // hand-over left has its own box; '' (no box) keeps it as it was.
     editForm.amount = tx.amount;
+    editCarriesChange.value = tx.change_amount !== null && tx.change_amount !== undefined;
+    editForm.change_amount = editCarriesChange.value ? tx.change_amount : '';
     editForm.payment_method = tx.payment_method || 'cash';
     editForm.finance_account_id = tx.finance_account_id || props.defaultFinanceAccountId || '';
     editForm.description = tx.description || '';
@@ -546,6 +586,15 @@ function formatPlainDate(val) {
                         </div>
                     </div>
 
+                    <ChangeOwedCard
+                        v-if="canSeeMoney && changeOwed"
+                        :player="player"
+                        :change-owed="changeOwed"
+                        :obligations="subscriptions"
+                        :finance-accounts="financeAccounts"
+                        :default-finance-account-id="defaultFinanceAccountId"
+                    />
+
                     <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800" data-help="player-actions">
                         <IconButton :href="route('players.edit', player.id)" icon="pencil" :label="t('edit_player')" data-help="player-edit" />
                         <IconButton v-if="cardRegistrations.length > 1" icon="idcard" :label="t('member_card')" @click="showCardPicker = true" />
@@ -555,8 +604,11 @@ function formatPlainDate(val) {
                 </div>
             </div>
 
+            <!-- Family situation: father, mother, parents (owner 2026-12-18) -->
+            <FamilySection :player="player" />
+
             <!-- Studies: only students carry an education section -->
-            <AcademicSection v-if="player.is_student" :player="player" :branch-id="shownBranchId" :certificate-thresholds="certificateThresholds" :current-school-year="currentSchoolYear" />
+            <AcademicSection v-if="player.is_student" :player="player" :branch-id="shownBranchId" :certificate-thresholds="certificateThresholds" :current-school-year="currentSchoolYear" :institutions="institutions" />
 
             <!-- Attendance: fetches its own data (attendance/view) after the profile has painted -->
             <AttendanceSection v-if="can('attendance', 'view')" :player="player" />
@@ -580,13 +632,21 @@ function formatPlainDate(val) {
                 <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('subscriptions') }}</h3>
                     <div class="flex items-center gap-2">
+                        <!-- No href when nothing is ticked: a disabled button instead of a dead link. -->
+                        <IconButton v-if="canPrintStatement && subscriptions.length" :href="statementHref" external target="_blank" icon="print" :label="t('receipts.print_statement')" size="sm" :disabled="!statementHref" data-help="player-subs-print" />
                         <IconButton v-if="can('subscriptions', 'edit')" icon="money" :label="t('assign_subscription')" variant="primary" size="sm" @click="showAssignSubModal = true" />
                         <IconButton v-if="can('subscriptions', 'edit')" icon="plus" :label="t('add_previous_debt')" size="sm" data-help="player-add-previous-debt" @click="showAddDebtModal = true" />
                     </div>
                 </div>
                 <div v-if="!subscriptions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_data') }}</div>
                 <!-- Phones: one card per subscription (PhoneCardList), same pattern as the players list -->
-                <PhoneCardList v-else-if="isPhone" bare :items="subscriptions">
+                <template v-else-if="isPhone">
+                <label v-if="canPrintStatement" class="flex items-center gap-3 border-b border-slate-100 px-4 py-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                    <input type="checkbox" :checked="allStatementTicked" @change="toggleStatementAll"
+                        class="h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                    {{ t('select_all') }}
+                </label>
+                <PhoneCardList bare :items="subscriptions" :selected="canPrintStatement ? statementTicked : null" :select-label="() => t('receipts.statement_row')" @toggle="toggleStatement">
                     <template #title="{ item }">
                         {{ item.subscription?.name || item.label || '-' }}
                         <span v-if="item.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
@@ -610,10 +670,15 @@ function formatPlainDate(val) {
                         <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" icon-only @click="askRemoveSub(item)" />
                     </template>
                 </PhoneCardList>
+                </template>
                 <div v-else class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-950">
                             <tr>
+                                <th v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                    <input type="checkbox" :checked="allStatementTicked" :aria-label="t('select_all')" @change="toggleStatementAll"
+                                        class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                </th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('subscription') }}</th>
                                 <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('year') }}</th>
                                 <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
@@ -626,6 +691,10 @@ function formatPlainDate(val) {
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                             <tr v-for="(sub, subIndex) in subscriptions" :key="sub.id">
+                                <td v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                    <input type="checkbox" :checked="statementTicked.includes(sub.id)" :aria-label="t('receipts.statement_row')" @change="toggleStatement(sub.id)"
+                                        class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                </td>
                                 <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
                                     {{ sub.subscription?.name || sub.label || '-' }}
                                     <span v-if="sub.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
@@ -817,9 +886,19 @@ function formatPlainDate(val) {
                     <div v-if="showAmountField" data-help="payment-amount">
                         <InputLabel :value="t('amount')" />
                         <TextInput v-model="paymentForm.amount" type="number" step="0.01" min="0" class="mt-1 w-full" :required="showAmountField" />
-                        <p v-if="paymentForm.category !== 'donation' && allocation.extra > 0" data-help="payment-donation-warning" class="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                            {{ t('payment_extra_donation', { amount: formatMoney(allocation.extra) }) }}
-                        </p>
+                        <fieldset v-if="paymentForm.category !== 'donation' && allocation.extra > 0" data-help="payment-surplus" class="mt-2 rounded-lg bg-amber-50 p-3 text-sm dark:bg-amber-900/20">
+                            <legend class="sr-only">{{ t('change.surplus_title', { amount: formatMoney(allocation.extra) }) }}</legend>
+                            <p aria-hidden="true" class="text-xs font-medium text-amber-800 dark:text-amber-300">{{ t('change.surplus_title', { amount: formatMoney(allocation.extra) }) }}</p>
+                            <label class="mt-2 flex items-start gap-2 text-slate-700 dark:text-slate-200">
+                                <input v-model="paymentForm.surplus_mode" type="radio" value="change" class="mt-0.5 border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                <span>{{ t('change.surplus_change') }}</span>
+                            </label>
+                            <label class="mt-1 flex items-start gap-2 text-slate-700 dark:text-slate-200">
+                                <input v-model="paymentForm.surplus_mode" type="radio" value="donation" class="mt-0.5 border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                <span>{{ t('change.surplus_donation') }}</span>
+                            </label>
+                            <InputError :message="paymentForm.errors.surplus_mode" class="mt-1" />
+                        </fieldset>
                         <InputError :message="paymentForm.errors.amount" class="mt-1" />
                     </div>
                     <div data-help="payment-method">
@@ -862,6 +941,12 @@ function formatPlainDate(val) {
                         <InputLabel :value="t('amount')" />
                         <TextInput v-model="editForm.amount" type="number" step="0.01" min="0" class="mt-1 w-full" required />
                         <InputError :message="editForm.errors.amount" class="mt-1" />
+                    </div>
+                    <div v-if="editCarriesChange" data-help="payment-edit-change">
+                        <InputLabel :value="t('change.edit_amount')" for="payment-edit-change" />
+                        <TextInput id="payment-edit-change" v-model="editForm.change_amount" type="number" step="0.01" min="0" class="mt-1 w-full" required />
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('change.edit_hint') }}</p>
+                        <InputError :message="editForm.errors.change_amount" class="mt-1" />
                     </div>
                     <div>
                         <InputLabel :value="t('payment_method')" />

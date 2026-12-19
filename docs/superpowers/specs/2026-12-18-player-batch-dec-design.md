@@ -166,7 +166,7 @@ its own plan, branch and merge. Order: P1 → P5 (smallest and most urgent first
 - Title **كشف الدفعات** / Relevé des paiements / Payments statement, with the line "not a
   receipt". **No** `ReceiptPrinter` log, no verify code, no ORIGINAL/DUPLICATA.
 - Subscription ids not belonging to the player → 404. Same money gate as the rest of the
-  player finance card (Finance → view).
+  player finance card (Transactions → view, as for the per-payment ticket).
 - Per-payment tickets in the transaction history stay unchanged.
 
 ## P5 — Change owed to the player

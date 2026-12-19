@@ -20,6 +20,7 @@ final class FinanceSection implements Section
     public function build(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $base = Transaction::query()
+            ->countsInResults()
             ->where('archived', false)
             ->whereDate('transaction_date', '>=', $from->toDateString())
             ->whereDate('transaction_date', '<=', $to->toDateString());

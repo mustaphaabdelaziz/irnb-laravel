@@ -50,6 +50,7 @@ return [
         'venues' => 'venues',
         'activity-types' => 'activity_types',
         'suppliers' => 'suppliers',
+        'institutions' => 'institutions',
         'coaches' => 'coaches',
         'settings' => 'settings',
     ],
@@ -62,6 +63,8 @@ return [
 
         // "stats" is not a view verb: reading the club statistics needs games/view only.
         'games.stats' => ['games', 'view'],
+        // The wilaya/commune lists only serve the institutions quick add.
+        'institutions.geo' => ['institutions', 'add'],
 
         // Money on the player page follows the money modules (owner decision D2,
         // docs/superpowers/specs/2026-12-14-money-gate-design.md): payments
@@ -71,6 +74,9 @@ return [
         'players.transactions.store' => ['transactions', 'add'],
         'players.transactions.update' => ['transactions', 'edit'],
         'players.transactions.cancel' => ['transactions', 'delete'],
+        // Settling change owed to a player moves caisse money: Finance → add.
+        'players.change.give-back' => ['finance', 'add'],
+        'players.change.apply' => ['finance', 'add'],
         'players.subscriptions.store' => ['subscriptions', 'edit'],
         'players.subscriptions.update' => ['subscriptions', 'edit'],
         'players.subscriptions.destroy' => ['subscriptions', 'edit'],
@@ -158,6 +164,9 @@ return [
         'transactions.receipt' => ['transactions', 'view'],
         // Printing a ticket or checking a paper receipt only reads (the print log is a side record).
         'transactions.ticket' => ['transactions', 'view'],
+        // The payments statement of ticked subscriptions is the same money as a ticket: Transactions → view,
+        // never the players module (money gate, docs/superpowers/specs/2026-12-14-money-gate-design.md).
+        'players.payments-statement' => ['transactions', 'view'],
         'receipts.verify' => ['transactions', 'view'],
         // Approving is its own right (Role::EXTRA_ACTIONS); paying and cancelling are edits.
         'payment-orders.approve' => ['payment_orders', 'approve'],

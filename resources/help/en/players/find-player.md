@@ -36,6 +36,10 @@ Click his name in the list: “بن علي أحمد بن محمد بن الطا�
 You can also type the family name, the father's name or the membership number. Write the hamza as in the player's file: “احمد” without a hamza does not find “أحمد”.
 :::
 
+:::tip
+To find orphans, pick in the “Family situation” filter: “Orphan of father”, “Orphan of mother” or “Orphan (father or mother)”. For parents who are divorced or separated, pick “Parents divorced or separated”.
+:::
+
 :::warning
 The app keeps your search and filters, even after you close it. Can't find a player you know? Click the red button next to the filters, named “Clear filters”.
 :::

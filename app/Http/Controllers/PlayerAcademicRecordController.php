@@ -22,7 +22,7 @@ class PlayerAcademicRecordController extends Controller
         DB::transaction(function () use ($request, $player, $data) {
             $year = $player->academicYears()->firstOrCreate(
                 ['academic_year' => (int) $data['academic_year']],
-                Arr::only($data, ['education_level', 'institution', 'field_of_study']),
+                Arr::only($data, ['education_level', 'institution_id', 'field_of_study']),
             );
 
             $record = $year->records()->create(Arr::only($data, ['period', 'gpa', 'certificate', 'remark']));

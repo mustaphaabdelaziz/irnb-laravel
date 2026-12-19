@@ -107,7 +107,7 @@ class DocumentStatsTest extends TestCase
      * Nine players, one situation each (required / received / missing):
      *  a nothing 3/0/3 · b complete 3/3/0 · c medical expiring 3/1/2 ·
      *  d medical expired 3/0/3 · e medical exempt 2/0/2 ·
-     *  f picture + exempt photo 3/1/2 · g exempt photo, no picture 2/0/2 ·
+     *  f picture + exempt photo 2/0/2 · g exempt photo, no picture 2/0/2 ·
      *  h minor 4/0/4 · i optional documents only 3/0/3.
      *
      * @return array<string, Player>
@@ -151,18 +151,18 @@ class DocumentStatsTest extends TestCase
 
         $summary = $this->summary();
 
-        $this->assertSame(26, $summary['required']);
-        $this->assertSame(5, $summary['received']);
+        $this->assertSame(25, $summary['required']);
+        $this->assertSame(4, $summary['received']);
         $this->assertSame(1, $summary['expiring']);
         $this->assertSame(21, $summary['missing']);
-        $this->assertSame(19.2, $summary['pct']);
+        $this->assertSame(16.0, $summary['pct']);
         $this->assertSame(1, $summary['players_complete']);
         $this->assertSame(9, $summary['players_total']);
 
         $types = $this->byType($summary);
         $this->assertSame(['required' => 9, 'received' => 1, 'expiring' => 0, 'missing' => 8, 'pct' => 11.1], $this->counts($types['birth_certificate']));
-        // f's picture settles the photo despite the exempt record; g's exempt photo is not required.
-        $this->assertSame(['required' => 8, 'received' => 2, 'expiring' => 0, 'missing' => 6, 'pct' => 25.0], $this->counts($types['photo']));
+        // f's exempt record beats the picture (2026-12-18), so f and g are not required.
+        $this->assertSame(['required' => 7, 'received' => 1, 'expiring' => 0, 'missing' => 6, 'pct' => 14.3], $this->counts($types['photo']));
         // c's expiring certificate is received; d's expired one is missing; e is exempt.
         $this->assertSame(['required' => 8, 'received' => 2, 'expiring' => 1, 'missing' => 6, 'pct' => 25.0], $this->counts($types['medical_certificate']));
         // Only the minor needs the parental authorization.

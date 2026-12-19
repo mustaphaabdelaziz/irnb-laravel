@@ -171,6 +171,27 @@ class DocumentChecklistRegistrationTest extends TestCase
     }
 
     #[Test]
+    public function a_photo_record_on_one_registration_beats_the_picture_there_only(): void
+    {
+        $photo = DocumentType::where('code', DocumentType::PHOTO)->firstOrFail();
+        $photo->update(['is_active' => true, 'copies' => 2]);
+        $this->medical->update(['is_active' => false]);
+        $player = $this->bothActive();
+
+        Player::query()->whereKey($player->id)->update(['picture_url' => '/media/players/1.jpg']);
+        $player->refresh();
+        $this->received($player, $this->foot, null, $photo)->update(['copies_received' => 1]);
+
+        $this->assertSame(DocumentChecklist::INCOMPLETE, $this->checklist($player, $this->foot)['items'][0]['state']);
+        $this->assertSame(1, $this->missingSql($player, $this->foot));
+
+        $this->assertSame(DocumentChecklist::RECEIVED_SCANNED, $this->checklist($player, $this->swim)['items'][0]['state']);
+        $this->assertSame(0, $this->missingSql($player, $this->swim));
+
+        $this->assertSame(1, $this->missingSql($player));
+    }
+
+    #[Test]
     public function without_a_picture_a_paper_photo_settles_only_its_registration(): void
     {
         $photo = DocumentType::where('code', DocumentType::PHOTO)->firstOrFail();

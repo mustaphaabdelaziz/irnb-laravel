@@ -39,7 +39,10 @@ const isCorrect = props.cancelReason !== null;
 const typeLocked = computed(() => props.coachLocked || !!props.moneyLock || props.playerPayment);
 const categoryLocked = computed(() => !!props.moneyLock || props.playerPayment);
 const amountLocked = computed(() => props.coachLocked || !!props.moneyLock);
-const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment' })[props.moneyLock] || null);
+// A change line (spec 2026-12-18, P5) also keeps its caisse, method, player and date:
+// the change ledger pairs it, and the server ignores those fields.
+const changeLocked = computed(() => props.moneyLock === 'change');
+const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment', change: 'tx.locked_by_change' })[props.moneyLock] || null);
 
 // Today on the user's clock: toISOString() is UTC, a day behind before 1 AM in Algeria.
 const today = localToday;
@@ -163,7 +166,7 @@ function submit() {
                 </div>
                 <div data-help="txf-date">
                     <InputLabel :value="t('date')" />
-                    <TextInput v-model="form.transaction_date" type="date" class="mt-1 w-full" required />
+                    <TextInput v-model="form.transaction_date" type="date" :disabled="changeLocked" class="mt-1 w-full disabled:opacity-50" required />
                     <InputError :message="form.errors.transaction_date" class="mt-1" />
                 </div>
             </div>
@@ -171,7 +174,7 @@ function submit() {
             <div class="grid gap-4 sm:grid-cols-2">
                 <div data-help="txf-caisse">
                     <InputLabel :value="form.transaction_type === 'income' ? t('destination_register') : t('source_register')" />
-                    <select v-model="form.finance_account_id" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm" required>
+                    <select v-model="form.finance_account_id" :disabled="changeLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50" required>
                         <option value="" disabled>{{ t('select_cash_register') }}</option>
                         <!-- Booked on an account the pickers hide (Fonds Initial, inactive caisse): shown, not choosable. -->
                         <option v-if="lockedAccount" :value="lockedAccount.id" disabled>{{ accountLabel(lockedAccount) }}</option>
@@ -186,7 +189,7 @@ function submit() {
                 </div>
                 <div data-help="txf-method">
                     <InputLabel :value="t('payment_method')" />
-                    <select v-model="form.payment_method" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm">
+                    <select v-model="form.payment_method" :disabled="changeLocked" class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm disabled:opacity-50">
                         <option value="cash">{{ t('cash') }}</option>
                         <option value="bank">{{ t('bank_transfer') }}</option>
                         <option value="ccp">CCP</option>
@@ -262,7 +265,8 @@ function submit() {
 
             <div v-if="players.length && (!transaction?.related_entity_type || transaction.related_entity_type === 'Player')" data-help="txf-player">
                 <InputLabel :value="t('player')" />
-                <SearchableSelect v-model="form.related_entity_id" :options="playerOptions" :placeholder="t('search_player')" />
+                <SearchableSelect v-model="form.related_entity_id" :options="playerOptions" :placeholder="t('search_player')" :disabled="changeLocked" />
+                <p v-if="changeLocked" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t(lockHint) }}</p>
                 <!-- Confirms the right person before saving: photo, IDs, category, debt. -->
                 <div v-if="selectedPlayer" class="mt-2 flex items-center gap-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
                     <img v-if="selectedPlayer.picture_url" :src="selectedPlayer.picture_url" alt="" class="h-12 w-12 shrink-0 rounded-full object-cover" />

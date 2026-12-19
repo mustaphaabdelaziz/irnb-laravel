@@ -36,6 +36,10 @@ Cliquez sur son nom dans la liste : « بن علي أحمد بن محمد بن �
 Vous pouvez aussi taper le nom de famille, le nom du père ou le numéro d'adhésion. Écrivez la hamza comme dans la fiche du joueur : « احمد » sans hamza ne trouve pas « أحمد ».
 :::
 
+:::tip
+Pour trouver les orphelins, choisissez dans le filtre « Situation familiale » : « Orphelin de père », « Orphelin de mère » ou « Orphelin (père ou mère) ». Pour les parents divorcés ou séparés, choisissez « Parents divorcés ou séparés ».
+:::
+
 :::warning
 L'application garde la recherche et les filtres, même après sa fermeture. Vous ne trouvez pas un joueur que vous connaissez ? Cliquez sur le bouton rouge à côté des filtres, nommé « Effacer les filtres ».
 :::

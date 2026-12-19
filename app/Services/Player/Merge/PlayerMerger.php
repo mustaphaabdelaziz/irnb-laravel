@@ -41,6 +41,7 @@ class PlayerMerger
         ['branch_player', 'player_id'],
         ['player_documents', 'player_id'],
         ['player_handouts', 'player_id'],
+        ['player_change_owed', 'player_id'],
     ];
 
     /** Pivots: the duplicate's row goes when the keeper already has the same one. */

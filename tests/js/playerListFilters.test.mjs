@@ -35,6 +35,13 @@ test('savedPlayerFilters keeps the list parameters only', () => {
     assert.equal(savedPlayerFilters(storage('[1]')), null);
 });
 
+test('the family situation filter is remembered', () => {
+    assert.deepEqual(
+        savedPlayerFilters(storage('{"family_situation":["orphan","parents_apart"],"per_page":"50"}')),
+        { family_situation: ['orphan', 'parents_apart'], per_page: '50' },
+    );
+});
+
 test('savedEquipmentFilters keeps the equipment list parameters only', async () => {
     const { EQUIPMENT_FILTERS_KEY, savedEquipmentFilters } = await import('../../resources/js/lib/playerListFilters.js');
     const store = (value) => ({ getItem: (key) => (key === EQUIPMENT_FILTERS_KEY ? value : null) });

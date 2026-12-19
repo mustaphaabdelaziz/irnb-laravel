@@ -38,5 +38,9 @@ Roll the mouse wheel toward you, or slide two fingers on the touchpad. On a phon
 :::
 
 :::tip
+The “Family situation” card shows the father's, the mother's and the parents' status. If either parent is deceased, an “Orphan” label shows next to its title. Not filled in yet? Click “Fill in the family situation”.
+:::
+
+:::tip
 Can't see a section a colleague sees? Each section shows only to people with the right permission. Ask the club manager for it.
 :::

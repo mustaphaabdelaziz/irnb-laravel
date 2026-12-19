@@ -2,14 +2,14 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from '@/Components/Icon.vue';
-import IconButton from '@/Components/IconButton.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import Modal from '@/Components/Modal.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
 /**
- * "Print academic results": pick a category (or all) and a school year, then
- * open the PDF — one sheet per category, students ranked by year average.
+ * "Print academic results" window: pick a category (or all) and a school year,
+ * then open the PDF — one sheet per category, students ranked by year average.
+ * The page opens it through the exposed open() (from its print menu).
  */
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -33,6 +33,8 @@ function open() {
     show.value = true;
 }
 
+defineExpose({ open });
+
 const href = computed(() => route('players.academic-results', {
     school_year: schoolYear.value,
     ...(categoryId.value ? { category_id: categoryId.value } : {}),
@@ -40,7 +42,6 @@ const href = computed(() => route('players.academic-results', {
 </script>
 
 <template>
-    <IconButton icon="print" :label="t('print_academic_results')" @click="open" />
 
     <Teleport to="body">
         <Modal :show="show" @close="show = false" max-width="md">

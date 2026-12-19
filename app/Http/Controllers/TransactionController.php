@@ -21,6 +21,7 @@ use App\Services\Activity\ActivityRecorder;
 use App\Services\Coaches\CoachLedger;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
+use App\Services\Finance\PlayerChangeLedger;
 use App\Services\Finance\TransactionCanceller;
 use App\Services\Finance\TransactionChanges;
 use App\Services\Finance\TransactionHistory;
@@ -93,7 +94,11 @@ class TransactionController extends Controller
             ->through(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
         $locked = Transaction::copyLockedIds($transactions->getCollection()->pluck('id'));
-        $transactions->getCollection()->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id])));
+        // The last payment of a hand-over that left change takes it along when cancelled: the dialog says so.
+        $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds($transactions->getCollection());
+        $transactions->getCollection()->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id]))
+            ->setAttribute('cancels_change', ($cancelsChange[$transaction->id] ?? null) === 'source')
+            ->setAttribute('cancels_change_direct', ($cancelsChange[$transaction->id] ?? null) === 'direct'));
 
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
@@ -171,6 +176,9 @@ class TransactionController extends Controller
         TransactionTitle::decorate($transaction);
         $transaction->append('is_player_payment');
         $transaction->setAttribute('copy_locked', $this->linkRefusal($transaction) !== null);
+        $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds([$transaction])[$transaction->id] ?? null;
+        $transaction->setAttribute('cancels_change', $cancelsChange === 'source');
+        $transaction->setAttribute('cancels_change_direct', $cancelsChange === 'direct');
 
         $history = TransactionHistory::entries($transaction);
 
@@ -293,6 +301,11 @@ class TransactionController extends Controller
             unset($validated['related_entity_type'], $validated['related_entity_id']);
         }
         unset($validated['receipt']);
+        // A change line stays with its player, caisse, method and date: the change
+        // ledger pairs them, and a pair must not split across two seasons.
+        if ($transaction->isChangeLocked()) {
+            unset($validated['related_entity_type'], $validated['related_entity_id'], $validated['finance_account_id'], $validated['payment_method'], $validated['transaction_date']);
+        }
         $this->assertCoachPaymentKept($transaction, $validated);
 
         if ($transaction->archived) {
@@ -515,7 +528,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    /** Cancel several at once, with one reason. Closed-season rows are skipped and counted. */
+    /** Cancel several at once, with one reason. Closed-season rows are skipped, settled change refused; both counted. */
     public function bulkCancel(Request $request, TransactionCanceller $canceller): RedirectResponse
     {
         $validated = $request->validate([
@@ -525,13 +538,16 @@ class TransactionController extends Controller
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        [$count, $skipped] = $canceller->cancelMany($validated['ids'], $request->user(), $validated['reason']);
-        $params = ['count' => $count, 'skipped' => $skipped];
+        [$count, $skipped, $refused] = $canceller->cancelMany($validated['ids'], $request->user(), $validated['reason']);
+        $params = ['count' => $count, 'skipped' => $skipped, 'refused' => $refused];
+        $key = match (true) {
+            $skipped > 0 && $refused > 0 => 'flash.transactions_archived_some_skipped_and_refused',
+            $refused > 0 => 'flash.transactions_archived_some_change_refused',
+            $skipped > 0 => 'flash.transactions_archived_some_skipped',
+            default => 'flash.transactions_archived',
+        };
 
-        return back()->with(
-            $count === 0 ? 'error' : 'success',
-            ['key' => $skipped === 0 ? 'flash.transactions_archived' : 'flash.transactions_archived_some_skipped', 'params' => $params],
-        );
+        return back()->with($count === 0 ? 'error' : 'success', ['key' => $key, 'params' => $params]);
     }
 
     /**
@@ -543,6 +559,10 @@ class TransactionController extends Controller
      */
     private function copyRefusal(Transaction $transaction): string|array|null
     {
+        if ($transaction->isChangeLocked()) {
+            return 'flash.transaction_locked_change';
+        }
+
         return $transaction->is_player_payment
             ? 'flash.transaction_copy_player_page'
             : $this->linkRefusal($transaction);
@@ -567,6 +587,7 @@ class TransactionController extends Controller
                 'params' => ['reference' => PaymentOrder::where('transaction_id', $transaction->id)->first()?->reference ?? ''],
             ],
             'equipment' => 'flash.transaction_locked_equipment',
+            'change' => 'flash.transaction_locked_change',
             default => null,
         };
     }
@@ -575,6 +596,7 @@ class TransactionController extends Controller
     private function moneyLock(Transaction $transaction): ?string
     {
         return match (true) {
+            $transaction->isChangeLocked() => 'change',
             PaymentOrder::where('transaction_id', $transaction->id)->exists() => 'payment_order',
             EquipmentItem::where('purchase_transaction_id', $transaction->id)->exists() => 'equipment',
             default => null,

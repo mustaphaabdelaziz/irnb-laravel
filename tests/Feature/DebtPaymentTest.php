@@ -45,13 +45,14 @@ class DebtPaymentTest extends TestCase
         return $sub;
     }
 
-    private function payDebt(Player $player, float $amount): TestResponse
+    private function payDebt(Player $player, float $amount, array $extra = []): TestResponse
     {
         return $this->actingAs($this->admin())
             ->post(route('players.transactions.store', $player), [
                 'amount' => $amount,
                 'category' => 'debt_payment',
                 'payment_method' => 'cash',
+                ...$extra,
             ]);
     }
 
@@ -84,7 +85,7 @@ class DebtPaymentTest extends TestCase
         $player = $this->makePlayer();
         $sub = $this->owe($player, 2024, 2000);
 
-        $this->payDebt($player, 2600)->assertRedirect()->assertSessionHasNoErrors();
+        $this->payDebt($player, 2600, ['surplus_mode' => 'donation'])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertSame(2000.0, (float) $sub->fresh()->amount_paid);
         $this->assertSame(0.0, (float) $player->fresh()->outstanding_debt);

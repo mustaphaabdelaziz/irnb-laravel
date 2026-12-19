@@ -18,6 +18,7 @@ final class FieldMerge
         'firstname', 'lastname', 'nickname', 'father', 'grandfather', 'birthdate', 'gender', 'picture',
         'email', 'city', 'wilaya_id', 'is_student', 'member_job_id',
         'health_medical_conditions', 'health_blood_group_rhesus',
+        'father_status', 'mother_status', 'parents_status',
     ];
 
     /** @return list<array{field:string, keeper:?string, duplicate:?string, mode:string}> */

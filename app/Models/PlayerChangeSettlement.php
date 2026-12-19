@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesClubDates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PlayerChangeSettlement extends Model
 {
+    use SerializesClubDates;
+
     public const CASH_BACK = 'cash_back';
 
     public const APPLIED = 'applied';

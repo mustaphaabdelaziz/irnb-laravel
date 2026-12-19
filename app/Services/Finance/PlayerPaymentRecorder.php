@@ -3,6 +3,7 @@
 namespace App\Services\Finance;
 
 use App\Models\Player;
+use App\Models\PlayerChangeOwed;
 use App\Models\PlayerSubscription;
 use App\Models\Transaction;
 use DateTimeInterface;
@@ -12,10 +13,16 @@ use Illuminate\Support\Str;
 
 class PlayerPaymentRecorder
 {
+    /** What is paid beyond what is due becomes change the club owes the player (spec 2026-12-18, P5). */
+    public const SURPLUS_CHANGE = 'change';
+
+    /** What is paid beyond what is due becomes a donation from the player. */
+    public const SURPLUS_DONATION = 'donation';
+
     /**
      * Record a subscription payment. Any amount beyond the subscription's remaining
-     * balance is split off into a player-level donation that shares the payment's
-     * group, so both print on one receipt.
+     * balance is split off (a change_owed line or a donation, see $surplus) and
+     * shares the payment's group, so both print on one receipt.
      *
      * @return list<Transaction> the created transactions, the subscription payment first
      */
@@ -28,14 +35,15 @@ class PlayerPaymentRecorder
         ?int $userId,
         ?int $financeAccountId,
         ?DateTimeInterface $date = null,
+        string $surplus = self::SURPLUS_DONATION,
     ): array {
-        return DB::transaction(function () use ($sub, $player, $amount, $method, $description, $userId, $financeAccountId, $date) {
+        return DB::transaction(function () use ($sub, $player, $amount, $method, $description, $userId, $financeAccountId, $date, $surplus) {
             $created = [];
             // remaining_amount is discount- and exemption-aware: only what is
-            // genuinely still owed may land on the subscription, the rest is a donation.
+            // genuinely still owed may land on the subscription, the rest is surplus.
             $remaining = (float) $sub->remaining_amount;
             $subPortion = min($amount, $remaining);
-            $donationPortion = round($amount - $subPortion, 2);
+            $surplusPortion = round($amount - $subPortion, 2);
 
             if ($subPortion > 0) {
                 // Status is judged against what is owed after any discount, so paying
@@ -62,14 +70,13 @@ class PlayerPaymentRecorder
                 $created[] = $transaction;
             }
 
-            if ($donationPortion > 0) {
-                $created[] = $this->playerLevel($player, 'donation', $donationPortion, $method, $description, $userId, $financeAccountId, $date);
+            if ($surplusPortion > 0) {
+                $created[] = $this->surplus($player, $surplusPortion, $surplus, $method, $description, $userId, $financeAccountId, $date);
             }
 
-            // The payment and its donation are one hand-over of money: one receipt.
+            // The payment and its surplus are one hand-over of money: one receipt.
             if (count($created) > 1) {
-                Transaction::whereKey(array_map(fn (Transaction $t) => $t->id, $created))
-                    ->update(['payment_group' => (string) Str::uuid()]);
+                $this->groupLines($created);
             }
 
             return $created;
@@ -79,7 +86,7 @@ class PlayerPaymentRecorder
     /**
      * Pay several subscriptions with one amount, in the order given: each is paid
      * in full before the next, so only the last one reached can end up partial.
-     * What is left after all of them becomes a donation. The transactions share
+     * What is left after all of them is surplus (see $surplus). The transactions share
      * a payment group, printed as one receipt.
      *
      * @param  Collection<int, PlayerSubscription>  $subs
@@ -94,6 +101,7 @@ class PlayerPaymentRecorder
         ?int $userId,
         ?int $financeAccountId,
         ?DateTimeInterface $date = null,
+        string $surplus = self::SURPLUS_DONATION,
     ): array {
         $created = [];
         $left = $amount;
@@ -109,12 +117,11 @@ class PlayerPaymentRecorder
         }
 
         if ($left > 0) {
-            $created[] = $this->playerLevel($player, 'donation', $left, $method, $description, $userId, $financeAccountId, $date);
+            $created[] = $this->surplus($player, $left, $surplus, $method, $description, $userId, $financeAccountId, $date);
         }
 
         if (count($created) > 1) {
-            Transaction::whereKey(array_map(fn (Transaction $t) => $t->id, $created))
-                ->update(['payment_group' => (string) Str::uuid()]);
+            $this->groupLines($created);
         }
 
         return $created;
@@ -122,7 +129,7 @@ class PlayerPaymentRecorder
 
     /**
      * «دفع دين»: the amount settles the player's unpaid obligations oldest season
-     * first (see group); what is left over becomes a donation on the same receipt.
+     * first (see group); what is left over is surplus on the same receipt.
      *
      * @return list<Transaction>
      */
@@ -134,6 +141,7 @@ class PlayerPaymentRecorder
         ?int $userId,
         ?int $financeAccountId,
         ?DateTimeInterface $date = null,
+        string $surplus = self::SURPLUS_DONATION,
     ): array {
         return DB::transaction(fn () => $this->group(
             $this->unpaidOldestFirst($player),
@@ -144,6 +152,7 @@ class PlayerPaymentRecorder
             $userId,
             $financeAccountId,
             $date,
+            $surplus,
         ));
     }
 
@@ -188,5 +197,51 @@ class PlayerPaymentRecorder
             'finance_account_id' => $financeAccountId,
             'status' => 'Paid',
         ]);
+    }
+
+    /**
+     * What was paid beyond what was due. Change: an income change_owed line in
+     * the same caisse (the full cash is in it) plus the row the club settles
+     * later. Donation: a player-level donation, as before.
+     */
+    private function surplus(
+        Player $player,
+        float $amount,
+        string $mode,
+        ?string $method,
+        ?string $description,
+        ?int $userId,
+        ?int $financeAccountId,
+        ?DateTimeInterface $date,
+    ): Transaction {
+        if ($mode !== self::SURPLUS_CHANGE) {
+            return $this->playerLevel($player, 'donation', $amount, $method, $description, $userId, $financeAccountId, $date);
+        }
+
+        $line = $this->playerLevel($player, Transaction::CHANGE_OWED, $amount, $method, $description, $userId, $financeAccountId, $date);
+
+        PlayerChangeOwed::create([
+            'player_id' => $player->id,
+            'amount' => $amount,
+            'settled_amount' => 0,
+            'source_transaction_id' => $line->id,
+            'status' => PlayerChangeOwed::OPEN,
+        ]);
+
+        return $line;
+    }
+
+    /**
+     * One payment group for these lines; a change row follows its line's group.
+     *
+     * @param  list<Transaction>  $created
+     */
+    private function groupLines(array $created): void
+    {
+        $ids = array_map(fn (Transaction $t) => $t->id, $created);
+        $group = (string) Str::uuid();
+
+        Transaction::whereKey($ids)->update(['payment_group' => $group]);
+        PlayerChangeOwed::whereIn('source_transaction_id', $ids)->update(['payment_group' => $group]);
     }
 }

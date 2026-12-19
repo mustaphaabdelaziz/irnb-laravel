@@ -189,6 +189,8 @@ const paymentForm = useForm({
     category: 'subscription',
     description: '',
     is_exempt: false,
+    // What is paid beyond what is due: change owed to the player (default) or a donation.
+    surplus_mode: 'change',
 });
 
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -864,9 +866,19 @@ function formatPlainDate(val) {
                     <div v-if="showAmountField" data-help="payment-amount">
                         <InputLabel :value="t('amount')" />
                         <TextInput v-model="paymentForm.amount" type="number" step="0.01" min="0" class="mt-1 w-full" :required="showAmountField" />
-                        <p v-if="paymentForm.category !== 'donation' && allocation.extra > 0" data-help="payment-donation-warning" class="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                            {{ t('payment_extra_donation', { amount: formatMoney(allocation.extra) }) }}
-                        </p>
+                        <fieldset v-if="paymentForm.category !== 'donation' && allocation.extra > 0" data-help="payment-surplus" class="mt-2 rounded-lg bg-amber-50 p-3 text-sm dark:bg-amber-900/20">
+                            <legend class="sr-only">{{ t('change.surplus_title', { amount: formatMoney(allocation.extra) }) }}</legend>
+                            <p class="text-xs font-medium text-amber-800 dark:text-amber-300">{{ t('change.surplus_title', { amount: formatMoney(allocation.extra) }) }}</p>
+                            <label class="mt-2 flex items-start gap-2 text-slate-700 dark:text-slate-200">
+                                <input v-model="paymentForm.surplus_mode" type="radio" value="change" class="mt-0.5 border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                <span>{{ t('change.surplus_change') }}</span>
+                            </label>
+                            <label class="mt-1 flex items-start gap-2 text-slate-700 dark:text-slate-200">
+                                <input v-model="paymentForm.surplus_mode" type="radio" value="donation" class="mt-0.5 border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                <span>{{ t('change.surplus_donation') }}</span>
+                            </label>
+                            <InputError :message="paymentForm.errors.surplus_mode" class="mt-1" />
+                        </fieldset>
                         <InputError :message="paymentForm.errors.amount" class="mt-1" />
                     </div>
                     <div data-help="payment-method">

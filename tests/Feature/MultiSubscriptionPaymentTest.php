@@ -106,7 +106,7 @@ class MultiSubscriptionPaymentTest extends TestCase
         $a = $this->debt('A', 1000);
         $b = $this->debt('B', 500);
 
-        $this->pay([['player_subscription_id' => $a->id], ['player_subscription_id' => $b->id]], ['amount' => 1800]);
+        $this->pay([['player_subscription_id' => $a->id], ['player_subscription_id' => $b->id]], ['amount' => 1800, 'surplus_mode' => 'donation']);
 
         $payments = $this->payments();
         $this->assertSame(['subscription', 'subscription', 'donation'], $payments->pluck('category')->all());

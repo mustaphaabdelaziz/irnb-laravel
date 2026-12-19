@@ -182,6 +182,7 @@ class SubscriptionDiscountTest extends TestCase
             'amount' => 2000,
             'category' => 'subscription',
             'payment_method' => 'cash',
+            'surplus_mode' => 'donation',
         ])->assertRedirect();
 
         $this->assertSame(1600.0, (float) $sub->fresh()->amount_paid, 'only the net lands on the sub');

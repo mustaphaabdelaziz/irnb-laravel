@@ -114,7 +114,7 @@ class FinanceStats
     private function previousWindow(DashboardFilters $filters): array
     {
         $row = BranchScope::transactions(
-            Transaction::query()->where('transactions.archived', false),
+            Transaction::query()->countsInResults()->where('transactions.archived', false),
             $filters->branchId,
         )
             ->whereBetween('transactions.transaction_date', $filters->previousWindow())
@@ -335,7 +335,7 @@ class FinanceStats
     private function windowed(DashboardFilters $filters): Builder
     {
         $query = BranchScope::transactions(
-            Transaction::query()->where('transactions.archived', false),
+            Transaction::query()->countsInResults()->where('transactions.archived', false),
             $filters->branchId,
         );
 

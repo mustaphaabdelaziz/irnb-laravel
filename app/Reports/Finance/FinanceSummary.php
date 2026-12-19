@@ -12,6 +12,7 @@ use App\Services\Dashboard\ModuleStats;
 use App\Services\Dashboard\Support\MonthBucket;
 use App\Support\FinanceAccountLabel;
 use App\Support\UiLang;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -74,7 +75,7 @@ class FinanceSummary extends Report
     /** One line per side of the books and finance category, income first, largest first. */
     public function rows(ReportFilters $filters): Collection
     {
-        $groups = $this->transactions($filters)->toBase()
+        $groups = $this->results($filters)->toBase()
             ->groupBy('transaction_type', 'finance_category_id')
             ->selectRaw('transaction_type, finance_category_id, COUNT(*) as entries, SUM(amount) as total')
             ->get();
@@ -97,7 +98,7 @@ class FinanceSummary extends Report
         [$income, $expense] = $this->incomeExpense($filters);
 
         return [
-            'entries' => $this->transactions($filters)->count(),
+            'entries' => $this->results($filters)->count(),
             'income' => $income,
             'expense' => $expense,
         ];
@@ -111,21 +112,21 @@ class FinanceSummary extends Report
             ['label' => 'reports.kpi.income', 'value' => $income, 'format' => 'money'],
             ['label' => 'reports.kpi.expense', 'value' => $expense, 'format' => 'money'],
             ['label' => 'reports.kpi.net', 'value' => $net, 'format' => 'money'],
-            ['label' => 'reports.kpi.entries', 'value' => $this->transactions($filters)->count(), 'format' => 'number'],
+            ['label' => 'reports.kpi.entries', 'value' => $this->results($filters)->count(), 'format' => 'number'],
         ];
     }
 
     public function charts(ReportFilters $filters): array
     {
-        $months = $this->transactions($filters)->toBase()
+        $months = $this->results($filters)->toBase()
             ->selectRaw(MonthBucket::expression('transaction_date').' as month, transaction_type, SUM(amount) as total')
             ->groupBy('month', 'transaction_type')->orderBy('month')->get();
 
-        $byMethod = $this->transactions($filters)->toBase()
+        $byMethod = $this->results($filters)->toBase()
             ->selectRaw('payment_method, SUM(amount) as total')->where('transaction_type', 'income')
             ->groupBy('payment_method')->orderByDesc('total')->get();
 
-        $byAccount = $this->transactions($filters)->toBase()
+        $byAccount = $this->results($filters)->toBase()
             ->selectRaw('finance_account_id, SUM(amount) as total')->where('transaction_type', 'income')
             ->groupBy('finance_account_id')->orderByDesc('total')->get();
         $accounts = FinanceAccount::query()
@@ -152,6 +153,12 @@ class FinanceSummary extends Report
         ];
     }
 
+    /** The counted entries: change owed to players is money held, not income or expense. */
+    private function results(ReportFilters $filters): Builder
+    {
+        return $this->transactions($filters)->countsInResults();
+    }
+
     /**
      * The Transactions screen's own income / expense / net tiles, so the two
      * pages can never disagree.
@@ -160,7 +167,7 @@ class FinanceSummary extends Report
      */
     private function incomeExpense(ReportFilters $filters): array
     {
-        $tiles = $this->stats->transactions($this->transactions($filters));
+        $tiles = $this->stats->transactions($this->results($filters));
 
         return [(float) $tiles[0]['value'], (float) $tiles[1]['value'], (float) $tiles[2]['value']];
     }

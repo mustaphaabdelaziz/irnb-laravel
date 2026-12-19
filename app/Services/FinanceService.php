@@ -15,15 +15,23 @@ class FinanceService
     /**
      * Income/expense/net for a single fiscal year (live, from transactions).
      *
-     * @return array{income: float, expense: float, net: float}
+     * Change owed to players (spec 2026-12-18, P5) is money held, not earned
+     * or spent: out of income and expense, but its net is in `change` so the
+     * closing balance still equals the cash in the caisses.
+     *
+     * @return array{income: float, expense: float, net: float, change: float}
      */
     public function yearTotals(int $year): array
     {
         $base = Transaction::query()->where('archived', false)->where('fiscal_year', $year);
-        $income = (float) (clone $base)->where('transaction_type', 'income')->sum('amount');
-        $expense = (float) (clone $base)->where('transaction_type', 'expense')->sum('amount');
+        $results = (clone $base)->countsInResults();
+        $income = (float) (clone $results)->where('transaction_type', 'income')->sum('amount');
+        $expense = (float) (clone $results)->where('transaction_type', 'expense')->sum('amount');
+        $held = (clone $base)->whereIn('category', Transaction::CHANGE_CATEGORIES);
+        $change = (float) (clone $held)->where('transaction_type', 'income')->sum('amount')
+            - (float) (clone $held)->where('transaction_type', 'expense')->sum('amount');
 
-        return ['income' => $income, 'expense' => $expense, 'net' => $income - $expense];
+        return ['income' => $income, 'expense' => $expense, 'net' => $income - $expense, 'change' => round($change, 2)];
     }
 
     /**
@@ -35,7 +43,7 @@ class FinanceService
         $fiscalYear->total_income = $t['income'];
         $fiscalYear->total_expense = $t['expense'];
         if ($fiscalYear->isClosed()) {
-            $fiscalYear->closing_balance = (float) $fiscalYear->opening_balance + $t['net'];
+            $fiscalYear->closing_balance = (float) $fiscalYear->opening_balance + $t['net'] + $t['change'];
         }
         $fiscalYear->save();
 
@@ -118,7 +126,7 @@ class FinanceService
 
         return DB::transaction(function () use ($fiscalYear, $user) {
             $t = $this->yearTotals($fiscalYear->year);
-            $closing = (float) $fiscalYear->opening_balance + $t['net'];
+            $closing = (float) $fiscalYear->opening_balance + $t['net'] + $t['change'];
 
             $fiscalYear->forceFill([
                 'status' => 'closed',

@@ -60,8 +60,8 @@ class FinanceController extends Controller
                 ->with('branch:id,name,name_ar,name_fr,name_en')
                 ->orderBy('sort_order')->orderBy('id')->get(),
             'allTime' => [
-                'income' => (float) Transaction::where('archived', false)->where('transaction_type', 'income')->sum('amount'),
-                'expense' => (float) Transaction::where('archived', false)->where('transaction_type', 'expense')->sum('amount'),
+                'income' => (float) Transaction::countsInResults()->where('archived', false)->where('transaction_type', 'income')->sum('amount'),
+                'expense' => (float) Transaction::countsInResults()->where('archived', false)->where('transaction_type', 'expense')->sum('amount'),
             ],
         ]);
     }
@@ -133,7 +133,7 @@ class FinanceController extends Controller
     {
         $year = $fy->year;
 
-        $byCategory = DB::table('transactions')
+        $byCategory = Transaction::excludingChange(DB::table('transactions'))
             ->where('archived', false)
             ->where('fiscal_year', $year)
             ->groupBy('transaction_type', 'finance_category_id')
@@ -152,7 +152,7 @@ class FinanceController extends Controller
         $expense = $byCategory->where('type', 'expense')->sortByDesc('total')->values();
 
         // Monthly income/expense trend.
-        $monthlyRows = DB::table('transactions')
+        $monthlyRows = Transaction::excludingChange(DB::table('transactions'))
             ->where('archived', false)->where('fiscal_year', $year)
             ->groupBy('m', 'transaction_type')
             ->selectRaw(MonthBucket::monthNumber('transaction_date').' as m, transaction_type, SUM(amount) as total')

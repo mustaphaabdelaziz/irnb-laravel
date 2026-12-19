@@ -237,8 +237,9 @@ class HeroStats
     {
         $signed = "CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END";
 
+        // Change owed to players is held, not earned or spent; the treasury tile keeps it.
         $base = fn () => BranchScope::transactions(
-            Transaction::query()->where('archived', false),
+            Transaction::query()->countsInResults()->where('archived', false),
             $filters->branchId,
         );
 

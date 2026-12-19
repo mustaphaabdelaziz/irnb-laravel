@@ -53,7 +53,7 @@ class OverviewStats
         $bucket = MonthBucket::expression('transaction_date');
 
         $rows = BranchScope::transactions(
-            Transaction::query()->where('archived', false),
+            Transaction::query()->countsInResults()->where('archived', false),
             $filters->branchId,
         )
             ->selectRaw("{$bucket} as bucket, transaction_type, SUM(amount) as total")

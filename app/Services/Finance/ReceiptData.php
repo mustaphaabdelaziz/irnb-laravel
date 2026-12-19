@@ -64,6 +64,10 @@ class ReceiptData
                 ? $lines->map(fn (Transaction $line) => $this->line($line))->values()->all()
                 : null,
             'total' => $grouped ? round((float) $lines->sum('amount'), 2) : (float) $transaction->amount,
+            // Paid beyond what was due and kept as change the club owes the player (spec 2026-12-18, P5).
+            'changeOwed' => round((float) collect($grouped ? $lines : [$transaction])
+                ->where('category', Transaction::CHANGE_OWED)
+                ->sum('amount'), 2),
         ];
     }
 

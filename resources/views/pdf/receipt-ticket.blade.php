@@ -113,6 +113,9 @@
     <div class="center">
         <div class="amount-label">{{ __('Amount paid') }}</div>
         <div class="amount">{{ $money($total) }}</div>
+        @if (($changeOwed ?? 0) > 0)
+            <div class="amount-label">{{ __('Change owed to you') }}: {{ $money($changeOwed) }}</div>
+        @endif
     </div>
     <div class="rule-strong"></div>
 

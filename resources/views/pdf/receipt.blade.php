@@ -91,6 +91,12 @@
             <td class="label">{{ __('Amount paid') }}</td>
             <td><span class="amount">{{ $money($total) }}</span></td>
         </tr>
+        @if (($changeOwed ?? 0) > 0)
+            <tr>
+                <td class="label">{{ __('Change owed to you') }}</td>
+                <td>{{ $money($changeOwed) }}</td>
+            </tr>
+        @endif
         <tr><td class="label">{{ __('Printed at') }}</td><td><bdo dir="ltr">{{ $print->created_at?->format('Y-m-d H:i') }}</bdo></td></tr>
         <tr><td class="label">{{ __('Printed by') }}</td><td>{{ $print->printedBy?->name ?? '—' }}</td></tr>
     </table>

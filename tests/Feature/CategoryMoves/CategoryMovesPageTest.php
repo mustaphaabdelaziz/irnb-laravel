@@ -79,7 +79,7 @@ class CategoryMovesPageTest extends TestCase
         $moneyBefore = [DB::table('transactions')->count(), DB::table('player_subscriptions')->count()];
 
         $this->post(route('players.category-moves.apply'), ['season' => 2026, 'moves' => [$this->move($registration)]])
-            ->assertRedirect()->assertSessionHas('success');
+            ->assertRedirect()->assertSessionHas('success', ['key' => 'flash.category_moves_applied', 'params' => ['count' => 1]]);
 
         $this->assertSame($this->cadet->id, (int) $registration->fresh()->category_id);
         $this->assertSame($this->cadet->id, (int) Player::find($registration->player_id)->category_id, 'main mirror follows');
@@ -96,7 +96,7 @@ class CategoryMovesPageTest extends TestCase
         $registration->forceFill(['category_id' => $this->cadet->id])->save(); // someone else moved him
 
         $this->post(route('players.category-moves.apply'), ['season' => 2026, 'moves' => [$this->move($registration, $this->minime->id, $this->minime->id)]])
-            ->assertSessionHas('success', fn ($flash) => $flash['params']['skipped'] === 1 && $flash['params']['moved'] === 0);
+            ->assertSessionHas('success', ['key' => 'flash.category_moves_applied_skipped', 'params' => ['count' => 0, 'skipped' => 1]]);
         $this->assertSame($this->cadet->id, (int) $registration->fresh()->category_id);
     }
 

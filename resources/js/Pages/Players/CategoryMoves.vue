@@ -181,7 +181,7 @@ const sections = computed(() => [
             <div v-if="movable.length" class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                 <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                     <input type="checkbox" class="rounded" :aria-label="t('category_moves.select_all')" :checked="allTicked" @change="tickAll($event.target.checked)" />
-                    {{ t('category_moves.ticked', { n: ticked.length }) }}
+                    {{ t('category_moves.ticked', { count: ticked.length }, ticked.length) }}
                 </label>
                 <PrimaryButton data-help="category-moves-apply" :disabled="!ticked.length || busy" @click="confirming = true">{{ t('category_moves.apply') }}</PrimaryButton>
             </div>
@@ -203,7 +203,7 @@ const sections = computed(() => [
         <ConfirmModal
             :show="confirming"
             :title="t('category_moves.apply')"
-            :message="t('category_moves.confirm', { n: ticked.length, date: startLabel })"
+            :message="t('category_moves.confirm', { count: ticked.length, date: startLabel }, ticked.length)"
             variant="primary"
             :confirm-label="t('category_moves.apply')"
             :busy="busy"

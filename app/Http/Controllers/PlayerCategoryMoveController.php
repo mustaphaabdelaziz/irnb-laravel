@@ -87,7 +87,10 @@ class PlayerCategoryMoveController extends Controller
             });
         });
 
-        return back()->with('success', ['key' => 'flash.category_moves_applied', 'params' => ['moved' => $moved, 'skipped' => $skipped]]);
+        // The skipped part only shows when something was skipped.
+        return back()->with('success', $skipped > 0
+            ? ['key' => 'flash.category_moves_applied_skipped', 'params' => ['count' => $moved, 'skipped' => $skipped]]
+            : ['key' => 'flash.category_moves_applied', 'params' => ['count' => $moved]]);
     }
 
     public function lock(BranchRegistration $registration): RedirectResponse

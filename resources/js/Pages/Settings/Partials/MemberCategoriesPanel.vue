@@ -2,6 +2,7 @@
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import IconButton from '@/Components/IconButton.vue';
 import { useCan } from '@/Composables/useCan';
@@ -146,39 +147,49 @@ function destroy() {
                     <InputError :message="editForm.errors.min_age" class="mt-1" />
                     <InputError :message="editForm.errors.max_age" class="mt-1" />
                     <p class="text-xs text-slate-500 dark:text-slate-400">{{ bornHint(editForm.min_age, editForm.max_age) }}</p>
-                    <div class="flex justify-end gap-3">
-                        <button @click="saveEdit(item.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
-                        <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">{{ t('cancel') }}</button>
+                    <div class="flex justify-end gap-2 pt-1">
+                        <SecondaryButton type="button" @click="editingId = null">{{ t('cancel') }}</SecondaryButton>
+                        <PrimaryButton type="button" :disabled="editForm.processing" @click="saveEdit(item.id)">{{ t('save') }}</PrimaryButton>
                     </div>
                 </div>
             </template>
             <template #actions="{ item }">
                 <template v-if="editingId !== item.id">
-                    <IconButton v-if="can('categories', 'edit')" :icon="item.is_active === false ? 'check' : 'close'" :label="item.is_active === false ? t('category_tab.activate') : t('category_tab.deactivate')" plain size="sm" icon-only @click="toggle(item)" />
+                    <IconButton v-if="can('categories', 'edit')" :icon="item.is_active === false ? 'check' : 'close'" :label="item.is_active === false ? t('category_tab.activate') : t('category_tab.deactivate')" :variant="item.is_active === false ? 'success' : 'neutral'" plain size="sm" icon-only @click="toggle(item)" />
                     <IconButton v-if="can('categories', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(item)" />
                     <IconButton v-if="can('categories', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = item.id" />
                 </template>
             </template>
         </PhoneCardList>
+        <!-- Tablet/desktop: the description folds under the name below xl (the
+             sidebar makes lg narrow); actions are icon-only in a fixed-width
+             column, so hovering never resizes the columns. -->
         <div v-else class="overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                 <thead class="bg-slate-50 dark:bg-slate-950">
                     <tr>
                         <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('name') }}</th>
-                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('description') }}</th>
-                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('category_band.column') }}</th>
-                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('members') }}</th>
-                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
+                        <th class="hidden px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 xl:table-cell">{{ t('description') }}</th>
+                        <th class="whitespace-nowrap px-4 py-3 text-center text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('category_band.column') }}</th>
+                        <th class="whitespace-nowrap px-4 py-3 text-center text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('members') }}</th>
+                        <th class="w-px whitespace-nowrap px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                    <tr v-for="(cat, index) in categories" :key="cat.id" :data-help="index === 0 ? 'cat-row-first' : null">
-                        <td class="px-4 py-3">
-                            <div v-if="editingId === cat.id" class="space-y-1.5">
+                    <tr
+                        v-for="(cat, index) in categories"
+                        :key="cat.id"
+                        :data-help="index === 0 ? 'cat-row-first' : null"
+                        class="transition-colors"
+                        :class="editingId === cat.id ? 'bg-primary-50/40 dark:bg-primary-900/10' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'"
+                    >
+                        <td class="px-4 py-3 align-top">
+                            <div v-if="editingId === cat.id" class="min-w-56 space-y-1.5">
                                 <TextInput v-model="editForm.name" class="w-full" :placeholder="t('name')" />
                                 <TextInput v-model="editForm.name_ar" class="w-full" placeholder="العربية" />
                                 <TextInput v-model="editForm.name_fr" class="w-full" placeholder="Français" />
                                 <TextInput v-model="editForm.name_en" class="w-full" placeholder="English" />
+                                <TextInput v-model="editForm.description" class="w-full xl:hidden" :placeholder="t('description')" />
                                 <div class="grid grid-cols-2 gap-1.5">
                                     <TextInput v-model="editForm.min_age" type="number" min="0" max="99" class="w-full" :placeholder="t('category_band.min_age')" />
                                     <TextInput v-model="editForm.max_age" type="number" min="0" max="99" class="w-full" :placeholder="t('category_band.max_age')" />
@@ -189,25 +200,28 @@ function destroy() {
                                 <p class="text-xs text-slate-500 dark:text-slate-400">{{ bornHint(editForm.min_age, editForm.max_age) }}</p>
                             </div>
                             <template v-else>
-                                <span class="text-sm font-medium text-slate-900 dark:text-slate-100" :class="{ 'opacity-60': cat.is_active === false }">{{ cat.localized_name || cat.name }}</span>
-                                <span v-if="cat.is_active === false" class="ms-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('category_tab.inactive') }}</span>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-medium text-slate-900 dark:text-slate-100" :class="{ 'opacity-60': cat.is_active === false }">{{ cat.localized_name || cat.name }}</span>
+                                    <span v-if="cat.is_active === false" class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('category_tab.inactive') }}</span>
+                                </div>
+                                <p v-if="cat.description" class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 xl:hidden">{{ cat.description }}</p>
                             </template>
                         </td>
-                        <td class="px-4 py-3">
-                            <TextInput v-if="editingId === cat.id" v-model="editForm.description" class="w-full" />
-                            <span v-else class="text-sm text-slate-600 dark:text-slate-300">{{ cat.description || '-' }}</span>
+                        <td class="hidden px-4 py-3 align-top xl:table-cell">
+                            <TextInput v-if="editingId === cat.id" v-model="editForm.description" class="w-full" :placeholder="t('description')" />
+                            <span v-else class="text-sm text-slate-600 dark:text-slate-300">{{ cat.description || '—' }}</span>
                         </td>
-                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300" :title="bornHint(cat.min_age, cat.max_age)">{{ bandLabel(cat.min_age, cat.max_age) }}</td>
-                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ cat.registrations_count }}</td>
-                        <td class="px-4 py-3 text-end">
-                            <div v-if="editingId === cat.id" class="flex justify-end gap-2">
-                                <button @click="saveEdit(cat.id)" class="text-sm text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ t('save') }}</button>
-                                <button @click="editingId = null" class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">{{ t('cancel') }}</button>
+                        <td class="whitespace-nowrap px-4 py-3 text-center align-top text-sm tabular-nums text-slate-600 dark:text-slate-300" :title="bornHint(cat.min_age, cat.max_age)">{{ bandLabel(cat.min_age, cat.max_age) }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-center align-top text-sm tabular-nums text-slate-600 dark:text-slate-300">{{ cat.registrations_count }}</td>
+                        <td class="w-px whitespace-nowrap px-4 py-3 align-top">
+                            <div v-if="editingId === cat.id" class="flex flex-col items-stretch gap-2">
+                                <PrimaryButton type="button" :disabled="editForm.processing" @click="saveEdit(cat.id)">{{ t('save') }}</PrimaryButton>
+                                <SecondaryButton type="button" @click="editingId = null">{{ t('cancel') }}</SecondaryButton>
                             </div>
-                            <div v-else class="flex justify-end gap-2">
-                                <IconButton v-if="can('categories', 'edit')" :data-help="index === 0 ? 'cat-toggle-first' : null" :icon="cat.is_active === false ? 'check' : 'close'" :label="cat.is_active === false ? t('category_tab.activate') : t('category_tab.deactivate')" plain size="sm" @click="toggle(cat)" />
-                                <IconButton v-if="can('categories', 'edit')" :data-help="index === 0 ? 'cat-edit-first' : null" icon="pencil" :label="t('edit')" plain size="sm" @click="startEdit(cat)" />
-                                <IconButton v-if="can('categories', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" @click="deleteId = cat.id" />
+                            <div v-else class="flex items-center justify-end gap-1">
+                                <IconButton v-if="can('categories', 'edit')" :data-help="index === 0 ? 'cat-toggle-first' : null" :icon="cat.is_active === false ? 'check' : 'close'" :label="cat.is_active === false ? t('category_tab.activate') : t('category_tab.deactivate')" :variant="cat.is_active === false ? 'success' : 'neutral'" plain size="sm" icon-only @click="toggle(cat)" />
+                                <IconButton v-if="can('categories', 'edit')" :data-help="index === 0 ? 'cat-edit-first' : null" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="startEdit(cat)" />
+                                <IconButton v-if="can('categories', 'delete')" icon="trash" :label="t('delete')" variant="danger" plain size="sm" icon-only @click="deleteId = cat.id" />
                             </div>
                         </td>
                     </tr>

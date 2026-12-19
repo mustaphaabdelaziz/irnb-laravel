@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, ref } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import Icon from '@/Components/Icon.vue';
 
@@ -63,29 +63,58 @@ const colorClass = computed(() => {
     return map[props.variant] ?? map.neutral;
 });
 
+// sm grows to a 36 px target on touch screens: 28 px is too small for a finger.
 const SIZES = {
-    sm: 'h-7 min-w-7 px-1.5 text-xs',
+    sm: 'h-7 min-w-7 px-1.5 text-xs [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:min-w-9',
     md: 'h-9 min-w-9 px-2.5 text-sm',
 };
 
-// Opening the name makes the button wider. In a tight row that can wrap the
-// row, the button jumps out from under the pointer, the hover ends, the row
-// snaps back, and it loops — a jitter. If the button's top moves while its
-// name opens, it stays icon-only from then on (the title still names it).
+// Opening the name makes the button wider, and that can move the layout under
+// the pointer: in a table the actions column widens and every column reflows;
+// in a tight row the row wraps. The button jumps, the hover ends, the layout
+// snaps back, and it loops — a jitter. So the name only opens where it is safe:
+//   - never inside a table cell (the column would resize on every hover),
+//   - never on touch screens (a tap leaves a sticky hover that opens it),
+//   - and if the button still moves while opening (its top shifts, or both of
+//     its edges shift = the row reflowed), it stays icon-only from then on.
+// The title still names the button everywhere.
 const root = ref(null);
 const locked = ref(false);
 let probe = null;
 
+function nodeOf() {
+    const node = root.value?.$el ?? root.value;
+    return node?.getBoundingClientRect ? node : null;
+}
+
+onMounted(() => {
+    if (props.iconOnly || asRow.value) return;
+    const node = nodeOf();
+    if (node?.closest?.('td, th, [role="cell"], [role="gridcell"]')) {
+        locked.value = true;
+        return;
+    }
+    const fine = typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(hover: hover) and (pointer: fine)').matches
+        : true;
+    if (!fine) locked.value = true;
+});
+
 function onEnter() {
     if (asRow.value || props.iconOnly || locked.value) return;
-    const node = root.value?.$el ?? root.value;
-    if (!node?.getBoundingClientRect) return;
-    const top = node.getBoundingClientRect().top;
+    const node = nodeOf();
+    if (!node) return;
+    const start = node.getBoundingClientRect();
     clearTimeout(probe);
     // Sample through the 200 ms opening: the wrap can land mid-transition.
     let checks = 0;
     const check = () => {
-        if (Math.abs(node.getBoundingClientRect().top - top) > 2) {
+        const now = node.getBoundingClientRect();
+        const wrapped = Math.abs(now.top - start.top) > 2;
+        // Growing in place keeps one edge still; both edges moving means the
+        // row around the button reflowed.
+        const reflowed = Math.abs(now.left - start.left) > 2 && Math.abs(now.right - start.right) > 2;
+        if (wrapped || reflowed) {
             locked.value = true;
             return;
         }

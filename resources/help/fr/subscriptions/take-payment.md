@@ -3,7 +3,7 @@ title: Comment enregistrer un paiement
 summary: Enregistrez ce que le joueur a payé, pour un abonnement ou pour plusieurs abonnements ensemble sur un seul reçu.
 module: transactions
 pages: [players.show]
-keywords: [paiement, payer, ajouter un paiement, règlement, encaisser, reçu, caisse, abonnement, dette]
+keywords: [paiement, payer, ajouter un paiement, règlement, encaisser, reçu, caisse, abonnement, dette, monnaie, monnaie due, rendre la monnaie, surplus]
 related: [players/find-player, subscriptions/fix-payment, subscriptions/previous-debt, subscriptions/receipts]
 ---
 
@@ -46,7 +46,11 @@ Le bouton est en bas de la fenêtre. Pour y descendre, tournez la molette de la 
 Le paiement prend la date du jour. Dans « Historique des transactions », deux lignes apparaissent, une par abonnement. Le bouton imprimante de l'une ou l'autre imprime un seul reçu avec les deux abonnements.
 
 :::tip
-Le joueur a payé plus que le total ? Tapez tout le montant. Une ligne orange s'affiche en dessous : ce qui dépasse est enregistré comme don du joueur.
+Le joueur a payé plus que le total ? Tapez tout le montant. Un encadré s'affiche en dessous. Laissez « Monnaie due au joueur (rendue ou utilisée plus tard) » : le club garde le surplus comme monnaie qu'il lui doit, et le reçu affiche « Monnaie qui vous est due ». Ou choisissez « Don du joueur ». Dans les deux cas, tout l'argent entre dans la caisse.
+:::
+
+:::tip
+Ce que le club lui doit s'affiche sur sa page, sous « Le club doit au joueur ». « Rendre la monnaie » enregistre l'argent que vous lui rendez. « Utiliser pour un paiement » paie ses abonnements ou ses dettes avec, sans argent nouveau. Annuler le paiement annule aussi sa monnaie, sauf si elle a déjà été rendue ou utilisée ; corriger un paiement garde la monnaie telle quelle.
 :::
 
 :::warning

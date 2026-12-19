@@ -202,5 +202,7 @@ return [
     'coach_payment_amount_locked' => "Un paiement d'entraîneur utilise ce montant : il ne change pas. Annulez et payez à nouveau depuis la page de l'entraîneur.",
     'coach_payment_payee_locked' => "Un paiement d'entraîneur utilise cet enregistrement : le bénéficiaire ne change pas. Annulez et payez à nouveau depuis la page de l'entraîneur.",
     'coach_payment_type_locked' => "Un paiement d'entraîneur utilise cette dépense : elle reste une dépense. Annulez et payez à nouveau depuis la page de l'entraîneur.",
+    'change_none_open' => "Ce joueur n'a pas de monnaie due à régler.",
+    'change_amount_too_high' => 'Le montant dépasse la monnaie due (au plus :max).',
 
 ];

@@ -93,6 +93,7 @@ use App\Http\Controllers\PlayerStatusController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RegistrationStatusChangeController;
 use App\Http\Controllers\PlayerSubscriptionController;
+use App\Http\Controllers\PlayerChangeController;
 use App\Http\Controllers\PlayerTransactionController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\ProfileController;
@@ -276,6 +277,9 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::post('/players/{player}/transactions', [PlayerTransactionController::class, 'store'])->name('players.transactions.store');
     Route::put('/players/{player}/transactions/{transaction}', [PlayerTransactionController::class, 'update'])->name('players.transactions.update');
     Route::post('/players/{player}/transactions/{transaction}/cancel', [PlayerTransactionController::class, 'cancel'])->name('players.transactions.cancel');
+
+    // Change the club owes a player (spec 2026-12-18 P5): give it back, or use it for a payment.
+    Route::post('/players/{player}/change/give-back', [PlayerChangeController::class, 'giveBack'])->name('players.change.give-back');
 
     // Player subscription obligation lines (add manual/previous debt, edit amount/exempt, remove assignment)
     Route::post('/players/{player}/subscriptions', [PlayerSubscriptionController::class, 'store'])->name('players.subscriptions.store');

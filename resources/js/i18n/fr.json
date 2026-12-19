@@ -302,6 +302,7 @@
     "comp.coach_add_hint": "Entraîneur absent de la liste ? Ajoutez-le dans la page",
     "comp.team_categories_hint": "Cochez chaque catégorie qui joue dans cette équipe, par ex. Minimes avec Cadets.",
     "dup.count.player_change_owed": "Monnaie due",
+    "flash.change_given_back": "La monnaie rendue au joueur est enregistrée.",
     "flash.handout_created": "Remise créée.",
     "flash.handout_deleted": "Remise supprimée.",
     "flash.handout_has_ticks": "Suppression impossible : un joueur a déjà reçu une pièce.",

@@ -11,6 +11,7 @@ use App\Services\Player\RegistrationService;
 use App\Support\Season;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -151,6 +152,35 @@ class CategoryPlacementTest extends TestCase
 
         $this->assertSame(2, app(CategoryPlacement::class)->mismatchCount(Season::forStartYear(2026)));
         $this->assertSame([], app(CategoryPlacement::class)->review(Season::forStartYear(2026), $swim->id)['proposals']);
+    }
+
+    #[Test]
+    public function the_count_matches_the_review_at_the_year_edges_in_two_queries(): void
+    {
+        $unruled = Category::create(['name' => 'Loisir', 'branch_id' => $this->foot->id]);
+        $this->player('2012-12-31', $this->minime);  // 14: fits
+        $this->player('2013-01-01', $this->minime);  // 13: fits
+        $this->player('2011-12-31', $this->minime);  // 15: out
+        $this->player('2014-01-01', $this->minime);  // 12: out (no_fit)
+        $this->player('2010-01-01', $this->cadet);   // 16: fits
+        $this->player('2009-12-31', $this->cadet);   // 17: out
+        $this->player('1990-06-15', $this->senior);  // open top: fits
+        $this->player('2012-06-15', $this->senior);  // 14: out
+        $this->player(null, $this->cadet);            // no birthdate: out
+        $this->player('2000-01-01', $unruled);        // no rule: never counted
+        $locked = $this->player('2011-06-15', $this->minime);
+        $locked->update(['category_locked' => true]);  // locked: never counted
+
+        $review = $this->review();
+        $total = count($review['proposals']) + count($review['choose']) + count($review['cantDecide']);
+        $this->assertSame(5, $total);
+
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+        $this->assertSame($total, app(CategoryPlacement::class)->mismatchCount(Season::forStartYear(2026)));
+        $this->assertSame(2, $queries);
     }
 
     #[Test]

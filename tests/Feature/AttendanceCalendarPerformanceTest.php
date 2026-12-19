@@ -71,7 +71,8 @@ class AttendanceCalendarPerformanceTest extends TestCase
         $this->assertNotEmpty($first['writes'], 'the first view generates sessions');
         $this->assertSame([], $second['writes']);
         $this->assertSame(0, $second['transactions']);
-        $this->assertLessThanOrEqual(20, $second['queries']);
+        // 21 = 20 for the calendar and shell, plus one for the category-moves badge.
+        $this->assertLessThanOrEqual(21, $second['queries']);
     }
 
     #[Test]

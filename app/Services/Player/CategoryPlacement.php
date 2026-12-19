@@ -74,11 +74,46 @@ class CategoryPlacement
         return $out;
     }
 
+    /**
+     * How many rows review() would list, counted in the database. It feeds the
+     * menu badge on every page, so it loads no models: the bands become birthdate
+     * ranges (age ≥ min ⇔ born before 1 Jan of start − min + 1; age ≤ max ⇔ born
+     * on or after 1 Jan of start − max). Two queries, however many players.
+     */
     public function mismatchCount(Season $season): int
     {
-        $review = $this->review($season);
+        $ruled = Category::query()
+            ->where(fn ($q) => $q->whereNotNull('min_age')->orWhereNotNull('max_age'))
+            ->get(['id', 'min_age', 'max_age']);
+        if ($ruled->isEmpty()) {
+            return 0;
+        }
 
-        return count($review['proposals']) + count($review['choose']) + count($review['cantDecide']);
+        $registration = new BranchRegistration;
+        $categoryColumn = $registration->qualifyColumn('category_id');
+
+        return BranchRegistration::query()
+            ->active()
+            ->where($registration->qualifyColumn('category_locked'), false)
+            ->whereIn($categoryColumn, $ruled->modelKeys())
+            ->join('players', 'players.id', '=', $registration->qualifyColumn('player_id'))
+            ->where('players.archived', false)
+            ->where(fn ($q) => $q
+                ->whereNull('players.birthdate')
+                ->orWhereNot(function ($fits) use ($ruled, $season, $categoryColumn): void {
+                    foreach ($ruled as $category) {
+                        $fits->orWhere(function ($q) use ($category, $season, $categoryColumn): void {
+                            $q->where($categoryColumn, $category->id);
+                            if ($category->max_age !== null) {
+                                $q->where('players.birthdate', '>=', ($season->startYear - $category->max_age).'-01-01');
+                            }
+                            if ($category->min_age !== null) {
+                                $q->where('players.birthdate', '<', ($season->startYear - $category->min_age + 1).'-01-01');
+                            }
+                        });
+                    }
+                }))
+            ->count();
     }
 
     /** @param  Collection<int, Category>  $categories */

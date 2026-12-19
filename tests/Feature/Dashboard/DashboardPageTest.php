@@ -355,12 +355,13 @@ class DashboardPageTest extends TestCase
 
         // Six tiles, each needing a value, a previous-period value and a
         // twelve-month series, plus the open tab's four widgets and the
-        // shell's own lookups. Measured at 32: 29 without the matches card,
+        // shell's own lookups. Measured at 33: 29 without the matches card,
         // plus its two queries (upcoming, results), plus one for the treasury
-        // window ends. No headroom on purpose —
+        // window ends, plus one for the menu's category-moves badge (the banded
+        // categories). No headroom on purpose —
         // one N+1 adds ten and trips this.
         $this->assertLessThanOrEqual(
-            32,
+            33,
             $queries,
             "First paint ran {$queries} queries — the hero row is leaking work.",
         );

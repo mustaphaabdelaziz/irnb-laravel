@@ -76,6 +76,7 @@ return [
         'players.transactions.cancel' => ['transactions', 'delete'],
         // Settling change owed to a player moves caisse money: Finance → add.
         'players.change.give-back' => ['finance', 'add'],
+        'players.change.apply' => ['finance', 'add'],
         'players.subscriptions.store' => ['subscriptions', 'edit'],
         'players.subscriptions.update' => ['subscriptions', 'edit'],
         'players.subscriptions.destroy' => ['subscriptions', 'edit'],

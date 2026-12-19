@@ -23,3 +23,10 @@ test('payment method options: the full form list, plus a stored value outside it
     assert.deepEqual(paymentMethodOptions('virement ancien'), [...all, 'virement ancien']);
     assert.deepEqual(paymentMethodOptions(''), all);
 });
+
+test('change owed is a payment method label but never offered in a form', async () => {
+    const { paymentMethodOptions, STATUS_KEYS } = await import('../../resources/js/lib/statusLabels.js');
+    assert.equal(STATUS_KEYS.payment_method.change_owed, 'change_owed');
+    assert.ok(!paymentMethodOptions().includes('change_owed'));
+    assert.deepEqual(paymentMethodOptions('change_owed').at(-1), 'change_owed');
+});

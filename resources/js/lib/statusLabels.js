@@ -10,7 +10,8 @@ export const STATUS_KEYS = {
     payment: { paid: 'paid', partial: 'partial', unpaid: 'unpaid', exempt: 'exempt' },
     payment_order: { draft: 'po.status.draft', approved: 'po.status.approved', paid: 'po.status.paid', cancelled: 'po.status.cancelled' },
     purchase_order: { draft: 'pur.status.draft', sent: 'pur.status.sent', received: 'pur.status.received', cancelled: 'pur.status.cancelled' },
-    payment_method: { cash: 'cash', bank: 'bank_transfer', ccp: 'ccp', baridimob: 'baridimob', cheque: 'cheque', other: 'other' },
+    // change_owed: a payment made with change the club owed the player (never offered in a form).
+    payment_method: { cash: 'cash', bank: 'bank_transfer', ccp: 'ccp', baridimob: 'baridimob', cheque: 'cheque', other: 'other', change_owed: 'change_owed' },
     equipment: {
         available: 'available',
         rented: 'rented',
@@ -44,7 +45,7 @@ export function statusLabel(t, domain, code) {
  * an existing transaction never shows a blank method.
  */
 export function paymentMethodOptions(current = null) {
-    const codes = Object.keys(STATUS_KEYS.payment_method);
+    const codes = Object.keys(STATUS_KEYS.payment_method).filter((code) => code !== 'change_owed');
     return isEmpty(current) || codes.includes(current) ? codes : [...codes, current];
 }
 

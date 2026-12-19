@@ -5,12 +5,14 @@ namespace App\Services\Finance;
 use App\Models\Player;
 use App\Models\PlayerChangeOwed;
 use App\Models\PlayerChangeSettlement;
+use App\Models\PlayerSubscription;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -60,6 +62,74 @@ class PlayerChangeLedger
         $this->debts->forPlayer($player);
 
         return $expense;
+    }
+
+    /**
+     * Pay the player's own obligations with their change, in the order given:
+     * subscription/debt payments with method «change owed», and a
+     * change_applied expense of the same amount, same caisse, same new group.
+     * Net cash zero.
+     *
+     * @param  list<int>  $playerSubscriptionIds
+     * @return list<Transaction> the payments, then the change_applied expense
+     */
+    public function apply(Player $player, array $playerSubscriptionIds, float $amount, ?int $accountId, ?string $description, ?User $user): array
+    {
+        $created = DB::transaction(function () use ($player, $playerSubscriptionIds, $amount, $accountId, $description, $user) {
+            $rows = $this->openRows($player);
+            $this->assertWithinChange($rows, $amount);
+
+            $byId = PlayerSubscription::whereIn('id', $playerSubscriptionIds)->get()->keyBy('id');
+            $subs = collect($playerSubscriptionIds)
+                ->map(fn ($id) => $byId->get((int) $id))
+                ->filter()
+                ->unique('id')
+                ->values();
+            if ($subs->contains(fn (PlayerSubscription $sub) => (int) $sub->player_id !== (int) $player->id)) {
+                throw ValidationException::withMessages(['player_subscription_ids' => __('validation.change_not_this_player')]);
+            }
+
+            $subs = $subs->filter(fn (PlayerSubscription $sub) => (float) $sub->remaining_amount > 0)->values();
+            $due = round((float) $subs->sum(fn (PlayerSubscription $sub) => (float) $sub->remaining_amount), 2);
+            if ($subs->isEmpty() || self::cents($amount) > self::cents($due)) {
+                throw ValidationException::withMessages([
+                    'amount' => __('validation.change_more_than_due', ['max' => number_format($due, 2)]),
+                ]);
+            }
+
+            $accountId ??= $this->defaultRegisterId($player);
+            $amount = round($amount, 2);
+            // amount ≤ due: group() leaves no surplus.
+            $payments = $this->payments->group($subs, $player, $amount, Transaction::CHANGE_METHOD, $description, $user?->id, $accountId);
+
+            $expense = Transaction::create([
+                'amount' => $amount,
+                'transaction_date' => now(),
+                'transaction_type' => 'expense',
+                'category' => Transaction::CHANGE_APPLIED,
+                'description' => $description,
+                'payment_method' => Transaction::CHANGE_METHOD,
+                'related_entity_type' => 'Player',
+                'related_entity_id' => $player->id,
+                'recorded_by_user_id' => $user?->id,
+                'finance_account_id' => $accountId,
+                'status' => 'Paid',
+            ]);
+
+            // One group for the pair: cancelling either side cancels both (TransactionCanceller).
+            Transaction::whereKey([...array_map(fn (Transaction $t) => $t->id, $payments), $expense->id])
+                ->update(['payment_group' => (string) Str::uuid()]);
+
+            $this->settle($rows, $amount, PlayerChangeSettlement::APPLIED, $expense->id, $payments[0]->id, $user);
+
+            ActivityRecorder::record($user, ActivityAction::PAYMENT_RECORDED, $payments[0], ['amount' => $amount]);
+
+            return [...$payments, $expense];
+        });
+
+        $this->debts->forPlayer($player);
+
+        return $created;
     }
 
     /** Money compared in whole cents, never as floats. */

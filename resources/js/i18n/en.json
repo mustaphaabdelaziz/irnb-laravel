@@ -302,6 +302,7 @@
     "comp.coach_add_hint": "Coach not in the list? Add them on the page",
     "comp.team_categories_hint": "Tick every category that plays in this team, e.g. Minimes with Cadets.",
     "dup.count.player_change_owed": "Change owed",
+    "flash.change_applied": "The change was used for the payment.",
     "flash.change_given_back": "Change given back to the player recorded.",
     "flash.handout_created": "Handout created.",
     "flash.handout_deleted": "Handout deleted.",

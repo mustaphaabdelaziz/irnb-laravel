@@ -41,5 +41,7 @@ return [
     'coach_payment_type_locked' => "A coach payment uses this expense, so it stays an expense. Cancel, then pay again from the coach's page.",
     'change_none_open' => 'This player has no change owed to settle.',
     'change_amount_too_high' => 'The amount is more than the change owed (at most :max).',
+    'change_more_than_due' => 'The amount is more than what the ticked lines owe (at most :max).',
+    'change_not_this_player' => "These lines are not this player's.",
 
 ];

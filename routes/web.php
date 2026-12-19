@@ -62,6 +62,7 @@ use App\Http\Controllers\HelpController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\JoinDateController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\LiteraryReportController;
 use App\Http\Controllers\MailEntryController;
@@ -75,31 +76,30 @@ use App\Http\Controllers\OpenWhatsAppController;
 use App\Http\Controllers\OpponentController;
 use App\Http\Controllers\PaymentOrderController;
 use App\Http\Controllers\PaymentOrderPrintController;
-use App\Http\Controllers\Profile\TwoFactorController;
-use App\Http\Controllers\PurchaseOrderController;
-use App\Http\Controllers\PurchaseOrderPrintController;
 use App\Http\Controllers\PlayerAcademicRecordController;
 use App\Http\Controllers\PlayerAcademicYearController;
-use App\Http\Controllers\JoinDateController;
-use App\Http\Controllers\PlayerDuplicateController;
+use App\Http\Controllers\PlayerChangeController;
 use App\Http\Controllers\PlayerController;
-use App\Http\Controllers\PlayerHandoutController;
 use App\Http\Controllers\PlayerDocumentController;
+use App\Http\Controllers\PlayerDuplicateController;
+use App\Http\Controllers\PlayerHandoutController;
 use App\Http\Controllers\PlayerImportController;
 use App\Http\Controllers\PlayerMergeController;
 use App\Http\Controllers\PlayerPaymentsStatementController;
 use App\Http\Controllers\PlayerPrintController;
 use App\Http\Controllers\PlayerStatusController;
-use App\Http\Controllers\RegistrationController;
-use App\Http\Controllers\RegistrationStatusChangeController;
 use App\Http\Controllers\PlayerSubscriptionController;
-use App\Http\Controllers\PlayerChangeController;
 use App\Http\Controllers\PlayerTransactionController;
 use App\Http\Controllers\PositionController;
+use App\Http\Controllers\Profile\TwoFactorController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\PurchaseOrderPrintController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\RegistrationStatusChangeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsCenterController;
 use App\Http\Controllers\RoleController;
@@ -178,9 +178,9 @@ Route::get('/media/{path}', function (string $path) {
     abort_unless(Storage::disk('public')->exists($path), 404);
 
     return response()->file(Storage::disk('public')->path($path));
-// Without the session: an image is not a visit. Answering with a session cookie,
-// a logo requested just before logging in could arrive after the login and put
-// the guest cookie back, and back() could land on the image.
+    // Without the session: an image is not a visit. Answering with a session cookie,
+    // a logo requested just before logging in could arrive after the login and put
+    // the guest cookie back, and back() could land on the image.
 })->where('path', '.*')->name('media.public')->withoutMiddleware('web');
 
 // Language switch
@@ -280,6 +280,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
 
     // Change the club owes a player (spec 2026-12-18 P5): give it back, or use it for a payment.
     Route::post('/players/{player}/change/give-back', [PlayerChangeController::class, 'giveBack'])->name('players.change.give-back');
+    Route::post('/players/{player}/change/apply', [PlayerChangeController::class, 'apply'])->name('players.change.apply');
 
     // Player subscription obligation lines (add manual/previous debt, edit amount/exempt, remove assignment)
     Route::post('/players/{player}/subscriptions', [PlayerSubscriptionController::class, 'store'])->name('players.subscriptions.store');
@@ -304,7 +305,7 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
     Route::post('/players/{player}/documents/exempt', [PlayerDocumentController::class, 'exempt'])->name('players.documents.exempt');
     Route::put('/players/{player}/documents/{document}', [PlayerDocumentController::class, 'update'])->name('players.documents.update');
     Route::delete('/players/{player}/documents/{document}', [PlayerDocumentController::class, 'destroy'])->name('players.documents.destroy');
-    Route::delete('/players/{player}/documents/{document}/exempt',[PlayerDocumentController::class, 'unexempt'])->name('players.documents.unexempt');
+    Route::delete('/players/{player}/documents/{document}/exempt', [PlayerDocumentController::class, 'unexempt'])->name('players.documents.unexempt');
     Route::post('/players/{player}/documents/{document}/files', [PlayerDocumentController::class, 'storeFiles'])->name('players.documents.files.store');
     Route::get('/players/{player}/documents/files/{file}', [PlayerDocumentController::class, 'showFile'])->name('players.documents.files.show');
     Route::get('/players/{player}/documents/files/{file}/download', [PlayerDocumentController::class, 'downloadFile'])->name('players.documents.files.download');

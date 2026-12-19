@@ -285,6 +285,8 @@ class Transaction extends Model
             ->with($with)
             ->where('payment_group', $this->payment_group)
             ->where('archived', (bool) $this->archived)
+            // A payment made with change shares its group with the change_applied expense: not printed.
+            ->where('transaction_type', $this->transaction_type)
             ->orderBy('id')
             ->get();
     }

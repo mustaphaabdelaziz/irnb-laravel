@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\CategoryMoves;
 
-use App\Models\Branch;
 use App\Models\Category;
 use App\Models\RegistrationCategoryChange;
 use App\Models\User;

@@ -9,6 +9,7 @@ use App\Models\Player;
 use App\Services\Player\CategoryPlacement;
 use App\Services\Player\RegistrationService;
 use App\Support\Season;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -52,7 +53,7 @@ class CategoryPlacementTest extends TestCase
     public function age_is_season_start_year_minus_birth_year(): void
     {
         $placement = app(CategoryPlacement::class);
-        $this->assertSame(16, $placement->ageIn(Season::forStartYear(2026), \Carbon\CarbonImmutable::parse('2010-12-31')));
+        $this->assertSame(16, $placement->ageIn(Season::forStartYear(2026), CarbonImmutable::parse('2010-12-31')));
         $this->assertNull($placement->ageIn(Season::forStartYear(2026), null));
     }
 
@@ -156,9 +157,9 @@ class CategoryPlacementTest extends TestCase
     public function archived_players_are_left_out(): void
     {
         $registration = $this->player('2011-01-01', $this->minime); // 15: would be proposed
-        \App\Models\Player::whereKey($registration->player_id)->update(['archived' => true]);
+        Player::whereKey($registration->player_id)->update(['archived' => true]);
 
         $this->assertSame(['proposals' => [], 'choose' => [], 'cantDecide' => []], $this->review());
-        $this->assertSame(0, app(CategoryPlacement::class)->mismatchCount(\App\Support\Season::forStartYear(2026)));
+        $this->assertSame(0, app(CategoryPlacement::class)->mismatchCount(Season::forStartYear(2026)));
     }
 }

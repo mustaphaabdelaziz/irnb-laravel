@@ -282,24 +282,187 @@ class ChangeCancelTest extends TestCase
         $this->assertFalse((bool) $this->changeLine()->archived);
     }
 
-    #[Test]
-    public function correcting_the_source_payment_keeps_the_surplus_as_change(): void
+    private function correctOnPlayerPage(Transaction $transaction, float $amount, ?Player $player = null)
     {
-        $this->actingAs($this->admin)->put(route('players.transactions.update', [$this->player, $this->sourcePayment()]), ['amount' => 2500])
-            ->assertSessionHasNoErrors();
+        return $this->actingAs($this->admin)->put(route('players.transactions.update', [$player ?? $this->player, $transaction]), ['amount' => $amount]);
+    }
 
-        $live = Transaction::where('archived', false)->get();
-        $this->assertSame(0, $live->where('category', 'donation')->count());
-        $change = $live->where('category', Transaction::CHANGE_OWED);
-        $this->assertCount(1, $change);
-        $this->assertSame(500.0, (float) $change->first()->amount);
-        $this->assertSame(2000.0, (float) $live->firstWhere('category', 'subscription')->amount);
-        $this->assertSame(1, PlayerChangeOwed::where('status', PlayerChangeOwed::OPEN)->count());
-        $open = PlayerChangeOwed::where('status', PlayerChangeOwed::OPEN)->sole();
-        $this->assertSame($change->first()->id, (int) $open->source_transaction_id);
-        $this->assertSame($change->first()->payment_group, $open->payment_group);
+    /** The one live change line. */
+    private function liveChange(): Transaction
+    {
+        return Transaction::where('category', Transaction::CHANGE_OWED)->where('archived', false)->sole();
+    }
+
+    #[Test]
+    public function correcting_at_the_same_amount_keeps_exactly_the_change(): void
+    {
+        $oldChange = $this->changeLine();
+
+        $this->correctOnPlayerPage($this->sourcePayment(), 2000)->assertSessionHasNoErrors();
+
+        $change = $this->liveChange();
+        $this->assertSame(500.0, (float) $change->amount);
+        $this->assertSame($oldChange->id, (int) $change->replaces_transaction_id);
+        $open = PlayerChangeOwed::where('status', '!=', PlayerChangeOwed::CANCELLED)->sole();
+        $this->assertSame($change->id, (int) $open->source_transaction_id);
+        $this->assertSame($change->payment_group, $open->payment_group);
+        $this->assertSame($oldChange->payment_group, $change->payment_group);
+        $this->assertSame(2000.0, (float) $this->sourcePayment()->amount);
+        $this->assertSame(0, Transaction::where('category', 'donation')->count());
         $this->assertSame(500.0, (float) $this->player->fresh()->change_owed);
         $this->assertSame(2500.0, (float) $this->caisse->fresh()->current_balance);
+    }
+
+    #[Test]
+    public function correcting_down_keeps_the_change_and_lowers_the_payment(): void
+    {
+        $this->correctOnPlayerPage($this->sourcePayment(), 1800)->assertSessionHasNoErrors();
+
+        $this->assertSame(1800.0, (float) $this->sourcePayment()->amount);
+        $this->assertSame(500.0, (float) $this->liveChange()->amount);
+        $this->assertSame(500.0, (float) $this->player->fresh()->change_owed);
+        $this->assertSame(200.0, (float) $this->player->fresh()->outstanding_debt);
+        $this->assertSame(2300.0, (float) $this->caisse->fresh()->current_balance);
+    }
+
+    #[Test]
+    public function correcting_above_what_is_due_adds_to_the_same_change_line(): void
+    {
+        $this->correctOnPlayerPage($this->sourcePayment(), 2200)->assertSessionHasNoErrors();
+
+        $this->assertSame(2000.0, (float) $this->sourcePayment()->amount);
+        $this->assertSame(700.0, (float) $this->liveChange()->amount);
+        $this->assertSame(1, PlayerChangeOwed::where('status', '!=', PlayerChangeOwed::CANCELLED)->count());
+        $this->assertSame(700.0, (float) $this->player->fresh()->change_owed);
+        $this->assertSame(2700.0, (float) $this->caisse->fresh()->current_balance);
+    }
+
+    /**
+     * Another player pays 2500 for two 1000 debts: lines A and B, change C (500), one group.
+     *
+     * @return array{0: Player, 1: Transaction, 2: Transaction, 3: Transaction}
+     */
+    private function multiPayment(): array
+    {
+        $player = $this->changePlayer();
+        $a = $this->changeDebt($player, 'A', 1000);
+        $b = $this->changeDebt($player, 'B', 1000);
+        $this->payWithSurplus($this->admin, $player, [
+            'payables' => [['player_subscription_id' => $a->id], ['player_subscription_id' => $b->id]],
+            'amount' => 2500, 'finance_account_id' => $this->caisse->id,
+        ])->assertSessionHasNoErrors();
+
+        $lines = Transaction::where('related_entity_id', $player->id)->where('archived', false)->get();
+        $this->assertCount(1, $lines->pluck('payment_group')->unique());
+
+        return [
+            $player,
+            $lines->firstWhere('player_subscription_id', $a->id),
+            $lines->firstWhere('player_subscription_id', $b->id),
+            $lines->firstWhere('category', Transaction::CHANGE_OWED),
+        ];
+    }
+
+    private function changeRowOf(Transaction $line): PlayerChangeOwed
+    {
+        return PlayerChangeOwed::where('source_transaction_id', $line->id)->sole();
+    }
+
+    #[Test]
+    public function a_groups_change_goes_only_with_its_last_live_payment(): void
+    {
+        [$player, $a, $b, $c] = $this->multiPayment();
+
+        $this->actingAs($this->admin)->post(route('players.transactions.cancel', [$player, $a]), ['reason' => 'Mistake'])->assertSessionHasNoErrors();
+        $this->assertFalse((bool) $c->fresh()->archived);
+        $this->assertSame(PlayerChangeOwed::OPEN, $this->changeRowOf($c)->status);
+        $this->assertSame(500.0, (float) $player->fresh()->change_owed);
+
+        $this->actingAs($this->admin)->post(route('players.transactions.cancel', [$player, $b]), ['reason' => 'Mistake'])->assertSessionHasNoErrors();
+        $this->assertTrue((bool) $c->fresh()->archived);
+        $this->assertSame(PlayerChangeOwed::CANCELLED, $this->changeRowOf($c)->status);
+        $this->assertSame(0.0, (float) $player->fresh()->change_owed);
+    }
+
+    #[Test]
+    public function settled_group_change_refuses_only_the_last_payment(): void
+    {
+        [$player, $a, $b, $c] = $this->multiPayment();
+        app(PlayerChangeLedger::class)->giveBack($player, 100, $this->caisse->id, null, $this->admin);
+
+        $this->actingAs($this->admin)->post(route('players.transactions.cancel', [$player, $a]), ['reason' => 'Mistake'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('players.transactions.cancel', [$player, $b]), ['reason' => 'Mistake'])
+            ->assertSessionHasErrors(['reason' => __('validation.change_source_settled')]);
+
+        $this->assertFalse((bool) $b->fresh()->archived);
+        $this->assertFalse((bool) $c->fresh()->archived);
+    }
+
+    #[Test]
+    public function bulk_cancel_of_a_whole_group_takes_its_change(): void
+    {
+        [, $a, $b, $c] = $this->multiPayment();
+
+        $this->assertSame([3, 0, 0], app(TransactionCanceller::class)->cancelMany([$a->id, $b->id], $this->admin, 'Bulk'));
+
+        $this->assertTrue((bool) $c->fresh()->archived);
+        $this->assertSame(PlayerChangeOwed::CANCELLED, $this->changeRowOf($c)->status);
+    }
+
+    #[Test]
+    public function bulk_cancel_of_part_of_a_group_keeps_its_change(): void
+    {
+        [, $a, , $c] = $this->multiPayment();
+
+        $this->assertSame([1, 0, 0], app(TransactionCanceller::class)->cancelMany([$a->id], $this->admin, 'Bulk'));
+
+        $this->assertFalse((bool) $c->fresh()->archived);
+    }
+
+    #[Test]
+    public function bulk_cancel_of_a_whole_group_with_settled_change_is_refused(): void
+    {
+        [$player, $a, $b, $c] = $this->multiPayment();
+        app(PlayerChangeLedger::class)->giveBack($player, 100, $this->caisse->id, null, $this->admin);
+
+        $this->assertSame([0, 0, 2], app(TransactionCanceller::class)->cancelMany([$a->id, $b->id], $this->admin, 'Bulk'));
+
+        $this->assertFalse((bool) $a->fresh()->archived);
+        $this->assertFalse((bool) $c->fresh()->archived);
+    }
+
+    #[Test]
+    public function correcting_one_line_of_a_group_leaves_its_change_alone(): void
+    {
+        [$player, $a, , $c] = $this->multiPayment();
+
+        $this->correctOnPlayerPage($a, 900, $player)->assertSessionHasNoErrors();
+
+        $this->assertFalse((bool) $c->fresh()->archived);
+        $this->assertSame(1, Transaction::where('related_entity_id', $player->id)->where('category', Transaction::CHANGE_OWED)->count());
+        $this->assertSame(500.0, (float) $player->fresh()->change_owed);
+    }
+
+    #[Test]
+    public function rows_say_when_cancelling_takes_the_change_along(): void
+    {
+        [$player, $a] = $this->multiPayment();
+        $source = $this->sourcePaymentOf($this->player);
+
+        $this->actingAs($this->admin)->get(route('players.show', $this->player))
+            ->assertInertia(fn (Assert $page) => $page->where('transactions', fn ($rows) => collect($rows)->firstWhere('id', $source->id)['cancels_change'] === true
+                && collect($rows)->firstWhere('category', Transaction::CHANGE_OWED)['cancels_change'] === false));
+        $this->actingAs($this->admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page->where('transactions', fn ($rows) => collect($rows)->firstWhere('id', $a->id)['cancels_change'] === false));
+        $this->actingAs($this->admin)->get(route('transactions.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('transactions.data', fn ($rows) => collect($rows)->firstWhere('id', $source->id)['cancels_change'] === true));
+        $this->actingAs($this->admin)->get(route('transactions.show', $source))
+            ->assertInertia(fn (Assert $page) => $page->where('transaction.cancels_change', true));
+    }
+
+    private function sourcePaymentOf(Player $player): Transaction
+    {
+        return Transaction::where('related_entity_id', $player->id)->where('category', 'subscription')->where('archived', false)->sole();
     }
 
     #[Test]

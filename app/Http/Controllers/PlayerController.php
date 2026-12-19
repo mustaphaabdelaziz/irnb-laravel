@@ -340,7 +340,10 @@ class PlayerController extends Controller
             ->each(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
         $locked = Transaction::copyLockedIds($transactions->pluck('id'));
-        $transactions->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id])));
+        // The last payment of a hand-over that left change takes it along when cancelled: the dialog says so.
+        $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds($transactions);
+        $transactions->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id]))
+            ->setAttribute('cancels_change', isset($cancelsChange[$transaction->id])));
 
         $financeAccounts = FinanceAccount::selectable()->get();
         $registers = new DefaultRegisterResolver($financeAccounts);

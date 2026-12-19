@@ -169,6 +169,7 @@
     "activity.action.two_factor_device_revoked": "Trusted devices removed",
     "activity.kind.institutions": "Institutions",
     "change.at_most": "At most {amount}",
+    "change.cancel_hint": "Cancelling this payment also cancels the change owed from it.",
     "change.card_title": "Club owes the player",
     "change.give_back": "Give back",
     "change.give_back_title": "Give the change back",

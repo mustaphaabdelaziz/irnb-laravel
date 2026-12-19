@@ -169,6 +169,7 @@
     "activity.action.two_factor_device_revoked": "Appareils approuvés retirés",
     "activity.kind.institutions": "Établissements",
     "change.at_most": "Au plus {amount}",
+    "change.cancel_hint": "Annuler ce paiement annule aussi la monnaie due qui en découle.",
     "change.card_title": "Le club doit au joueur",
     "change.give_back": "Rendre la monnaie",
     "change.give_back_title": "Rendre la monnaie au joueur",

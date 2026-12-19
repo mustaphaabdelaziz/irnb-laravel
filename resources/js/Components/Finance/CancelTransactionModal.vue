@@ -32,6 +32,8 @@ const isBulk = computed(() => Array.isArray(props.ids));
 const playerPayment = computed(() => !isBulk.value && !!props.transaction?.is_player_payment);
 // A payment order, equipment lot or coach payment points at the row: the server refuses a copy.
 const copyLocked = computed(() => !isBulk.value && !!props.transaction?.copy_locked);
+// Flag from the server (spec 2026-12-18, P5): cancelling this row also cancels its group's change.
+const cancelsChange = computed(() => !isBulk.value && !!props.transaction?.cancels_change);
 const canCopy = computed(() => !isBulk.value && !copyLocked.value && can('transactions', 'add'));
 // The transaction form's methods, plus the original's own if it is outside them.
 const methods = computed(() => paymentMethodOptions(props.transaction?.payment_method));
@@ -99,6 +101,8 @@ function submit() {
                     <textarea :id="reasonId" v-model="form.reason" rows="2" maxlength="500" required data-help="tx-cancel-reason"
                         class="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-slate-700" />
                     <InputError :message="form.errors.reason" class="mt-1" />
+                    <!-- The last payment of a hand-over that left change: the change goes too (a correction keeps it). -->
+                    <p v-if="cancelsChange && !form.with_copy" class="mt-1 text-xs text-amber-700 dark:text-amber-300" data-help="tx-cancel-change-hint">{{ t('change.cancel_hint') }}</p>
                 </div>
 
                 <label v-if="canCopy" class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300" data-help="tx-cancel-with-copy">

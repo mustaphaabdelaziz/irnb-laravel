@@ -120,11 +120,14 @@ class TransactionCanceller
             $cancellable = $cancellable->filter(fn (Transaction $tx) => in_array((int) $tx->id, $live, true))->values();
 
             // Checked here, with the change rows locked: a give-back landing
-            // meanwhile either is seen now or waits for this batch.
-            [$refused, $cancellable] = $cancellable->partition(fn (Transaction $tx) => $this->change->cancelRefusal($tx) !== null);
+            // meanwhile either is seen now or waits for this batch. The batch
+            // counts as gone: a group's change leaves with its last payment.
+            $leaving = $cancellable->map(fn (Transaction $tx) => (int) $tx->id)->values()->all();
+            [$refused, $cancellable] = $cancellable->partition(fn (Transaction $tx) => $this->change->cancelRefusal($tx, $leaving) !== null);
 
             // The change ledger undoes its part; a change pair joins the batch whole.
-            $linked = $cancellable->flatMap(fn (Transaction $tx) => $this->change->release($tx)->all());
+            $leaving = $cancellable->map(fn (Transaction $tx) => (int) $tx->id)->values()->all();
+            $linked = $cancellable->flatMap(fn (Transaction $tx) => $this->change->release($tx, $leaving)->all());
             $cancellable = (new EloquentCollection([...$cancellable->all(), ...$linked->all()]))->unique('id')->values();
 
             // One query instead of one observer round per row; totals are
@@ -212,14 +215,21 @@ class TransactionCanceller
         }
 
         $created = DB::transaction(function () use ($original, $player, $copy, $user, $reason) {
-            // The payment left change: cancel() takes that change along, and the
-            // correction keeps the choice, its surplus is change again (not a donation).
-            $surplus = $this->change->changeLineOf($original)
-                ? PlayerPaymentRecorder::SURPLUS_CHANGE
-                : PlayerPaymentRecorder::SURPLUS_DONATION;
+            // Read under the lock cancel() takes (original first, then its
+            // group's change lines), so the choice below cannot go stale.
+            Transaction::whereKey($original->id)->lockForUpdate()->value('id');
+            $groupChange = $this->change->changeLinesOf($original);
 
             // One event for the edit (PAYMENT_EDITED below), not a cancellation plus a new payment.
             $this->cancel($original, $user, $reason, log: false, refreshPlayer: false);
+
+            // The typed amount is this line's payment, never the cash handed over.
+            // Change that left with it (the group's last payment) is recorded again,
+            // same amount, so the player is owed exactly what they were before.
+            $keptChange = $groupChange->isEmpty() ? collect() : Transaction::whereKey($groupChange->pluck('id'))->where('archived', true)->get();
+            $reChange = round((float) $keptChange->sum('amount'), 2);
+            // The hand-over left change: the correction's own surplus is change too (not a donation).
+            $surplus = $groupChange->isNotEmpty() ? PlayerPaymentRecorder::SURPLUS_CHANGE : PlayerPaymentRecorder::SURPLUS_DONATION;
 
             $amount = (float) $copy['amount'];
             $method = $copy['payment_method'] ?? null;
@@ -229,16 +239,35 @@ class TransactionCanceller
             // The correction keeps the day the money came in, unless the form changed it.
             $date = ! empty($copy['transaction_date']) ? Carbon::parse($copy['transaction_date']) : $original->transaction_date;
 
+            // When the typed amount itself goes beyond what is due, its surplus and the
+            // kept change are one change line (one live change row for the hand-over).
+            $merge = fn (float $due) => $reChange > 0 && $amount > $due;
+
             if ($original->category === 'subscription' && $original->player_subscription_id) {
                 $sub = PlayerSubscription::find($original->player_subscription_id);
-                // amount_paid was recomputed (minus the cancelled row) by the observer.
-                $created = $sub
-                    ? $this->payments->subscription($sub->refresh(), $player, $amount, $method, $description, $userId, $accountId, $date, $surplus)
-                    : [];
+                $created = [];
+                if ($sub) {
+                    // amount_paid was recomputed (minus the cancelled row) by the observer.
+                    $sub->refresh();
+                    if ($merge((float) $sub->remaining_amount)) {
+                        $amount = round($amount + $reChange, 2);
+                        $reChange = 0.0;
+                    }
+                    $created = $this->payments->subscription($sub, $player, $amount, $method, $description, $userId, $accountId, $date, $surplus);
+                }
             } elseif ($original->category === 'debt_payment' && ! $original->player_subscription_id) {
+                $due = (float) $this->payments->unpaidOldestFirst($player)->sum(fn (PlayerSubscription $sub) => (float) $sub->remaining_amount);
+                if ($merge($due)) {
+                    $amount = round($amount + $reChange, 2);
+                    $reChange = 0.0;
+                }
                 $created = $this->payments->debt($player, $amount, $method, $description, $userId, $accountId, $date, $surplus);
             } else {
                 $created = [$this->payments->playerLevel($player, $original->category, $amount, $method, $description, $userId, $accountId, $date)];
+            }
+
+            if ($reChange > 0) {
+                $created[] = $this->payments->change($player, $reChange, $method, $description, $userId, $accountId, $date);
             }
 
             if ($created !== []) {
@@ -253,6 +282,11 @@ class TransactionCanceller
                 // A change row follows its line into the group.
                 if ($original->payment_group) {
                     PlayerChangeOwed::whereIn('source_transaction_id', $createdIds)->update(['payment_group' => $original->payment_group]);
+                }
+                // The change recorded again replaces the change line cancelled with the payment.
+                if ($keptChange->isNotEmpty()) {
+                    $newChangeIds = collect($created)->where('category', Transaction::CHANGE_OWED)->pluck('id');
+                    Transaction::whereKey($newChangeIds)->update(['replaces_transaction_id' => $keptChange->first()->id]);
                 }
 
                 ActivityRecorder::record($user, ActivityAction::PAYMENT_EDITED, $created[0], [

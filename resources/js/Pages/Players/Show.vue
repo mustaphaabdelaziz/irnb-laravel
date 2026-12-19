@@ -362,12 +362,9 @@ function openEdit(tx) {
         return;
     }
     editingId.value = tx.id;
-    // The payment left change: the correction takes that change along and records
-    // the surplus as change again, so the amount starts at the cash handed over.
-    const change = tx.payment_group
-        ? props.transactions.find((o) => o.id !== tx.id && o.payment_group === tx.payment_group && o.category === 'change_owed')
-        : null;
-    editForm.amount = change ? Math.round((Number(tx.amount) + Number(change.amount)) * 100) / 100 : tx.amount;
+    // This line's payment, as everywhere a correction is typed: the server keeps
+    // any change the hand-over left (spec 2026-12-18, P5).
+    editForm.amount = tx.amount;
     editForm.payment_method = tx.payment_method || 'cash';
     editForm.finance_account_id = tx.finance_account_id || props.defaultFinanceAccountId || '';
     editForm.description = tx.description || '';

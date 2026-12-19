@@ -136,33 +136,39 @@ class PlayerChangeLedger
      * Why this line cannot be cancelled now (a message), or null. Inside a
      * transaction the change row is read locked, so a give-back or a use
      * landing at the same moment waits for the cancel (MySQL).
+     *
+     * @param  list<int>  $leavingIds  other lines cancelled in the same batch
      */
-    public function cancelRefusal(Transaction $transaction): ?string
+    public function cancelRefusal(Transaction $transaction, array $leavingIds = []): ?string
     {
         if ($transaction->category === Transaction::CHANGE_OWED) {
             // Change already given back or used cannot vanish with its payment.
             return $this->changeRowSettled($transaction->id) ? __('validation.change_owed_settled') : null;
         }
 
-        // The payment the change came from (spec 2026-12-18, P5): it takes its
-        // change along, so only while nothing of that change is settled.
-        $source = $this->changeLineOf($transaction);
+        // The last payment of the hand-over the change came from (spec
+        // 2026-12-18, P5): it takes the change along, so only while nothing of
+        // that change is settled.
+        $settled = $this->changeLeavingWith($transaction, $leavingIds)
+            ->contains(fn (Transaction $line) => $this->changeRowSettled($line->id));
 
-        return $source && $this->changeRowSettled($source->id) ? __('validation.change_source_settled') : null;
+        return $settled ? __('validation.change_source_settled') : null;
     }
 
     /**
      * Undo what this line did to the change ledger, just before it is
      * cancelled, and return the live lines that must be cancelled with it.
      * - the change itself: its row is cancelled (cancelRefusal() ran first);
-     * - the payment the change came from: its change line and row go too;
+     * - the last live payment of the hand-over the change came from: its
+     *   change line and row go too (see changeLeavingWith());
      * - a give-back: its settlements go, the change reopens;
      * - a payment made with change or its change_applied expense: the pair
      *   leaves together, its settlements go, the change reopens.
      *
+     * @param  list<int>  $leavingIds  other lines cancelled in the same batch
      * @return Collection<int, Transaction>
      */
-    public function release(Transaction $transaction): Collection
+    public function release(Transaction $transaction, array $leavingIds = []): Collection
     {
         if ($transaction->category === Transaction::CHANGE_OWED) {
             $this->cancelChangeRow($transaction->id, 'validation.change_owed_settled');
@@ -177,13 +183,10 @@ class PlayerChangeLedger
         }
 
         if (! $transaction->isChangeLocked()) {
-            $source = $this->changeLineOf($transaction);
-            if (! $source) {
-                return collect();
-            }
-            $this->cancelChangeRow($source->id, 'validation.change_source_settled');
+            $lines = $this->changeLeavingWith($transaction, $leavingIds);
+            $lines->each(fn (Transaction $line) => $this->cancelChangeRow($line->id, 'validation.change_source_settled'));
 
-            return collect([$source]);
+            return $lines->values();
         }
 
         if (! $transaction->payment_group) {
@@ -204,19 +207,89 @@ class PlayerChangeLedger
         return $siblings->values();
     }
 
-    /** The live change_owed line recorded with this payment (same payment group), if any. */
-    public function changeLineOf(Transaction $transaction): ?Transaction
+    /**
+     * The live change_owed lines recorded with this payment (same payment
+     * group). Inside a transaction they are read locked.
+     *
+     * @return Collection<int, Transaction>
+     */
+    public function changeLinesOf(Transaction $transaction): Collection
     {
         if ($transaction->isChangeLocked() || ! $transaction->payment_group) {
-            return null;
+            return collect();
         }
 
-        return Transaction::query()
+        $query = Transaction::query()
             ->where('payment_group', $transaction->payment_group)
             ->where('category', Transaction::CHANGE_OWED)
             ->where('archived', false)
             ->whereKeyNot($transaction->id)
-            ->first();
+            ->orderBy('id');
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        return $query->get()->toBase();
+    }
+
+    /**
+     * The change lines that leave with this payment: the change belongs to the
+     * whole cash hand-over, so it goes with the group's last live payment line
+     * only (a multi-subscription payment keeps it while another line stays).
+     *
+     * @param  list<int>  $leavingIds  other lines cancelled in the same batch, counted as gone
+     * @return Collection<int, Transaction>
+     */
+    public function changeLeavingWith(Transaction $transaction, array $leavingIds = []): Collection
+    {
+        $lines = $this->changeLinesOf($transaction);
+        if ($lines->isEmpty()) {
+            return $lines;
+        }
+
+        $paymentStays = Transaction::query()
+            ->where('payment_group', $transaction->payment_group)
+            ->where('category', '!=', Transaction::CHANGE_OWED)
+            ->where('archived', false)
+            ->whereKeyNot([$transaction->id, ...$leavingIds])
+            ->exists();
+
+        return $paymentStays ? collect() : $lines;
+    }
+
+    /**
+     * Which of these rows would take change along when cancelled (the last
+     * live payment of a hand-over that left change)? Two queries for any
+     * number of rows; the cancel dialog shows a hint for them.
+     *
+     * @param  iterable<Transaction>  $transactions
+     * @return array<int, true> the ids as keys
+     */
+    public function changeCancellingIds(iterable $transactions): array
+    {
+        $candidates = collect($transactions)->filter(fn (Transaction $tx) => ! $tx->archived
+            && $tx->payment_group
+            && $tx->category !== Transaction::CHANGE_OWED
+            && ! $tx->isChangeLocked());
+        if ($candidates->isEmpty()) {
+            return [];
+        }
+
+        $groups = Transaction::query()
+            ->whereIn('payment_group', $candidates->pluck('payment_group')->unique()->values())
+            ->where('archived', false)
+            ->get(['id', 'payment_group', 'category'])
+            ->groupBy('payment_group');
+
+        return $candidates
+            ->filter(function (Transaction $tx) use ($groups) {
+                $group = $groups->get($tx->payment_group, collect());
+
+                return $group->contains('category', Transaction::CHANGE_OWED)
+                    && ! $group->contains(fn (Transaction $other) => $other->category !== Transaction::CHANGE_OWED && (int) $other->id !== (int) $tx->id);
+            })
+            ->mapWithKeys(fn (Transaction $tx) => [(int) $tx->id => true])
+            ->all();
     }
 
     /** Is part of the change from this change_owed line already given back or used? */

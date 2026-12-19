@@ -200,6 +200,22 @@ class PlayerPaymentRecorder
     }
 
     /**
+     * Change owed alone: a correction records again the change its hand-over
+     * left, next to the corrected payment (the caller groups the lines).
+     */
+    public function change(
+        Player $player,
+        float $amount,
+        ?string $method,
+        ?string $description,
+        ?int $userId,
+        ?int $financeAccountId,
+        ?DateTimeInterface $date = null,
+    ): Transaction {
+        return $this->surplus($player, $amount, self::SURPLUS_CHANGE, $method, $description, $userId, $financeAccountId, $date);
+    }
+
+    /**
      * What was paid beyond what was due. Change: an income change_owed line in
      * the same caisse (the full cash is in it) plus the row the club settles
      * later. Donation: a player-level donation, as before.

@@ -21,6 +21,7 @@ use App\Services\Activity\ActivityRecorder;
 use App\Services\Coaches\CoachLedger;
 use App\Services\Dashboard\ModuleStats;
 use App\Services\Finance\DefaultRegisterResolver;
+use App\Services\Finance\PlayerChangeLedger;
 use App\Services\Finance\TransactionCanceller;
 use App\Services\Finance\TransactionChanges;
 use App\Services\Finance\TransactionHistory;
@@ -93,7 +94,10 @@ class TransactionController extends Controller
             ->through(fn (Transaction $transaction) => TransactionTitle::decorate($transaction)->append('is_player_payment'));
 
         $locked = Transaction::copyLockedIds($transactions->getCollection()->pluck('id'));
-        $transactions->getCollection()->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id])));
+        // The last payment of a hand-over that left change takes it along when cancelled: the dialog says so.
+        $cancelsChange = app(PlayerChangeLedger::class)->changeCancellingIds($transactions->getCollection());
+        $transactions->getCollection()->each(fn (Transaction $transaction) => $transaction->setAttribute('copy_locked', isset($locked[$transaction->id]))
+            ->setAttribute('cancels_change', isset($cancelsChange[$transaction->id])));
 
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
@@ -171,6 +175,7 @@ class TransactionController extends Controller
         TransactionTitle::decorate($transaction);
         $transaction->append('is_player_payment');
         $transaction->setAttribute('copy_locked', $this->linkRefusal($transaction) !== null);
+        $transaction->setAttribute('cancels_change', app(PlayerChangeLedger::class)->changeCancellingIds([$transaction]) !== []);
 
         $history = TransactionHistory::entries($transaction);
 

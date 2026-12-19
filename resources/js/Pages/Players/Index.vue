@@ -18,6 +18,7 @@ import BulkEditModal from '@/Components/BulkEditModal.vue';
 import StatBars from '@/Components/StatBars.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import ExportMenu from '@/Components/ExportMenu.vue';
+import MenuButton from '@/Components/MenuButton.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PageActions from '@/Components/PageActions.vue';
@@ -199,6 +200,39 @@ const printListHref = computed(() => route('players.print-list', filterParams.va
 // The same list as an A4 sheet of each player's missing documents (documents → view).
 const printDocumentsHref = computed(() => route('players.print-documents', filterParams.value));
 
+// The print menu: every printout of the page behind one toolbar button. The
+// category table needs exactly one category: listed greyed with the reason
+// otherwise, so it is never a mystery where it went.
+const academicPrint = ref(null);
+const withFormat = (href, format) => {
+    const url = new URL(href, window.location.origin);
+    url.searchParams.set('format', format);
+    return url.pathname + url.search;
+};
+const printItems = computed(() => {
+    const boardHref = singleCategory.value ? route('players.board-table', { category_id: singleCategory.value }) : null;
+    return [
+        { key: 'list', icon: 'players', label: t('print_menu.list'), hint: t('print_menu.filtered_hint'), href: printListHref.value, target: '_blank' },
+        can('documents', 'view')
+            ? { key: 'documents', icon: 'clipboard', label: t('print_menu.documents'), hint: t('print_menu.filtered_hint'), href: printDocumentsHref.value, target: '_blank' }
+            : null,
+        {
+            key: 'board',
+            icon: 'categories',
+            label: t('print_board_table'),
+            hint: t('print_menu.board_hint'),
+            disabled: !boardHref,
+            disabledHint: t('print_menu.board_needs_category'),
+            href: boardHref ? withFormat(boardHref, 'pdf') : null,
+            target: '_blank',
+            formats: boardHref
+                ? ['xlsx', 'csv'].map((format) => ({ key: format, label: t(`print_menu.format_${format}`), href: withFormat(boardHref, format), download: true }))
+                : null,
+        },
+        { key: 'academic', icon: 'star', label: `${t('print_menu.academic')}…`, hint: t('print_academic_results_hint'), onClick: () => academicPrint.value?.open() },
+    ];
+});
+
 // The strip's "missing" link: the current list, narrowed to players missing a
 // document. It replaces the documents filter, which would widen a narrower
 // list (and its values OR together), so with a documents filter on there is
@@ -376,12 +410,8 @@ function runBulk() {
                     <!-- Template and export: format menus, always in the toolbar -->
                     <ExportMenu :href="route('players.import.template')" :label="t('template')" icon="document" />
                     <ExportMenu :href="exportHref" :label="t('export')" />
-                    <IconButton :href="printListHref" external target="_blank" icon="print" :label="t('print_players_list')" />
-                    <IconButton v-if="can('documents', 'view')" :href="printDocumentsHref" external target="_blank" icon="clipboard" :label="t('missing_docs.print')" />
-
-                    <ExportMenu v-if="singleCategory" :href="route('players.board-table', { category_id: singleCategory })"
-                        :label="t('print_board_table')" :formats="['pdf', 'xlsx', 'csv']" icon="print" />
-                    <AcademicResultsPrint :categories="categories" :category-id="singleCategory" :current-school-year="currentSchoolYear" />
+                    <!-- Every printout of the page behind one button -->
+                    <MenuButton icon="print" :label="t('print')" :items="printItems" data-help="players-print" />
 
                     <template v-if="!isPhone">
                         <Dropdown align="right" width="48" class="xl:hidden">
@@ -721,5 +751,8 @@ function runBulk() {
             @close="showBulkEdit = false"
             @saved="clearSelection"
         />
+
+        <!-- Opened from the print menu -->
+        <AcademicResultsPrint ref="academicPrint" :categories="categories" :category-id="singleCategory" :current-school-year="currentSchoolYear" />
     </AuthenticatedLayout>
 </template>

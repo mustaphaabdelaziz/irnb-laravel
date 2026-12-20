@@ -11,7 +11,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { EDUCATION_LEVELS, academicYearOptions, yearLabel } from '@/lib/academic';
-import { levelToInstitutionType } from '@/lib/institutions';
+import { fitsLevel, levelToInstitutionType } from '@/lib/institutions';
 
 // One school year: its number, level, institution, class. Its trimesters follow a new number.
 const props = defineProps({
@@ -27,6 +27,11 @@ const emit = defineEmits(['close', 'institution-added']);
 const { t } = useI18n();
 
 const form = useForm({ academic_year: '', education_level: '', institution_id: '', field_of_study: '' });
+// A new level hides the other levels' institutions: drop a pick that no longer fits.
+function onLevelChange() {
+    const picked = props.institutions.find((i) => String(i.id) === String(form.institution_id));
+    if (picked && !fitsLevel(picked, form.education_level)) form.institution_id = '';
+}
 
 // The player's other years are taken: shown, but not pickable.
 const taken = computed(() => new Set(props.years
@@ -83,7 +88,7 @@ function submit() {
                 </div>
                 <div>
                     <InputLabel :value="t('education_level')" />
-                    <select v-model="form.education_level" required class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <select v-model="form.education_level" @change="onLevelChange" required class="mt-1 w-full rounded-lg border-slate-300 dark:border-slate-700 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                         <option v-for="level in EDUCATION_LEVELS" :key="level" :value="level">{{ t(`education_level_${level}`) }}</option>
                     </select>
                     <InputError :message="form.errors.education_level" class="mt-1" />

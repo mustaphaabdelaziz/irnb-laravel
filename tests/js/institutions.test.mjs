@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     INSTITUTION_TYPES,
     findDuplicate,
+    fitsLevel,
     institutionLabel,
     institutionOptions,
     levelToInstitutionType,
@@ -29,18 +30,40 @@ test('the select label is "Name — City", the name alone without a city', () =>
     assert.equal(institutionLabel({ name: 'CEM B', city: '' }), 'CEM B');
 });
 
-test('institutions of the year level come first, each group by name', () => {
-    const list = [
-        { id: 1, name: 'Lycée B', city: 'Alger', type: 'secondary' },
-        { id: 2, name: 'CEM A', city: null, type: 'middle' },
-        { id: 3, name: 'Lycée A', city: 'Oran', type: 'secondary' },
-        { id: 4, name: 'Annexe', city: null, type: null },
-    ];
+const SCHOOLS = [
+    { id: 1, name: 'Lycée B', city: 'Alger', type: 'secondary' },
+    { id: 2, name: 'CEM A', city: null, type: 'middle' },
+    { id: 3, name: 'Lycée A', city: 'Oran', type: 'secondary' },
+    { id: 4, name: 'Annexe', city: null, type: null },
+    { id: 5, name: 'Université X', city: null, type: 'university' },
+];
 
-    assert.deepEqual(institutionOptions(list, 'secondary').map((o) => o.value), [3, 1, 4, 2]);
-    assert.deepEqual(institutionOptions(list, '').map((o) => o.value), [4, 2, 3, 1]);
-    assert.deepEqual(institutionOptions(list, 'secondary')[0], { value: 3, label: 'Lycée A — Oran', keywords: 'Oran' });
-    assert.equal(institutionOptions(list, 'middle')[1].keywords, '');
+test('a chosen level lists only the institutions of its type, by name', () => {
+    assert.deepEqual(institutionOptions(SCHOOLS, 'secondary').map((o) => o.value), [3, 1]);
+    assert.deepEqual(institutionOptions(SCHOOLS, 'middle').map((o) => o.value), [2]);
+    assert.deepEqual(institutionOptions(SCHOOLS, 'master').map((o) => o.value), [5]);
+    assert.deepEqual(institutionOptions(SCHOOLS, 'primary'), []);
+    assert.deepEqual(institutionOptions(SCHOOLS, 'secondary')[0], { value: 3, label: 'Lycée A — Oran', keywords: 'Oran' });
+    assert.equal(institutionOptions(SCHOOLS, 'middle')[0].keywords, '');
+});
+
+test('no level (or an unknown one) lists every institution by name', () => {
+    assert.deepEqual(institutionOptions(SCHOOLS, '').map((o) => o.value), [4, 2, 3, 1, 5]);
+    assert.deepEqual(institutionOptions(SCHOOLS, 'kindergarten').map((o) => o.value), [4, 2, 3, 1, 5]);
+});
+
+test('the selected institution stays listed even when its type differs', () => {
+    assert.deepEqual(institutionOptions(SCHOOLS, 'secondary', 2).map((o) => o.value), [2, 3, 1]);
+    assert.deepEqual(institutionOptions(SCHOOLS, 'secondary', '4').map((o) => o.value), [4, 3, 1]);
+    assert.deepEqual(institutionOptions(SCHOOLS, 'secondary', 3).map((o) => o.value), [3, 1]);
+});
+
+test('an institution fits a level when its type teaches it, or no level is set', () => {
+    assert.equal(fitsLevel(SCHOOLS[0], 'secondary'), true);
+    assert.equal(fitsLevel(SCHOOLS[1], 'secondary'), false);
+    assert.equal(fitsLevel(SCHOOLS[3], 'secondary'), false);
+    assert.equal(fitsLevel(SCHOOLS[4], 'doctorate'), true);
+    assert.equal(fitsLevel(SCHOOLS[1], ''), true);
 });
 
 test('a same name and city is a duplicate, whatever the case and spaces', () => {

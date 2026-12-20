@@ -13,7 +13,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { CERTIFICATES, academicYearOptions, EDUCATION_LEVELS, PERIODS, scaleForLevel, suggestCertificate, yearLabel } from '@/lib/academic';
-import { levelToInstitutionType } from '@/lib/institutions';
+import { fitsLevel, levelToInstitutionType } from '@/lib/institutions';
 
 // Add a trimester grade (optionally opening a new school year) or edit one.
 // `preset` = { record } to edit, or { academicYear, period } to prefill an add.
@@ -70,6 +70,12 @@ const yearOptions = computed(() => academicYearOptions(props.years, form.academi
 
 // Suggest a certificate from the grade until the user picks one themselves.
 const certificateTouched = ref(false);
+// A new level hides the other levels' institutions: drop a pick that no longer fits.
+function onLevelChange() {
+    const picked = props.institutions.find((i) => String(i.id) === String(form.institution_id));
+    if (picked && !fitsLevel(picked, form.education_level)) form.institution_id = '';
+    suggest();
+}
 function suggest() {
     if (!certificateTouched.value) form.certificate = suggestCertificate(form.gpa, scale.value, props.certificateThresholds);
 }
@@ -188,7 +194,7 @@ const selectClass = 'mt-1 w-full rounded-lg border-slate-300 dark:border-slate-7
                     <p class="sm:col-span-2 rounded-lg bg-primary-50 px-3 py-2 text-xs text-primary-800 dark:bg-primary-900/30 dark:text-primary-200">{{ t('new_year_school_info') }}</p>
                     <div class="sm:col-span-2">
                         <InputLabel :value="t('education_level')" />
-                        <select v-model="form.education_level" @change="suggest" required :class="selectClass">
+                        <select v-model="form.education_level" @change="onLevelChange" required :class="selectClass">
                             <option value="" disabled>-</option>
                             <option v-for="level in EDUCATION_LEVELS" :key="level" :value="level">{{ t(`education_level_${level}`) }}</option>
                         </select>

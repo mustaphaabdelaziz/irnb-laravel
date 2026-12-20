@@ -21,13 +21,20 @@ export const institutionLabel = (institution) => (institution?.city
     ? `${institution.name} — ${institution.city}`
     : (institution?.name ?? ''));
 
-// SearchableSelect options: the year level's institutions first, each group by name.
-export function institutionOptions(list, level) {
+// The institution teaches the year's level (any institution fits while no level is set).
+export function fitsLevel(institution, level) {
     const wanted = levelToInstitutionType(level);
-    const group = (institution) => (wanted !== null && institution.type === wanted ? 0 : 1);
+    return wanted === null || institution?.type === wanted;
+}
 
-    return [...list]
-        .sort((a, b) => group(a) - group(b) || String(a.name).localeCompare(String(b.name)))
+// SearchableSelect options: only the year level's institutions, by name. The
+// selected one stays listed even when its type differs (an old year's school).
+export function institutionOptions(list, level, selectedId = null) {
+    const selected = selectedId === null || selectedId === '' ? null : String(selectedId);
+
+    return list
+        .filter((institution) => fitsLevel(institution, level) || String(institution.id) === selected)
+        .sort((a, b) => String(a.name).localeCompare(String(b.name)))
         .map((institution) => ({
             value: institution.id,
             label: institutionLabel(institution),

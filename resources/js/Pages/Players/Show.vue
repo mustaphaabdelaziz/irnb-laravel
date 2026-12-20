@@ -110,10 +110,12 @@ const tabKeys = computed(() => visibleTabs({
     student: !!props.player.is_student,
     equipment: (props.player.equipment_rentals?.length ?? 0) > 0 || props.handouts !== null,
 }));
-const activeTab = ref(resolveTab(tabFromUrl(page.url), tabKeys.value));
-watch(() => page.url, (url) => { activeTab.value = resolveTab(tabFromUrl(url), tabKeys.value); });
+// The chosen key is kept apart from the shown one: a tab that is hidden (or becomes hidden) always shows overview (spec 2026-12-20 §2).
+const selected = ref(tabFromUrl(page.url));
+const activeTab = computed(() => resolveTab(selected.value, tabKeys.value));
+watch(() => page.url, (url) => { selected.value = tabFromUrl(url); });
 function openTab(key) {
-    activeTab.value = resolveTab(key, tabKeys.value);
+    selected.value = key;
     // Client-side visit (spec 2026-12-20 §4): the URL follows the tab, no server request, no new history entry.
     router.replace({ url: urlWithTab(page.url, activeTab.value), preserveState: true, preserveScroll: true });
 }
@@ -134,7 +136,7 @@ const panelMenu = computed(() => [
     cardRegistrations.value.length > 1
         ? { key: 'card', icon: 'idcard', label: `${t('member_card')}…`, onClick: () => { showCardPicker.value = true; } }
         : { key: 'card', icon: 'idcard', label: t('member_card'), href: cardHref(cardRegistrations.value[0]?.branch_id), target: '_blank' },
-    { key: 'delete', icon: 'trash', label: t('delete'), onClick: () => { showDeleteModal.value = true; } },
+    { key: 'delete', icon: 'trash', danger: true, label: t('delete'), onClick: () => { showDeleteModal.value = true; } },
 ]);
 
 const subscriptions = computed(() => props.player?.player_subscriptions ?? []);

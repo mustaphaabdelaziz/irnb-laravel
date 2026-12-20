@@ -59,10 +59,16 @@ const TOP_BAR_STICKY_MAX = 96;
 const topBar = ref(null);
 const topBarTall = ref(false);
 const topBarObserver = new ResizeObserver(() => {
-    topBarTall.value = topBar.value?.offsetHeight > TOP_BAR_STICKY_MAX;
+    const height = topBar.value?.offsetHeight ?? 0;
+    topBarTall.value = height > TOP_BAR_STICKY_MAX;
+    // Shared with the player page tab bar, which sticks right under this bar (spec 2026-12-20 §2): 0 once the bar scrolls away.
+    document.documentElement.style.setProperty('--app-top-bar-h', topBarTall.value ? '0px' : `${height}px`);
 });
 onMounted(() => topBarObserver.observe(topBar.value));
-onUnmounted(() => topBarObserver.disconnect());
+onUnmounted(() => {
+    topBarObserver.disconnect();
+    document.documentElement.style.removeProperty('--app-top-bar-h');
+});
 
 // A desktop app only runs when it is open, and there is no scheduler. So the
 // automatic backup is driven from here: once per app launch, then every 30
@@ -301,7 +307,7 @@ function switchLocale(code) {
                     {{ t('impersonate.leave') }}
                 </Link>
             </div>
-            <header ref="topBar" data-app-top-bar :class="topBarTall ? 'relative items-start' : 'sticky top-0 items-center'" class="z-30 flex min-h-16 flex-wrap gap-x-3 border-b border-slate-200/80 bg-white/75 px-4 py-1 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/75 sm:flex-nowrap sm:px-6 print:static print:border-0 print:shadow-none">
+            <header ref="topBar" :class="topBarTall ? 'relative items-start' : 'sticky top-0 items-center'" class="z-30 flex min-h-16 flex-wrap gap-x-3 border-b border-slate-200/80 bg-white/75 px-4 py-1 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/75 sm:flex-nowrap sm:px-6 print:static print:border-0 print:shadow-none">
                 <button
                     @click="mobileMenuOpen = !mobileMenuOpen"
                     class="-ms-1 rounded-lg p-2 text-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 lg:hidden print:hidden"

@@ -8,11 +8,12 @@ import IconButton from '@/Components/IconButton.vue';
  * of a page), so the bar keeps a single icon instead of one per action.
  *
  * Items: { key, label, icon, hint?, href?, target?, onClick?, disabled?,
- *          disabledHint?, help?, formats?: [{ key, label, href, target?, download? }] }
+ *          disabledHint?, help?, danger?, formats?: [{ key, label, href, target?, download? }] }
  * - href items are plain links (prints open a new tab, files download);
  * - onClick items run code (e.g. open a dialog first: end the label with "…");
  * - disabled items stay listed, greyed, with disabledHint saying why;
  * - formats add small trailing links on the row (other file types of it).
+ * - danger paints the row (label and icon) rose, e.g. a delete action.
  * - help is the row's data-help anchor (Help Center figures ring it with the menu open).
  *
  * Menu pattern (WAI-ARIA APG): aria-haspopup/expanded on the button, arrow
@@ -126,6 +127,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside));
 const ROW = 'flex w-full items-start gap-3 px-3 py-2 text-start text-sm transition-colors focus:outline-none';
 const ROW_ON = 'text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700/60 dark:focus-visible:bg-slate-700/60';
 const ROW_OFF = 'cursor-not-allowed text-slate-400 dark:text-slate-500';
+const ROW_DANGER = 'text-rose-700 dark:text-rose-300';
+const HOVER_DANGER = 'hover:bg-rose-50 dark:hover:bg-rose-500/10';
 const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-slate-200 hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-slate-400 dark:ring-slate-600 dark:hover:bg-slate-800 dark:hover:text-white';
 </script>
 
@@ -145,7 +148,7 @@ const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1
                 :aria-disabled="item.disabled ? 'true' : undefined"
                 :data-help="item.help"
                 class="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg py-1.5 pe-3 ps-11 text-start text-sm"
-                :class="item.disabled ? ROW_OFF : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'"
+                :class="item.disabled ? ROW_OFF : item.danger ? [ROW_DANGER, HOVER_DANGER] : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'"
                 @click="run(item, $event)"
             >
                 <span>{{ item.label }}</span>
@@ -194,7 +197,7 @@ const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1
                 :class="side"
                 @keydown="onMenuKey"
             >
-                <div v-for="item in visible" :key="item.key" class="group flex items-center" :class="item.disabled ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-700/60'">
+                <div v-for="item in visible" :key="item.key" class="group flex items-center" :class="item.disabled ? '' : item.danger ? HOVER_DANGER : 'hover:bg-slate-100 dark:hover:bg-slate-700/60'">
                     <component
                         :is="item.href && !item.disabled ? 'a' : 'button'"
                         role="menuitem"
@@ -204,10 +207,10 @@ const CHIP = 'rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 ring-1
                         :type="item.href && !item.disabled ? undefined : 'button'"
                         :aria-disabled="item.disabled ? 'true' : undefined"
                         :data-help="item.help"
-                        :class="[ROW, item.disabled ? ROW_OFF : ROW_ON, 'min-w-0 flex-1 hover:bg-transparent dark:hover:bg-transparent']"
+                        :class="[ROW, item.disabled ? ROW_OFF : item.danger ? ROW_DANGER : ROW_ON, 'min-w-0 flex-1 hover:bg-transparent dark:hover:bg-transparent']"
                         @click="run(item, $event)"
                     >
-                        <Icon :name="item.icon" class="mt-0.5 shrink-0 text-base" :class="item.disabled ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400 dark:text-slate-400'" />
+                        <Icon :name="item.icon" class="mt-0.5 shrink-0 text-base" :class="item.disabled ? 'text-slate-300 dark:text-slate-600' : item.danger ? 'text-rose-600 dark:text-rose-300' : 'text-slate-400 dark:text-slate-400'" />
                         <span class="min-w-0">
                             <span class="block font-medium">{{ item.label }}</span>
                             <span v-if="item.disabled ? item.disabledHint : item.hint" class="block text-xs font-normal text-slate-500 dark:text-slate-400">

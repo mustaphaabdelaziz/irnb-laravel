@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Activity\ActivityAction;
 use App\Services\Finance\RecalculatePlayerDebtService;
 use App\Support\FiscalPeriod;
+use App\Support\PlayerTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -370,7 +371,7 @@ class ActivityMoneyEventsTest extends TestCase
         $tx = $this->tx(300, (int) now()->year, ['related_entity_type' => 'Player', 'related_entity_id' => $player->id]);
 
         $this->actingAs($admin)->post(route('players.transactions.cancel', [$player, $tx]), ['reason' => 'test'])
-            ->assertRedirect(route('players.show', $player))->assertSessionHas('success', 'flash.payment_removed');
+            ->assertRedirect(PlayerTab::url($player, PlayerTab::MONEY))->assertSessionHas('success', 'flash.payment_removed');
         $this->actingAs($admin)->post(route('players.transactions.cancel', [$player, $tx]), ['reason' => 'test'])
             ->assertSessionHasErrors('reason');
 

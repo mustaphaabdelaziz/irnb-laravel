@@ -9,6 +9,7 @@ use App\Models\PlayerChangeSettlement;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\PlayerTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsChangeOwed;
@@ -53,7 +54,7 @@ class ChangeGiveBackTest extends TestCase
         [$admin, $player, $caisse] = $this->owedPlayer();
 
         $this->giveBack($admin, $player, ['amount' => 300, 'finance_account_id' => $caisse->id])
-            ->assertRedirect(route('players.show', $player))
+            ->assertRedirect(PlayerTab::url($player, PlayerTab::MONEY))
             ->assertSessionHasNoErrors()
             ->assertSessionHas('success', 'flash.change_given_back');
 

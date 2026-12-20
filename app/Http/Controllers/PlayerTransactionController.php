@@ -12,6 +12,7 @@ use App\Services\Finance\DefaultRegisterResolver;
 use App\Services\Finance\PlayerPaymentRecorder;
 use App\Services\Finance\RecalculatePlayerDebtService;
 use App\Services\Finance\TransactionCanceller;
+use App\Support\PlayerTab;
 use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,7 +118,7 @@ class PlayerTransactionController extends Controller
             ]));
         }
 
-        return redirect()->route('players.show', $player)
+        return redirect()->to(PlayerTab::url($player, PlayerTab::MONEY))
             ->with('success', 'flash.payment_recorded');
     }
 
@@ -149,7 +150,7 @@ class PlayerTransactionController extends Controller
 
         $canceller->replacePlayerPayment($transaction, $player, $validated, $request->user(), UiLang::get('tx.cancel_reason_edit'));
 
-        return redirect()->route('players.show', $player)->with('success', 'flash.payment_updated');
+        return redirect()->to(PlayerTab::url($player, PlayerTab::MONEY))->with('success', 'flash.payment_updated');
     }
 
     /** Cancel a payment (never delete), with a reason; optionally record its correction. */
@@ -169,13 +170,13 @@ class PlayerTransactionController extends Controller
             abort_unless($request->user()?->hasPermission('transactions', 'add'), 403);
             $canceller->replacePlayerPayment($transaction, $player, $validated, $request->user(), $validated['reason']);
 
-            return redirect()->route('players.show', $player)->with('success', 'flash.payment_updated');
+            return redirect()->to(PlayerTab::url($player, PlayerTab::MONEY))->with('success', 'flash.payment_updated');
         }
 
         // The canceller recomputes the player's debt itself.
         $canceller->cancel($transaction, $request->user(), $validated['reason']);
 
-        return redirect()->route('players.show', $player)->with('success', 'flash.payment_removed');
+        return redirect()->to(PlayerTab::url($player, PlayerTab::MONEY))->with('success', 'flash.payment_removed');
     }
 
     /**
@@ -185,7 +186,7 @@ class PlayerTransactionController extends Controller
      */
     private function notAPlayerPayment(Player $player): RedirectResponse
     {
-        return redirect()->route('players.show', $player)->with('error', 'flash.transaction_copy_transactions_page');
+        return redirect()->to(PlayerTab::url($player, PlayerTab::MONEY))->with('error', 'flash.transaction_copy_transactions_page');
     }
 
     /**

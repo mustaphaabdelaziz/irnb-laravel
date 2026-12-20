@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Player;
 use App\Services\Finance\PlayerChangeLedger;
+use App\Support\PlayerTab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class PlayerChangeController extends Controller
             $request->user(),
         );
 
-        return redirect()->route('players.show', $player)->with('success', 'flash.change_given_back');
+        return redirect()->to(PlayerTab::url($player, PlayerTab::MONEY))->with('success', 'flash.change_given_back');
     }
 
     public function apply(Request $request, Player $player): RedirectResponse
@@ -52,6 +53,6 @@ class PlayerChangeController extends Controller
             $request->user(),
         );
 
-        return redirect()->route('players.show', $player)->with('success', 'flash.change_applied');
+        return redirect()->to(PlayerTab::url($player, PlayerTab::MONEY))->with('success', 'flash.change_applied');
     }
 }

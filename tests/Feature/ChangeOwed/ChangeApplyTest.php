@@ -9,6 +9,7 @@ use App\Models\PlayerChangeSettlement;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\PlayerTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsChangeOwed;
@@ -44,7 +45,7 @@ class ChangeApplyTest extends TestCase
         $next = $this->changeDebt($player, 'Next season', 800);
 
         $this->apply($admin, $player, ['player_subscription_ids' => [$next->id], 'amount' => 500, 'finance_account_id' => $caisse->id])
-            ->assertRedirect(route('players.show', $player))
+            ->assertRedirect(PlayerTab::url($player, PlayerTab::MONEY))
             ->assertSessionHasNoErrors()
             ->assertSessionHas('success', 'flash.change_applied');
 

@@ -8,6 +8,7 @@ use App\Models\EquipmentRental;
 use App\Models\Player;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PlayerTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\Test;
@@ -230,7 +231,7 @@ class PlayersMoneyGateTest extends TestCase
         $cashier = $this->actor(['players' => ['view'], 'transactions' => ['add']]);
         $this->actingAs($cashier)->post(route('players.transactions.store', $player), [
             'amount' => 100, 'category' => 'donation', 'payment_method' => 'cash',
-        ])->assertRedirect(route('players.show', $player));
+        ])->assertRedirect(PlayerTab::url($player, PlayerTab::MONEY));
         $this->assertDatabaseHas('transactions', ['related_entity_id' => $player->id, 'amount' => 100, 'category' => 'donation']);
 
         // Previous debts and obligation changes need Subscriptions → edit.

@@ -15,6 +15,7 @@ use App\Services\Pdf\ClubHeader;
 use App\Services\Player\RegistrationDisplay;
 use App\Support\AttendanceSettings;
 use App\Support\CategoryLabels;
+use App\Support\PlayerTab;
 use App\Support\UiLang;
 use Illuminate\Http\Request;
 
@@ -158,7 +159,7 @@ final class MailSources
         }
 
         return match ($type) {
-            MailEntry::SOURCE_ABSENCE_LETTER => route('players.show', $id),
+            MailEntry::SOURCE_ABSENCE_LETTER => PlayerTab::url($id, PlayerTab::ATTENDANCE),
             MailEntry::SOURCE_GAME => route('games.show', $id),
             MailEntry::SOURCE_PURCHASE_ORDER => route('purchase-orders.show', $id),
             MailEntry::SOURCE_MISSION => route('missions.show', $id),

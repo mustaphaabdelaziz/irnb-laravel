@@ -14,6 +14,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Finance\PlayerPaymentRecorder;
 use App\Services\Finance\RecalculatePlayerDebtService;
+use App\Support\PlayerTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
@@ -200,7 +201,7 @@ class TransactionCancelRoutesTest extends TestCase
 
         $this->actingAs($this->admin())->get(route('transactions.correct', [$tx, 'reason' => 'Typo']))
             ->assertOk()->assertInertia(fn ($page) => $page->component('Transactions/Correct')
-                ->where('transaction.id', $tx->id)->where('reason', 'Typo'));
+            ->where('transaction.id', $tx->id)->where('reason', 'Typo'));
     }
 
     #[Test]
@@ -235,7 +236,7 @@ class TransactionCancelRoutesTest extends TestCase
 
         $this->actingAs($admin)->post(route('players.transactions.cancel', [$player, $first]), [
             'reason' => 'Typo', 'with_copy' => true, 'amount' => 1000,
-        ])->assertRedirect(route('players.show', $player));
+        ])->assertRedirect(PlayerTab::url($player, PlayerTab::MONEY));
         $this->assertEquals(1000, $player->fresh()->outstanding_debt);
 
         $copy = Transaction::where('replaces_transaction_id', $first->id)->firstOrFail();

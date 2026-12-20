@@ -4,9 +4,9 @@
   "targets": {
     "player-subscriptions-card": {
       "x": 46.25,
-      "y": 20,
+      "y": 25.5,
       "w": 51.25,
-      "h": 28
+      "h": 30
     }
   }
 }

@@ -466,10 +466,7 @@ export default [
         name: 'fix-sub-card',
         url: '/players/5?tab=money',
         targets: ['player-subscriptions-card', 'player-sub-edit'],
-        before: async (page) => {
-            await centre(page, 'player-subscriptions-card');
-            await subEditInView(page);
-        },
+        before: async (page) => { await centre(page, 'player-subscriptions-card'); },
     },
     {
         // إسلام's «اشتراك سنوي» with 10 %: 3000 − 300 = 2700.
@@ -478,7 +475,6 @@ export default [
         targets: ['sub-discount', 'sub-net-owed', 'sub-edit-save'],
         before: async (page) => {
             await centre(page, 'player-subscriptions-card');
-            await subEditInView(page);
             await page.locator('[data-help="player-sub-edit"]').click();
             await page.locator('[data-help="sub-discount"] select').selectOption('percent');
             await page.locator('[data-help="sub-discount"] input').fill('10');
@@ -3075,15 +3071,6 @@ async function payBoth(page) {
 /** Ticks one line of «الاشتراكات المراد دفعها»: the order of the ticks is the order of payment. */
 async function tickPayable(page, text) {
     await page.locator('[data-help="payment-subscriptions"] label', { hasText: textOf(text) }).locator('input').check();
-}
-
-/**
- * The subscriptions table can be wider than the money tab beside the player panel (French
- * labels): it scrolls sideways and hides the row buttons. Scrolls the table, not the page,
- * so the first row's pencil shows (nothing moves when it already shows).
- */
-async function subEditInView(page) {
-    await page.locator('[data-help="player-sub-edit"]').evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
 }
 
 /** Brings the subscriptions card's header (with «إضافة دين سابق») to the bottom edge of the screen. */

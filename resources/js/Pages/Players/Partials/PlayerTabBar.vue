@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { nextTabIndex } from '@/lib/playerTabs';
 
 // The player page's tab bar (spec 2026-12-20 §2): WAI-ARIA tabs with badges.
@@ -13,6 +13,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue']);
 
 const list = ref(null);
+const hasActive = computed(() => props.tabs.some((tab) => tab.key === props.modelValue));
 const more = ref(false);
 const TONE = {
     red: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
@@ -49,6 +50,7 @@ function onKey(event) {
 }
 
 watch(() => props.modelValue, () => nextTick(measure));
+watch(() => props.tabs, () => nextTick(measure), { deep: true });
 onMounted(() => {
     measure();
     window.addEventListener('resize', measure);
@@ -70,7 +72,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure));
                     :data-help="`player-tab-${tab.key}`"
                     :aria-selected="tab.key === modelValue ? 'true' : 'false'"
                     :aria-controls="`player-panel-${tab.key}`"
-                    :tabindex="tab.key === modelValue ? 0 : -1"
+                    :tabindex="tab.key === (hasActive ? modelValue : tabs[0]?.key) ? 0 : -1"
                     class="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     :class="tab.key === modelValue
                         ? 'bg-primary-50 font-semibold text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'

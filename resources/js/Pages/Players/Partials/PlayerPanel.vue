@@ -37,6 +37,7 @@ const name = computed(() => props.player.fullname || `${props.player.firstname} 
 const registration = computed(() => (props.player.registrations ?? []).find((r) => r.branch_id === props.branchId) ?? null);
 const statusName = computed(() => registration.value?.status?.localized_name || registration.value?.status?.name
     || props.player.status?.localized_name || props.player.status?.name || null);
+const statusLeft = computed(() => (registration.value?.status ?? props.player.status)?.code === 'left');
 const placeName = computed(() => [
     registration.value?.branch?.localized_name || registration.value?.branch?.name,
     registration.value?.category?.localized_name || registration.value?.category?.name || props.player.category?.localized_name || props.player.category?.name,
@@ -64,7 +65,7 @@ const CHIP = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-m
                 </div>
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-1.5">
-                <span v-if="statusName" :class="[CHIP, 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300']">{{ statusName }}</span>
+                <span v-if="statusName" :class="[CHIP, statusLeft ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300']">{{ statusName }}</span>
                 <span v-if="placeName" :class="[CHIP, 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300']">{{ placeName }}</span>
                 <span v-if="medical" :class="[CHIP, 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 xl:hidden']">⚠ {{ t('medical_notes') }}</span>
                 <span v-if="missingDocuments" :class="[CHIP, 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 xl:hidden']">{{ t('player_page.missing_documents_chip', { count: missingDocuments }) }}</span>
@@ -107,6 +108,7 @@ const CHIP = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-m
             <div v-if="contact" class="flex justify-between gap-3">
                 <dt class="truncate text-slate-500 dark:text-slate-400">{{ contact.relationship || contact.name }}</dt>
                 <dd class="flex items-center justify-end gap-1.5 font-medium text-slate-800 dark:text-slate-200">
+                    <span v-if="contact.relationship && contact.name" class="truncate">{{ contact.name }}</span>
                     <WhatsAppLink :phone="(contact.phones || [])[0]" />
                     <span dir="ltr" class="font-mono">{{ formatPhone((contact.phones || [])[0]) }}</span>
                 </dd>

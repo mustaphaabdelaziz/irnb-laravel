@@ -56,7 +56,7 @@ const TILE = 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-s
                 <li v-for="line in lines" :key="line.id" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm" :class="TONE[line.item.tone] ?? TONE.slate">
                     <span class="h-2 w-2 shrink-0 rounded-full" :class="DOT[line.item.tone] ?? DOT.slate" aria-hidden="true" />
                     <span class="min-w-0 flex-1 text-slate-800 dark:text-slate-200">{{ line.text }}</span>
-                    <button type="button" class="shrink-0 font-semibold text-primary-700 hover:underline dark:text-primary-300" @click="emit('open', line.item.tab)">
+                    <button type="button" :aria-label="`${line.text} — ${tabLabels[line.item.tab]}`" class="shrink-0 font-semibold text-primary-700 hover:underline dark:text-primary-300" @click="emit('open', line.item.tab)">
                         {{ tabLabels[line.item.tab] }}
                     </button>
                 </li>

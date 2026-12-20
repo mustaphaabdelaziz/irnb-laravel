@@ -65,7 +65,12 @@ final class PlayerOverview
         if ($documents !== null) {
             $items = collect($documents['items'] ?? []);
             $missing = $items->filter(fn (array $item) => $item['counts_missing']);
-            $required = $items->filter(fn (array $item) => $item['state'] !== DocumentChecklist::NOT_REQUIRED)->count();
+            // The tile's denominator: the documents this registration owes (an
+            // active, required type that applies; not exempt, not a left
+            // registration). An optional one received counts in neither number.
+            $required = ($documents['left'] ?? false) ? collect() : $items->filter(fn (array $item) => $item['type']['is_required']
+                && $item['type']['is_active']
+                && $item['state'] !== DocumentChecklist::NOT_REQUIRED);
             if ($missing->isNotEmpty()) {
                 $todo[] = [
                     'type' => 'documents', 'tab' => PlayerTab::DOCUMENTS, 'tone' => 'amber',
@@ -73,7 +78,7 @@ final class PlayerOverview
                     'names' => $missing->take(self::DOCUMENT_NAMES)->map(fn (array $item) => $item['type']['name'])->values()->all(),
                 ];
             }
-            $tiles['documents'] = ['received' => max(0, $required - $missing->count()), 'required' => $required];
+            $tiles['documents'] = ['received' => $required->reject(fn (array $item) => $item['counts_missing'])->count(), 'required' => $required->count()];
             $badges['documents'] = $missing->count();
         }
 

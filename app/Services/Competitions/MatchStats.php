@@ -34,7 +34,10 @@ final class MatchStats
         if ($rows->isEmpty()) {
             return [];
         }
+        // One player's stats only count the events naming them (scorer or
+        // booked: player_id; assist: related_player_id), so the season's others are not loaded.
         $events = GameEvent::query()->whereIn('game_id', $games->keys())->whereIn('type', ['goal', 'sanction'])
+            ->when($playerId, fn ($q) => $q->where(fn ($q) => $q->where('player_id', $playerId)->orWhere('related_player_id', $playerId)))
             ->get(['game_id', 'type', 'subtype', 'player_id', 'related_player_id']);
         $names = Player::query()->whereIn('id', $rows->pluck('player_id')->unique())->get(['id', ...Player::NAME_COLUMNS])->keyBy('id');
 

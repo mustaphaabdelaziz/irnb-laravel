@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Competitions\MatchStats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\CompetitionFixtures;
@@ -65,6 +66,35 @@ class MatchStatsTest extends TestCase
         $games = app(MatchStats::class)->games($a->id, 2026);
         $this->assertCount(2, $games);
         $this->assertSame(1, collect($games)->firstWhere('game_id', $g1->id)['goals']);
+    }
+
+    #[Test]
+    public function one_players_stats_read_only_their_events_and_match_the_full_list(): void
+    {
+        $team = $this->team();
+        [$a, $b, $c] = [$this->player($this->categoryOf($team)), $this->player($this->categoryOf($team)), $this->player($this->categoryOf($team))];
+        $g = $this->playedGame($team);
+        foreach ([$a, $b, $c] as $p) {
+            GamePlayer::create(['game_id' => $g->id, 'player_id' => $p->id, 'called_up' => true, 'role' => 'starter', 'played' => true, 'minutes_played' => 90]);
+        }
+        GameEvent::create(['game_id' => $g->id, 'type' => 'goal', 'subtype' => 'normal', 'player_id' => $b->id, 'related_player_id' => $a->id]);
+        GameEvent::create(['game_id' => $g->id, 'type' => 'goal', 'subtype' => 'normal', 'player_id' => $a->id]);
+        GameEvent::create(['game_id' => $g->id, 'type' => 'sanction', 'subtype' => 'yellow', 'player_id' => $a->id]);
+        GameEvent::create(['game_id' => $g->id, 'type' => 'goal', 'subtype' => 'normal', 'player_id' => $c->id, 'related_player_id' => $b->id]);
+        GameEvent::create(['game_id' => $g->id, 'type' => 'sanction', 'subtype' => 'red', 'player_id' => $c->id]);
+        $full = collect(app(MatchStats::class)->players(2026))->keyBy('player_id');
+
+        DB::enableQueryLog();
+        $mine = app(MatchStats::class)->players(2026, null, null, $a->id);
+        $events = collect(DB::getQueryLog())->first(fn (array $q) => str_contains($q['query'], 'game_events'));
+        DB::disableQueryLog();
+
+        $this->assertSame([$full[$a->id]], $mine);
+        $this->assertSame([1, 1, 1], [$mine[0]['goals'], $mine[0]['assists'], $mine[0]['yellows']]);
+        // The season's other events are not loaded: only those naming the player.
+        $where = str_replace(['"', '`'], '', strtolower(substr($events['query'], stripos($events['query'], ' where '))));
+        $this->assertMatchesRegularExpression('/[( ]player_id = \?/', $where);
+        $this->assertStringContainsString('related_player_id = ?', $where);
     }
 
     #[Test]

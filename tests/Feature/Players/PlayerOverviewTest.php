@@ -13,6 +13,7 @@ use App\Models\EquipmentCatalog;
 use App\Models\EquipmentItem;
 use App\Models\InjuryNote;
 use App\Models\Player;
+use App\Models\PlayerDocument;
 use App\Models\Role;
 use App\Models\TrainingSession;
 use App\Models\Transaction;
@@ -119,6 +120,27 @@ class PlayerOverviewTest extends TestCase
                     && count($line['names']) <= 3))
                 ->where('overview.badges.documents', fn ($v) => $v >= 1)
                 ->where('overview.tiles.documents.required', fn ($v) => $v >= 1));
+    }
+
+    #[Test]
+    public function the_documents_tile_counts_only_required_documents(): void
+    {
+        DocumentType::query()->update(['is_active' => false]);
+        DocumentType::create(['code' => 'ovx_owed', 'name' => 'Owed', 'validity' => 'none', 'is_required' => true, 'is_active' => true, 'sort_order' => 1]);
+        $given = DocumentType::create(['code' => 'ovx_given', 'name' => 'Given', 'validity' => 'none', 'is_required' => true, 'is_active' => true, 'sort_order' => 2]);
+        $optional = DocumentType::create(['code' => 'ovx_optional', 'name' => 'Optional', 'validity' => 'none', 'is_required' => false, 'is_active' => true, 'sort_order' => 3]);
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        foreach ([$given, $optional] as $type) {
+            PlayerDocument::create(['player_id' => $player->id, 'document_type_id' => $type->id, 'state' => 'received', 'received_at' => now()->toDateString()]);
+        }
+
+        // An optional document received raises neither number: 1 of the 2 required.
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.tiles.documents.required', 2)
+                ->where('overview.tiles.documents.received', 1)
+                ->where('overview.badges.documents', 1));
     }
 
     #[Test]

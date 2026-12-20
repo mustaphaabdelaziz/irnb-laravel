@@ -27,6 +27,7 @@ use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityPeriod;
 use App\Services\Activity\ActivityReport;
 use App\Services\Activity\ActivitySubjectLink;
+use App\Support\PlayerTab;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -351,8 +352,8 @@ class ActivityReportTest extends TestCase
             [ActivityAction::STOCK_RECEIVED, $item, route('equipment.items.history', $item), 'Ballon T5'],
             [ActivityAction::EQUIPMENT_RENTED, $rental, route('equipment.items.history', $item), 'Ballon T5'],
             [ActivityAction::STOCKTAKE_STARTED, $session, route('inventory.show', $session), 'INV-2026-01'],
-            [ActivityAction::DOCUMENT_RECEIVED, $document, route('players.show', $player), null],
-            [ActivityAction::ACADEMIC_RECORD_ADDED, $record, route('players.show', $player), null],
+            [ActivityAction::DOCUMENT_RECEIVED, $document, PlayerTab::url($player, PlayerTab::DOCUMENTS), null],
+            [ActivityAction::ACADEMIC_RECORD_ADDED, $record, PlayerTab::url($player, PlayerTab::STUDIES), null],
             [ActivityAction::JOB_CREATED, $job, route('jobs.index'), 'Menuisier'],
             [ActivityAction::SUBSCRIPTION_CREATED, $subscription, route('subscriptions.show', $subscription), 'Annuelle 2026'],
             [ActivityAction::TRANSFER_RECORDED, $transfer, route('finance.registers.index'), null],

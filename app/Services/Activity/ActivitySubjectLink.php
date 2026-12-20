@@ -28,6 +28,7 @@ use App\Models\Team;
 use App\Models\TrainingSession;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\PlayerTab;
 use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -181,7 +182,7 @@ final class ActivitySubjectLink
     private static function describe(Model $subject): array
     {
         return match (true) {
-            $subject instanceof Player => [$subject->fullname, route('players.show', $subject)],
+            $subject instanceof Player => [$subject->fullname, PlayerTab::url($subject)],
             $subject instanceof Transaction => [
                 self::filled($subject->title) ?? self::amount($subject->amount),
                 route('transactions.show', $subject),
@@ -214,10 +215,12 @@ final class ActivitySubjectLink
             $subject instanceof PlayerAcademicRecord => self::playerPart(
                 $subject->academicYear?->player,
                 (string) $subject->period,
+                PlayerTab::STUDIES,
             ),
             $subject instanceof PlayerDocument => self::playerPart(
                 $subject->player,
                 (string) ($subject->type?->localized_name ?? ''),
+                PlayerTab::DOCUMENTS,
             ),
             $subject instanceof EquipmentCatalog => [(string) $subject->name, route('equipment.catalogs.show', $subject)],
             $subject instanceof EquipmentItem => [self::itemLabel($subject), route('equipment.items.history', $subject)],
@@ -257,11 +260,12 @@ final class ActivitySubjectLink
     }
 
     /**
-     * Records that belong to a player (documents, grades) link to the player's page.
+     * Records that belong to a player (documents, grades) link to the player's
+     * page, opened on their tab (spec 2026-12-20 §2).
      *
      * @return array{0: string, 1: ?string}
      */
-    private static function playerPart(?Player $player, string $what): array
+    private static function playerPart(?Player $player, string $what, string $tab): array
     {
         if ($player === null) {
             return [$what !== '' ? $what : '—', null];
@@ -269,7 +273,7 @@ final class ActivitySubjectLink
 
         return [
             $what !== '' ? $what.' · '.$player->fullname : $player->fullname,
-            route('players.show', $player),
+            PlayerTab::url($player, $tab),
         ];
     }
 

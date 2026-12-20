@@ -14,7 +14,7 @@ Avant l'application, certains joueurs devaient de l'argent au club. Enregistrez 
 :::
 
 :::step Cliquez sur le bouton « Ajouter une dette antérieure »
-Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Ouvrez la page de أيوب, et descendez jusqu'à la carte « Abonnements ». Pour descendre, tournez la molette de la souris vers vous, ou glissez deux doigts sur le pavé tactile. Sur téléphone, faites glisser l'écran vers le haut avec le doigt. En haut de la carte, cliquez sur le bouton blanc avec le signe +. Quand vous placez la souris dessus, son nom « Ajouter une dette antérieure » apparaît. La fenêtre « Ajouter une dette antérieure » s'ouvre.
+Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Ouvrez la page de أيوب, et cliquez sur l'onglet « Paiements » : la carte « Abonnements » s'y trouve. En haut de la carte, cliquez sur le bouton blanc avec le signe +. Quand vous placez la souris dessus, son nom « Ajouter une dette antérieure » apparaît. La fenêtre « Ajouter une dette antérieure » s'ouvre.
 ::figure debt-button ring=player-add-previous-debt zoom=player-add-previous-debt
 :::
 
@@ -30,7 +30,7 @@ Le message « Dette antérieure ajoutée. » s'affiche. Dans « Abonnements », 
 :::
 
 :::step Cliquez sur le bouton « Ajouter un paiement »
-Le jour où أيوب paie, ouvrez sa page. Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. En haut de la page, sous « Dettes impayées », cliquez sur le bouton avec le signe $ dans un cercle. Quand vous placez la souris dessus, son nom « Ajouter un paiement » apparaît. La fenêtre « Ajouter un paiement » s'ouvre.
+Le jour où أيوب paie, ouvrez sa page. Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Dans la carte du joueur, sous « Dettes impayées », cliquez sur le bouton avec le signe $ dans un cercle. Quand vous placez la souris dessus, son nom « Ajouter un paiement » apparaît. La fenêtre « Ajouter un paiement » s'ouvre.
 ::figure debt-pay-button ring=player-add-payment zoom=player-add-payment
 :::
 
@@ -40,7 +40,7 @@ Laissez « Type de paiement » sur « Abonnement ». Sous « Abonnements à paye
 :::
 
 :::step Cliquez sur « Enregistrer »
-Le bouton est en bas de la fenêtre. Vous ne le voyez pas ? Descendez dans la fenêtre de la même façon. Cliquez sur « Enregistrer ». Le message « Paiement enregistré avec succès. » s'affiche. Dans la ligne de la dette, « Restant » passe à 0,00 et le statut à « Payé ».
+Le bouton est en bas de la fenêtre. Vous ne le voyez pas ? Descendez dans la fenêtre : tournez la molette de la souris vers vous, ou glissez deux doigts sur le pavé tactile. Sur téléphone, faites glisser la fenêtre vers le haut avec le doigt. Cliquez sur « Enregistrer ». Le message « Paiement enregistré avec succès. » s'affiche. Dans la ligne de la dette, « Restant » passe à 0,00 et le statut à « Payé ».
 ::figure debt-pay-modal ring=payment-save zoom=payment-save
 :::
 

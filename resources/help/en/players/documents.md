@@ -6,14 +6,14 @@ keywords: [documents, missing documents, incomplete file, birth certificate, pho
 related: [players/player-page, players/find-player]
 ---
 
-The player's documents are in the “Documents” card on their page. Each document not handed in yet shows “Missing” next to it.
+The player's documents are in the “Documents” section of their page. Each document not handed in yet shows “Missing” next to it.
 
 :::example
 **أحمد بن علي** brought his birth certificate, and two photos out of four.
 :::
 
-:::step Scroll down to the “Documents” card
-On the player's page, roll the mouse wheel toward you, or slide two fingers on the touchpad. On a phone, swipe the screen up with your finger. Stop at the “Documents” card.
+:::step Open “Documents”
+On أحمد's page, click the “Documents” section.
 ::figure player-documents ring=player-documents
 :::
 

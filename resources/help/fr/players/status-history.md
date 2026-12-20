@@ -32,7 +32,7 @@ Le jour de son retour, remettez le « Statut d'adhésion » sur le statut d'insc
 :::
 
 :::step Lisez l'« Historique du statut »
-Sur la page du joueur, sous chaque section, l'« Historique du statut » montre la date d'adhésion, puis chaque changement avec sa date, sa note et son auteur.
+Sur la page du joueur, cliquez sur « Profil ». Dans l'encadré de chaque section, l'« Historique du statut » montre la date d'adhésion, puis chaque changement avec sa date, sa note et son auteur.
 ::figure player-status-history ring=player-status-history
 :::
 

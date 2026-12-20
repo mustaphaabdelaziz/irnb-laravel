@@ -42,11 +42,11 @@ Open the page of “البطولة الولائية لأقل من 17 سنة” (
 ::figure comp-statistics-competition ring=compn-tab-stats,compn-stats
 :::
 
-:::step Open the “Matches” section on a player's page
-Open the page of قاسمي أمين as in “How do I find a player”. Scroll down to the “Matches” section. The season's figures are in boxes, named like the table columns. Below are his matches: the date, the opponent, the score, his role and his minutes. Choose another season from the list at the top of the section. If the player is suspended, a “Suspended” warning shows at the top. The section does not show without the “View” right in “Matches”.
+:::step Open the “Attendance” section on a player's page
+Open the page of قاسمي أمين as in “How do I find a player”. Click the “Attendance” section: “Matches” is below the attendance. The season's figures are in boxes, named like the table columns. Below are his matches: the date, the opponent, the score, his role and his minutes. Choose another season from the list at the top of the section. If the player is suspended, a “Suspended” warning shows at the top. The section does not show without the “View” right in “Matches”.
 ::figure comp-statistics-player ring=player-matches,player-matches-season
 :::
 
 :::tip
-Click a player's name in the leader boards or the table to open his page. There you see the “Matches” section. The names are links for users with the “View” right in “Players”. Without it, they stay plain text.
+Click a player's name in the leader boards or the table to open his page. There you see “Matches”, in the “Attendance” section. The names are links for users with the “View” right in “Players”. Without it, they stay plain text.
 :::

@@ -42,11 +42,11 @@ Ouvrez la page de « البطولة الولائية لأقل من 17 سنة » 
 ::figure comp-statistics-competition ring=compn-tab-stats,compn-stats
 :::
 
-:::step Ouvrez la partie « Matchs » sur la page d'un joueur
-Ouvrez la page de قاسمي أمين comme dans « Comment rechercher un joueur ». Descendez jusqu'à la partie « Matchs ». Les chiffres de la saison sont dans des cases, avec les noms des colonnes du tableau. En dessous, ses matchs : la date, l'adversaire, le score, son rôle et ses minutes. Choisissez une autre saison dans la liste en haut de la partie. Si le joueur est suspendu, un avertissement « Suspendu » s'affiche en haut. La partie ne s'affiche pas sans le droit « Voir » dans « Matchs ».
+:::step Ouvrez l'onglet « Présence » sur la page d'un joueur
+Ouvrez la page de قاسمي أمين comme dans « Comment rechercher un joueur ». Cliquez sur l'onglet « Présence » : la partie « Matchs » est sous la présence. Les chiffres de la saison sont dans des cases, avec les noms des colonnes du tableau. En dessous, ses matchs : la date, l'adversaire, le score, son rôle et ses minutes. Choisissez une autre saison dans la liste en haut de la partie. Si le joueur est suspendu, un avertissement « Suspendu » s'affiche en haut. La partie ne s'affiche pas sans le droit « Voir » dans « Matchs ».
 ::figure comp-statistics-player ring=player-matches,player-matches-season
 :::
 
 :::tip
-Cliquez sur le nom d'un joueur dans les classements ou le tableau pour ouvrir sa page. Vous y trouvez la partie « Matchs ». Les noms sont des liens pour qui a le droit « Voir » dans « Joueurs ». Sans ce droit, ils restent du texte simple.
+Cliquez sur le nom d'un joueur dans les classements ou le tableau pour ouvrir sa page. Vous y trouvez la partie « Matchs », dans l'onglet « Présence ». Les noms sont des liens pour qui a le droit « Voir » dans « Joueurs ». Sans ce droit, ils restent du texte simple.
 :::

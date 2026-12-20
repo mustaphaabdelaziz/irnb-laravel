@@ -18,7 +18,7 @@ On the “Players” page, click the player's name. Their page opens. Can't find
 :::
 
 :::step Click the “Edit Player” button
-The button is on the right of the page. On a phone, you find it under the “Basic Information” card. Click the button with a pencil on it. When you hold the mouse over it, its name “Edit Player” appears. The “Edit Player” page opens.
+The button is in the player card: the pencil next to “Add Payment”. Click it. When you hold the mouse over it, its name “Edit Player” appears. The “Edit Player” page opens.
 ::figure player-show ring=player-edit zoom=player-edit
 :::
 

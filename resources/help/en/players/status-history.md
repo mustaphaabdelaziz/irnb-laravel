@@ -32,7 +32,7 @@ On the day he comes back, set the “Membership status” back to the registered
 :::
 
 :::step Read the “Status history”
-On the player page, under each branch, the “Status history” shows the join date, then every change with its date, note and who recorded it.
+On the player's page, click “Profile”. In each branch box, the “Status history” shows the join date, then every change with its date, note and who recorded it.
 ::figure player-status-history ring=player-status-history
 :::
 

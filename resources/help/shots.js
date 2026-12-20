@@ -196,27 +196,33 @@ export default [
         targets: ['player-save'],
         before: async (page) => { await centre(page, 'player-save'); },
     },
-    { name: 'player-show', url: '/players/1', targets: ['player-header', 'player-registrations', 'player-actions', 'player-edit'] },
+    { name: 'player-show', url: '/players/1?tab=profile', targets: ['player-header', 'player-registrations', 'player-actions', 'player-edit'] },
+    {
+        // The Overview tab: «يحتاج انتباهك» (this demo player owes money) and the tiles, under the tab bar.
+        name: 'player-overview',
+        url: '/players/8',
+        targets: ['player-todo', 'player-tiles', 'player-tabs-bar'],
+    },
     // Player 2 (ياسين بوزيد) plays football and swims: two cards, and the branch tabs.
     { name: 'player-show-2', url: '/players/2', targets: ['player-tabs'] },
     // Each card carries its «سجل الحالة»: the two cards end below the screen (and the tabs above
     // it once they show), so they have their own shot, scrolled to them.
     {
         name: 'player-show-2-cards',
-        url: '/players/2',
+        url: '/players/2?tab=profile',
         targets: ['player-registrations'],
         before: async (page) => { await centre(page, 'player-registrations'); },
     },
     {
         name: 'player-documents',
-        url: '/players/1',
+        url: '/players/1?tab=documents',
         targets: ['player-documents', 'document-toggle', 'document-photo'],
         before: async (page) => { await centre(page, 'document-photo'); },
     },
     {
         // The receive window of the first document (شهادة الميلاد).
         name: 'player-documents-receive',
-        url: '/players/1',
+        url: '/players/1?tab=documents',
         targets: ['document-save'],
         before: async (page) => {
             await centre(page, 'document-toggle');
@@ -227,7 +233,7 @@ export default [
     {
         // The Photo asks four copies: its window has «النسخ المستلمة»; أحمد brought two.
         name: 'player-documents-photo',
-        url: '/players/1',
+        url: '/players/1?tab=documents',
         targets: ['document-copies', 'document-save'],
         before: async (page) => {
             await centre(page, 'document-photo');
@@ -287,7 +293,7 @@ export default [
     {
         // أحمد's football history (HelpDemoSeeder::seedStatusHistory): left 15/06/2025, back 01/09/2026.
         name: 'player-status-history',
-        url: '/players/1',
+        url: '/players/1?tab=profile',
         targets: ['player-status-history', 'player-status-add', 'player-status-edit'],
         before: async (page) => { await centre(page, 'player-status-history'); },
     },
@@ -440,14 +446,14 @@ export default [
     },
     {
         name: 'fix-history',
-        url: '/players/3',
+        url: '/players/3?tab=money',
         targets: ['player-history', 'player-history-edit'],
         before: async (page) => { await centre(page, 'player-history'); },
     },
     {
         // أمين's 1000 corrected to 1500.
         name: 'fix-edit-modal',
-        url: '/players/3',
+        url: '/players/3?tab=money',
         targets: ['payment-edit-amount', 'payment-edit-save'],
         before: async (page) => {
             await centre(page, 'player-history');
@@ -458,17 +464,21 @@ export default [
     },
     {
         name: 'fix-sub-card',
-        url: '/players/5',
+        url: '/players/5?tab=money',
         targets: ['player-subscriptions-card', 'player-sub-edit'],
-        before: async (page) => { await centre(page, 'player-subscriptions-card'); },
+        before: async (page) => {
+            await centre(page, 'player-subscriptions-card');
+            await subEditInView(page);
+        },
     },
     {
         // إسلام's «اشتراك سنوي» with 10 %: 3000 − 300 = 2700.
         name: 'fix-sub-modal',
-        url: '/players/5',
+        url: '/players/5?tab=money',
         targets: ['sub-discount', 'sub-net-owed', 'sub-edit-save'],
         before: async (page) => {
             await centre(page, 'player-subscriptions-card');
+            await subEditInView(page);
             await page.locator('[data-help="player-sub-edit"]').click();
             await page.locator('[data-help="sub-discount"] select').selectOption('percent');
             await page.locator('[data-help="sub-discount"] input').fill('10');
@@ -479,13 +489,13 @@ export default [
         // أيوب's debt is already seeded: the card's header sits at the bottom edge, its rows
         // below it, as the reader sees the card before adding the debt.
         name: 'debt-button',
-        url: '/players/6',
+        url: '/players/6?tab=money',
         targets: ['player-add-previous-debt'],
         before: debtCardHeader,
     },
     {
         name: 'debt-modal',
-        url: '/players/6',
+        url: '/players/6?tab=money',
         targets: ['debt-label', 'debt-amount', 'debt-year', 'debt-save'],
         before: async (page) => {
             await debtCardHeader(page);
@@ -498,7 +508,7 @@ export default [
     },
     {
         name: 'debt-card',
-        url: '/players/6',
+        url: '/players/6?tab=money',
         targets: ['player-subscriptions-card'],
         before: async (page) => { await centre(page, 'player-subscriptions-card'); },
     },
@@ -513,7 +523,7 @@ export default [
     // --- Receipts --- أحمد's «اشتراك سنوي» payment; the seeder printed its 80 mm ticket once (the original).
     {
         name: 'receipt-ticket-button',
-        url: '/players/1',
+        url: '/players/1?tab=money',
         targets: ['player-history', 'player-history-ticket'],
         before: async (page) => { await centre(page, 'player-history'); },
     },
@@ -531,7 +541,7 @@ export default [
     },
     {
         name: 'receipt-tx-show',
-        url: '/players/1',
+        url: '/players/1?tab=money',
         // «طباعة» opened: its menu shows «التذكرة (80 مم)» and «الوصل A4».
         targets: ['tx-print', 'tx-print-ticket', 'tx-print-a4', 'tx-prints'],
         before: async (page) => {
@@ -543,7 +553,7 @@ export default [
     {
         // أحمد's payment page: the trace line under the first card, then «سجل المعاملة».
         name: 'fin-tx-history',
-        url: '/players/1',
+        url: '/players/1?tab=money',
         targets: ['tx-trace', 'tx-prints'],
         before: openAhmedTransactionScrolled,
     },
@@ -552,14 +562,14 @@ export default [
     {
         // The ticket's code, typed as the reader reads it from the paper (see ahmedReceiptCode).
         name: 'receipt-verify-code',
-        url: '/players/1',
+        url: '/players/1?tab=money',
         targets: ['receipt-code', 'receipt-check'],
         before: async (page) => { await typeAhmedCode(page); },
     },
     {
         // After «تحقق»: the code stays in the field and the result shows under it.
         name: 'receipt-verify-result',
-        url: '/players/1',
+        url: '/players/1?tab=money',
         targets: ['receipt-result'],
         before: async (page) => {
             await typeAhmedCode(page);
@@ -888,7 +898,7 @@ export default [
     {
         // رياض's page as his name on the injuries page opens it; the card loads after the page.
         name: 'att-injury-details',
-        url: '/players/4?attendance_branch=2',
+        url: '/players/4?attendance_branch=2&tab=attendance',
         targets: ['injury-add-details'],
         before: async (page) => { await centre(page, 'injury-add-details'); },
     },
@@ -2526,7 +2536,7 @@ export default [
     {
         // قاسمي أمين's page: the «المباريات» section with its totals, loaded on its own.
         name: 'comp-statistics-player',
-        url: '/players/3',
+        url: '/players/3?tab=attendance',
         targets: ['player-matches', 'player-matches-season', 'player-matches-totals'],
         before: async (page) => {
             await page.locator('[data-help="player-matches-totals"]').first().waitFor({ state: 'visible' });
@@ -3065,6 +3075,15 @@ async function payBoth(page) {
 /** Ticks one line of «الاشتراكات المراد دفعها»: the order of the ticks is the order of payment. */
 async function tickPayable(page, text) {
     await page.locator('[data-help="payment-subscriptions"] label', { hasText: textOf(text) }).locator('input').check();
+}
+
+/**
+ * The subscriptions table can be wider than the money tab beside the player panel (French
+ * labels): it scrolls sideways and hides the row buttons. Scrolls the table, not the page,
+ * so the first row's pencil shows (nothing moves when it already shows).
+ */
+async function subEditInView(page) {
+    await page.locator('[data-help="player-sub-edit"]').evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
 }
 
 /** Brings the subscriptions card's header (with «إضافة دين سابق») to the bottom edge of the screen. */

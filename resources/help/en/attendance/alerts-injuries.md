@@ -45,7 +45,7 @@ Under “Currently injured”, click رياض's name. His page opens. The name i
 :::
 
 :::step Click “Add details”
-The “Injuries” part is at the bottom of the “Attendance” card. Scroll down to it with the mouse wheel or the touchpad. On a phone, swipe the screen up. On the row of his injury, click the button with a pencil. Its name, “Add details”, shows when you hover the mouse over it. A window opens with “Body part”, “Details” and “Back on”. A return date up to today ends the injury. Only those with the “Edit” permission for “Attendance” see the button.
+His page opens on the “Attendance” section. The “Injuries” part is at the bottom of the “Attendance” card: scroll down to it with the mouse wheel or the touchpad. On a phone, swipe the screen up. On the row of his injury, click the button with a pencil. Its name, “Add details”, shows when you hover the mouse over it. A window opens with “Body part”, “Details” and “Back on”. A return date up to today ends the injury. Only those with the “Edit” permission for “Attendance” see the button.
 ::figure att-injury-details ring=injury-add-details zoom=injury-add-details
 :::
 

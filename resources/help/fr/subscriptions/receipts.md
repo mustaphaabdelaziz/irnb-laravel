@@ -14,7 +14,7 @@ Chaque reçu imprimé par l'application porte un code de 12 chiffres. Avec ce co
 :::
 
 :::step Cliquez sur le bouton imprimante dans la ligne du paiement
-Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Ouvrez la page de أحمد, et descendez jusqu'à « Historique des transactions ». Pour descendre, tournez la molette de la souris vers vous, ou glissez deux doigts sur le pavé tactile. Sur téléphone, faites glisser l'écran vers le haut avec le doigt. Sur téléphone, faites glisser le tableau vers la gauche avec le doigt pour voir les boutons. Dans la ligne du paiement, 3 000,00, cliquez sur le bouton imprimante. Le ticket (80 mm) s'ouvre dans une nouvelle fenêtre. Imprimez-le depuis cette fenêtre.
+Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Ouvrez la page de أحمد, et cliquez sur l'onglet « Paiements » : « Historique des transactions » s'y trouve. Sur téléphone, faites glisser le tableau vers la gauche avec le doigt pour voir les boutons. Dans la ligne du paiement, 3 000,00, cliquez sur le bouton imprimante. Le ticket (80 mm) s'ouvre dans une nouvelle fenêtre. Imprimez-le depuis cette fenêtre.
 ::figure receipt-ticket-button ring=player-history-ticket zoom=player-history-ticket
 :::
 
@@ -62,5 +62,5 @@ Votre clavier écrit les chiffres ainsi : ١٢٣ ? Pas de souci, l'application l
 :::
 
 :::tip
-Vous voulez tous les paiements du joueur sur un seul ticket ? Sur sa page, dans la carte « Abonnements », chaque abonnement est coché. Décochez ceux que vous ne voulez pas, puis cliquez sur le bouton imprimante « Imprimer les paiements » en haut de la carte. Le ticket « Relevé des paiements » (80 mm) s'ouvre dans une nouvelle fenêtre : pour chaque abonnement, le montant dû, chaque paiement avec sa date, le payé et le reste. Ce relevé n'est pas un reçu : il n'a pas de code de vérification et ne compte pas comme une copie.
+Vous voulez tous les paiements du joueur sur un seul ticket ? Sur sa page, dans l'onglet « Paiements », dans la carte « Abonnements », chaque abonnement est coché. Décochez ceux que vous ne voulez pas, puis cliquez sur le bouton imprimante « Imprimer les paiements » en haut de la carte. Le ticket « Relevé des paiements » (80 mm) s'ouvre dans une nouvelle fenêtre : pour chaque abonnement, le montant dû, chaque paiement avec sa date, le payé et le reste. Ce relevé n'est pas un reçu : il n'a pas de code de vérification et ne compte pas comme une copie.
 :::

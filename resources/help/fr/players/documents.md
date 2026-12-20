@@ -6,14 +6,14 @@ keywords: [documents, dossier incomplet, acte de naissance, photo, copies, reçu
 related: [players/player-page, players/find-player]
 ---
 
-Les documents du joueur sont dans la carte « Documents » de sa page. Chaque document pas encore remis porte la mention « Manquant ».
+Les documents du joueur sont dans l'onglet « Documents » de sa page. Chaque document pas encore remis porte la mention « Manquant ».
 
 :::example
 **أحمد بن علي** a apporté son acte de naissance, et deux photos sur quatre.
 :::
 
-:::step Descendez jusqu'à la carte « Documents »
-Sur la page du joueur, tournez la molette de la souris vers vous, ou glissez deux doigts sur le pavé tactile. Sur téléphone, faites glisser l'écran vers le haut avec le doigt. Arrêtez-vous à la carte « Documents ».
+:::step Ouvrez « Documents »
+Sur la page de أحمد, cliquez sur l'onglet « Documents ».
 ::figure player-documents ring=player-documents
 :::
 

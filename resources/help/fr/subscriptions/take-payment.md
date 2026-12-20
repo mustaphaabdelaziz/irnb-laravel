@@ -14,7 +14,7 @@ Enregistrez le paiement depuis la page du joueur : pour un abonnement, ou pour p
 :::
 
 :::step Ouvrez la page de زكرياء
-Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Dans le menu, cliquez sur « Joueurs », puis sur le nom de زكرياء. Pour le trouver vite, tapez son nom dans la zone de recherche. En haut de sa page, sous « Dettes impayées » : 1 500,00.
+Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Dans le menu, cliquez sur « Joueurs », puis sur le nom de زكرياء. Pour le trouver vite, tapez son nom dans la zone de recherche. Dans la carte du joueur, sous « Dettes impayées » : 1 500,00.
 ::figure payment-button ring=player-debt
 :::
 
@@ -43,7 +43,7 @@ Le bouton est en bas de la fenêtre. Pour y descendre, tournez la molette de la 
 ::figure payment-modal-bottom ring=payment-save zoom=payment-save
 :::
 
-Le paiement prend la date du jour. Dans « Historique des transactions », deux lignes apparaissent, une par abonnement. Le bouton imprimante de l'une ou l'autre imprime un seul reçu avec les deux abonnements.
+Le paiement prend la date du jour. Dans l'onglet « Paiements », dans « Historique des transactions », deux lignes apparaissent, une par abonnement. Le bouton imprimante de l'une ou l'autre imprime un seul reçu avec les deux abonnements.
 
 :::tip
 Le joueur a payé plus que le total ? Tapez tout le montant. Un encadré s'affiche en dessous. Laissez « Monnaie due au joueur (rendue ou utilisée plus tard) » : le club garde le surplus comme monnaie qu'il lui doit, et le reçu affiche « Monnaie qui vous est due ». Ou choisissez « Don du joueur ». Dans les deux cas, tout l'argent entre dans la caisse.

@@ -45,7 +45,7 @@ Sous « Blessés actuellement », cliquez sur le nom de رياض. Sa fiche s'ouv
 :::
 
 :::step Cliquez sur « Ajouter des détails »
-La partie « Blessures » est en bas de la carte « Présence ». Descendez-y avec la molette de la souris ou le pavé tactile. Sur téléphone, faites glisser l'écran vers le haut. Sur la ligne de sa blessure, cliquez sur le bouton avec un crayon. Son nom « Ajouter des détails » s'affiche quand vous passez la souris dessus. Une fenêtre s'ouvre avec « Partie du corps », « Détails » et « Retour le ». Une date de retour jusqu'à aujourd'hui termine la blessure. Le bouton n'apparaît que pour ceux qui ont le droit « Modifier » dans « Présence ».
+Sa page s'ouvre sur l'onglet « Présence ». La partie « Blessures » est en bas de la carte « Présence » : descendez-y avec la molette de la souris ou le pavé tactile. Sur téléphone, faites glisser l'écran vers le haut. Sur la ligne de sa blessure, cliquez sur le bouton avec un crayon. Son nom « Ajouter des détails » s'affiche quand vous passez la souris dessus. Une fenêtre s'ouvre avec « Partie du corps », « Détails » et « Retour le ». Une date de retour jusqu'à aujourd'hui termine la blessure. Le bouton n'apparaît que pour ceux qui ont le droit « Modifier » dans « Présence ».
 ::figure att-injury-details ring=injury-add-details zoom=injury-add-details
 :::
 

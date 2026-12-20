@@ -32,7 +32,7 @@ related: [players/branch-registrations, players/edit-player, players/player-page
 :::
 
 :::step اقرأ «سجل الحالة»
-في صفحة اللاعب، تحت كل فرع، يظهر «سجل الحالة»: تاريخ الانضمام، ثم كل تغيير بتاريخه وملاحظته ومن سجّله.
+في صفحة اللاعب، اضغط «الملف الشخصي». في مربع كل فرع يظهر «سجل الحالة»: تاريخ الانضمام، ثم كل تغيير بتاريخه وملاحظته ومن سجّله.
 ::figure player-status-history ring=player-status-history
 :::
 

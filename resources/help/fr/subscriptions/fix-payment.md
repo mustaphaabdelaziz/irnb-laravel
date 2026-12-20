@@ -14,7 +14,7 @@ Vous vous êtes trompé dans le montant d'un paiement ? Corrigez-le depuis la pa
 :::
 
 :::step Cliquez sur le bouton crayon dans la ligne du paiement
-Ouvrez la page de أمين depuis « Joueurs ». Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Descendez jusqu'à « Historique des transactions ». Pour descendre, tournez la molette de la souris vers vous, ou glissez deux doigts sur le pavé tactile. Sur téléphone, faites glisser l'écran vers le haut avec le doigt. Sur téléphone, faites glisser le tableau vers la gauche avec le doigt pour voir les boutons. Dans la ligne 1 000,00, cliquez sur le bouton crayon. Quand vous placez la souris dessus, son nom « Modifier » apparaît. La fenêtre « Modifier le paiement » s'ouvre.
+Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Ouvrez la page de أمين depuis « Joueurs », puis cliquez sur l'onglet « Paiements » : « Historique des transactions » s'y trouve. Sur téléphone, faites glisser le tableau vers la gauche avec le doigt pour voir les boutons. Dans la ligne 1 000,00, cliquez sur le bouton crayon. Quand vous placez la souris dessus, son nom « Modifier » apparaît. La fenêtre « Modifier le paiement » s'ouvre.
 ::figure fix-history ring=player-history-edit zoom=player-history-edit
 :::
 
@@ -29,7 +29,7 @@ Le message « Paiement mis à jour avec succès. » s'affiche. Dans la ligne « 
 :::
 
 :::step Cliquez sur le bouton crayon dans la ligne de l'abonnement
-Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Ouvrez la page de إسلام depuis « Joueurs ». Descendez jusqu'à « Abonnements » de la même façon. Sur téléphone, faites glisser le tableau vers la gauche avec le doigt pour voir les boutons. Dans la ligne « اشتراك سنوي », cliquez sur le bouton crayon. La fenêtre « Modifier l'abonnement » s'ouvre.
+Sur téléphone, ouvrez d'abord le menu avec le bouton ☰. Ouvrez la page de إسلام depuis « Joueurs », puis cliquez sur l'onglet « Paiements » : « Abonnements » s'y trouve. Sur téléphone, faites glisser le tableau vers la gauche avec le doigt pour voir les boutons. Dans la ligne « اشتراك سنوي », cliquez sur le bouton crayon. La fenêtre « Modifier l'abonnement » s'ouvre.
 ::figure fix-sub-card ring=player-sub-edit zoom=player-sub-edit
 :::
 

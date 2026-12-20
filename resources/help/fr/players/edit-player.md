@@ -18,7 +18,7 @@ Sur la page « Joueurs », cliquez sur le nom du joueur. Sa page s'ouvre. Vous n
 :::
 
 :::step Cliquez sur le bouton « Modifier le joueur »
-Le bouton est à droite de la page. Sur téléphone, il se trouve sous la carte « Informations de base ». Cliquez sur le bouton marqué d'un crayon. Quand vous posez la souris dessus, son nom « Modifier le joueur » apparaît. La page « Modifier le joueur » s'ouvre.
+Le bouton est dans la carte du joueur : le crayon à côté de « Ajouter un paiement ». Cliquez dessus. Quand vous posez la souris dessus, son nom « Modifier le joueur » apparaît. La page « Modifier le joueur » s'ouvre.
 ::figure player-show ring=player-edit zoom=player-edit
 :::
 

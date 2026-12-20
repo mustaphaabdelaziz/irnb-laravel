@@ -28,11 +28,11 @@ Chaque ligne montre la catégorie actuelle et la nouvelle. Décochez pour laisse
 :::
 
 :::step Verrouillez celui que vous gardez
-Cliquez sur le bouton cadenas « Garder dans cette catégorie ». Ce joueur n'est plus proposé. Pour annuler, ouvrez la page du joueur et cliquez sur « Déverrouiller » à côté de la catégorie.
+Cliquez sur le bouton cadenas « Garder dans cette catégorie ». Ce joueur n'est plus proposé. Pour annuler, ouvrez la page du joueur, cliquez sur « Profil », puis sur « Déverrouiller » à côté de la catégorie.
 :::
 
 :::step Cliquez sur « Appliquer »
-Confirmez. Le changement compte à partir du début de la saison. Chaque changement apparaît dans « Historique des catégories » sur la page du joueur.
+Confirmez. Le changement compte à partir du début de la saison. Chaque changement apparaît dans « Historique des catégories », dans l'onglet « Profil » de la page du joueur.
 ::figure category-moves-page ring=category-moves-apply
 :::
 

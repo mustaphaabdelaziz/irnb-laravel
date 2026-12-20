@@ -14,7 +14,7 @@ Every receipt the app prints carries a 12-digit code. With this code you can che
 :::
 
 :::step Click the printer button in the payment's row
-On a phone, first open the menu with the ☰ button. Open أحمد's page, and scroll down to “Transaction History”. To scroll down, turn the mouse wheel toward you, or slide two fingers on the touchpad. On a phone, slide the screen up with your finger. On a phone, slide the table to the left with your finger to see the buttons. In the payment's row, 3 000,00, click the printer button. The ticket (80mm) opens in a new window. Print it from there.
+On a phone, first open the menu with the ☰ button. Open أحمد's page, and click the “Payments” section: “Transaction History” is there. On a phone, slide the table to the left with your finger to see the buttons. In the payment's row, 3 000,00, click the printer button. The ticket (80mm) opens in a new window. Print it from there.
 ::figure receipt-ticket-button ring=player-history-ticket zoom=player-history-ticket
 :::
 
@@ -62,5 +62,5 @@ Your keyboard types digits like this: ١٢٣? No problem, the app reads them jus
 :::
 
 :::tip
-Want all of a player's payments on one ticket? On their page, in the “Subscriptions” card, every subscription is ticked. Untick the ones you don't want, then click the printer button “Print payments” at the top of the card. The “Payments statement” ticket (80mm) opens in a new window: for each subscription, the amount due, each payment with its date, what was paid and what is left. This statement is not a receipt: it has no verification code and does not count as a copy.
+Want all of a player's payments on one ticket? On their page, in the “Payments” section, in the “Subscriptions” card, every subscription is ticked. Untick the ones you don't want, then click the printer button “Print payments” at the top of the card. The “Payments statement” ticket (80mm) opens in a new window: for each subscription, the amount due, each payment with its date, what was paid and what is left. This statement is not a receipt: it has no verification code and does not count as a copy.
 :::

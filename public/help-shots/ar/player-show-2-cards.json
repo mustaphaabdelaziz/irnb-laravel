@@ -3,9 +3,9 @@
   "height": 800,
   "targets": {
     "player-registrations": {
-      "x": 30,
+      "x": 4.38,
       "y": 20.75,
-      "w": 45.63,
+      "w": 47.5,
       "h": 58.38
     }
   }

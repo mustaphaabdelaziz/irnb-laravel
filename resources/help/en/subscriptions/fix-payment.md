@@ -14,7 +14,7 @@ Made a mistake in a payment amount? Correct it from the player's page. From the 
 :::
 
 :::step Click the pencil button in the payment's row
-Open أمين's page from “Players”. On a phone, first open the menu with the ☰ button. Scroll down to “Transaction History”. To scroll down, turn the mouse wheel toward you, or slide two fingers on the touchpad. On a phone, slide the screen up with your finger. On a phone, slide the table to the left with your finger to see the buttons. In the 1 000,00 row, click the pencil button. When you hover over it, its name “Edit” appears. The “Edit Payment” window opens.
+On a phone, first open the menu with the ☰ button. Open أمين's page from “Players”, then click the “Payments” section: “Transaction History” is there. On a phone, slide the table to the left with your finger to see the buttons. In the 1 000,00 row, click the pencil button. When you hover over it, its name “Edit” appears. The “Edit Payment” window opens.
 ::figure fix-history ring=player-history-edit zoom=player-history-edit
 :::
 
@@ -29,7 +29,7 @@ The message “Payment updated successfully.” appears. In the “اشتراك 
 :::
 
 :::step Click the pencil button in the subscription's row
-On a phone, first open the menu with the ☰ button. Open إسلام's page from “Players”. Scroll down to “Subscriptions” the same way. On a phone, slide the table to the left with your finger to see the buttons. In the “اشتراك سنوي” row, click the pencil button. The “Edit subscription” window opens.
+On a phone, first open the menu with the ☰ button. Open إسلام's page from “Players”, then click the “Payments” section: “Subscriptions” is there. On a phone, slide the table to the left with your finger to see the buttons. In the “اشتراك سنوي” row, click the pencil button. The “Edit subscription” window opens.
 ::figure fix-sub-card ring=player-sub-edit zoom=player-sub-edit
 :::
 

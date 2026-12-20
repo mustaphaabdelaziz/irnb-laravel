@@ -28,11 +28,11 @@ Each row shows the current and the new category. Untick a row to leave the playe
 :::
 
 :::step Lock the player you keep
-Click the lock button “Keep in this category”. This player is no longer proposed. To undo it, open the player's page and press “Unlock” next to the category.
+Click the lock button “Keep in this category”. This player is no longer proposed. To undo it, open the player's page, click “Profile”, then press “Unlock” next to the category.
 :::
 
 :::step Click “Apply moves”
-Confirm. The move counts from the start of the season. Each move appears in “Category history” on the player's page.
+Confirm. The move counts from the start of the season. Each move appears in “Category history”, in the “Profile” section of the player's page.
 ::figure category-moves-page ring=category-moves-apply
 :::
 

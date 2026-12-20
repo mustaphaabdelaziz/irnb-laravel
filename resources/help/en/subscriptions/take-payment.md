@@ -14,7 +14,7 @@ Record the payment from the player's page: for one subscription, or for several 
 :::
 
 :::step Open زكرياء's page
-On a phone, first open the menu with the ☰ button. In the menu, click “Players”, then click زكرياء's name. To find him fast, type his name in the search box. At the top of his page, under “Outstanding Debt”: 1 500,00.
+On a phone, first open the menu with the ☰ button. In the menu, click “Players”, then click زكرياء's name. To find him fast, type his name in the search box. In the player card, under “Outstanding Debt”: 1 500,00.
 ::figure payment-button ring=player-debt
 :::
 
@@ -43,7 +43,7 @@ The button is at the end of the window. To scroll down to it, turn the mouse whe
 ::figure payment-modal-bottom ring=payment-save zoom=payment-save
 :::
 
-The payment takes today's date. In “Transaction History”, two rows appear, one per subscription. The printer button in either of them prints one receipt with both subscriptions.
+The payment takes today's date. In the “Payments” section, in “Transaction History”, two rows appear, one per subscription. The printer button in either of them prints one receipt with both subscriptions.
 
 :::tip
 The player paid more than the total? Type the whole amount. A box appears under it. Leave “Change owed to the player (given back or used later)”: the club keeps the extra as change it owes him, and the receipt shows “Change owed to you”. Or choose “Donation from the player”. Either way, all the money goes into the cash register.

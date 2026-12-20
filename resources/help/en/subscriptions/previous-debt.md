@@ -14,7 +14,7 @@ Before the app, some players owed money to the club. Record this debt on the pla
 :::
 
 :::step Click the “Add previous debt” button
-On a phone, first open the menu with the ☰ button. Open أيوب's page, and scroll down to the “Subscriptions” card. To scroll down, turn the mouse wheel toward you, or slide two fingers on the touchpad. On a phone, slide the screen up with your finger. At the top of the card, click the white button with the + sign. When you hover over it, its name “Add previous debt” appears. The “Add previous debt” window opens.
+On a phone, first open the menu with the ☰ button. Open أيوب's page, and click the “Payments” section: the “Subscriptions” card is there. At the top of the card, click the white button with the + sign. When you hover over it, its name “Add previous debt” appears. The “Add previous debt” window opens.
 ::figure debt-button ring=player-add-previous-debt zoom=player-add-previous-debt
 :::
 
@@ -30,7 +30,7 @@ The message “Previous debt added.” appears. In “Subscriptions”, the row 
 :::
 
 :::step Click the “Add Payment” button
-On the day أيوب pays, open his page. On a phone, first open the menu with the ☰ button. At the top of the page, under “Outstanding Debt”, click the button with a $ sign in a circle. When you hover over it, its name “Add Payment” appears. The “Add Payment” window opens.
+On the day أيوب pays, open his page. On a phone, first open the menu with the ☰ button. In the player card, under “Outstanding Debt”, click the button with a $ sign in a circle. When you hover over it, its name “Add Payment” appears. The “Add Payment” window opens.
 ::figure debt-pay-button ring=player-add-payment zoom=player-add-payment
 :::
 
@@ -40,7 +40,7 @@ Leave “Payment category” on “Subscription”. Under “Subscriptions to pa
 :::
 
 :::step Click “Save”
-The button is at the end of the window. You don't see it? Scroll down inside the window the same way. Click “Save”. The message “Payment recorded successfully.” appears. In the debt's row, “Remaining” becomes 0,00 and the status “Paid”.
+The button is at the end of the window. You don't see it? Scroll down inside the window: turn the mouse wheel toward you, or slide two fingers on the touchpad. On a phone, slide the window up with your finger. Click “Save”. The message “Payment recorded successfully.” appears. In the debt's row, “Remaining” becomes 0,00 and the status “Paid”.
 ::figure debt-pay-modal ring=payment-save zoom=payment-save
 :::
 

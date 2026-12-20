@@ -301,7 +301,7 @@ function switchLocale(code) {
                     {{ t('impersonate.leave') }}
                 </Link>
             </div>
-            <header ref="topBar" :class="topBarTall ? 'relative items-start' : 'sticky top-0 items-center'" class="z-30 flex min-h-16 flex-wrap gap-x-3 border-b border-slate-200/80 bg-white/75 px-4 py-1 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/75 sm:flex-nowrap sm:px-6 print:static print:border-0 print:shadow-none">
+            <header ref="topBar" data-app-top-bar :class="topBarTall ? 'relative items-start' : 'sticky top-0 items-center'" class="z-30 flex min-h-16 flex-wrap gap-x-3 border-b border-slate-200/80 bg-white/75 px-4 py-1 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/75 sm:flex-nowrap sm:px-6 print:static print:border-0 print:shadow-none">
                 <button
                     @click="mobileMenuOpen = !mobileMenuOpen"
                     class="-ms-1 rounded-lg p-2 text-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 lg:hidden print:hidden"

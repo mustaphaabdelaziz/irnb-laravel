@@ -9,24 +9,23 @@ import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
-import RentalTypeBadge from '@/Components/RentalTypeBadge.vue';
 import Icon from '@/Components/Icon.vue';
 import IconButton from '@/Components/IconButton.vue';
-import PlayerFieldRow from '@/Components/PlayerFieldRow.vue';
-import { formatPhone } from '@/lib/phone';
-import WhatsAppLink from '@/Components/WhatsAppLink.vue';
-import RegistrationsSection from '@/Pages/Players/Partials/RegistrationsSection.vue';
 import AcademicSection from '@/Pages/Players/Partials/AcademicSection.vue';
 import AttendanceSection from '@/Pages/Players/Partials/AttendanceSection.vue';
 import MatchesSection from '@/Pages/Players/Partials/MatchesSection.vue';
 import HandoutsSection from '@/Pages/Players/Partials/HandoutsSection.vue';
 import ChangeOwedCard from '@/Pages/Players/Partials/ChangeOwedCard.vue';
-import FamilySection from '@/Pages/Players/Partials/FamilySection.vue';
 import PlayerDocumentsCard from '@/Components/PlayerDocumentsCard.vue';
 import BranchSwitch from '@/Components/Attendance/BranchSwitch.vue';
-import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import PlayerPanel from '@/Pages/Players/Partials/PlayerPanel.vue';
+import PlayerTabBar from '@/Pages/Players/Partials/PlayerTabBar.vue';
+import OverviewTab from '@/Pages/Players/Partials/OverviewTab.vue';
+import ProfileDetails from '@/Pages/Players/Partials/ProfileDetails.vue';
+import EquipmentSection from '@/Pages/Players/Partials/EquipmentSection.vue';
+import { visibleTabs, resolveTab, tabFromUrl, urlWithTab, tabBadges, percent } from '@/lib/playerTabs';
+import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import { useCurrency } from '@/Composables/useCurrency';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
 import { ref, computed, watch } from 'vue';
@@ -39,7 +38,6 @@ import { useIsPhone } from '@/Composables/useIsPhone';
 
 const { t } = useI18n();
 const isPhone = useIsPhone();
-const { currencyLabel } = useCurrency();
 const { statusLabel } = useStatusLabel();
 const { formatMoney } = useFormatMoney();
 const { can } = useCan();
@@ -69,6 +67,8 @@ const props = defineProps({
     handouts: { type: Array, default: null },
     // Status names and colours for the attendance card; null without attendance/view.
     attendanceCodes: { type: Object, default: null },
+    // The Overview tab's to-do, tiles and tab badges (spec 2026-12-20 §3).
+    overview: { type: Object, default: () => ({ todo: [], tiles: {}, badges: {} }) },
 });
 
 // One documents tab per registration, main first. Below two, BranchSwitch shows nothing.
@@ -97,6 +97,45 @@ const documentBranches = computed(() => documentTabs.value.map((tab) => ({
     logo_url: tab.logo_url,
 })));
 const shownDocuments = computed(() => documentTabs.value.find((tab) => tab.branch_id === shownBranchId.value) ?? props.documents);
+// Declared before the panel menu below, which opens it.
+const showDeleteModal = ref(false);
+
+// Tabs (spec 2026-12-20 §2, §4): which ones this viewer sees, the open one in ?tab=.
+const page = usePage();
+const tabKeys = computed(() => visibleTabs({
+    money: props.canSeeMoney,
+    attendance: can('attendance', 'view'),
+    games: can('games', 'view'),
+    documents: !!props.documents,
+    student: !!props.player.is_student,
+    equipment: (props.player.equipment_rentals?.length ?? 0) > 0 || props.handouts !== null,
+}));
+const activeTab = ref(resolveTab(tabFromUrl(page.url), tabKeys.value));
+watch(() => page.url, (url) => { activeTab.value = resolveTab(tabFromUrl(url), tabKeys.value); });
+function openTab(key) {
+    activeTab.value = resolveTab(key, tabKeys.value);
+    // Client-side visit (spec 2026-12-20 §4): the URL follows the tab, no server request, no new history entry.
+    router.replace({ url: urlWithTab(page.url, activeTab.value), preserveState: true, preserveScroll: true });
+}
+const tabLabels = computed(() => Object.fromEntries(tabKeys.value.map((key) => [key, t(`player_page.tab.${key}`)])));
+const badges = computed(() => tabBadges(props.overview?.badges ?? {}));
+function badgeText(badge) {
+    if (badge.kind === 'money') return formatMoney(badge.value);
+    if (badge.kind === 'percent') return percent(badge.value);
+    return String(badge.value);
+}
+const tabItems = computed(() => tabKeys.value.map((key) => ({
+    key,
+    label: tabLabels.value[key],
+    badge: badges.value[key] ? { text: badgeText(badges.value[key]), tone: badges.value[key].tone } : null,
+})));
+// «⋯» in the panel (spec 2026-12-20 §1): member card (asks the branch when active in several) and delete.
+const panelMenu = computed(() => [
+    cardRegistrations.value.length > 1
+        ? { key: 'card', icon: 'idcard', label: `${t('member_card')}…`, onClick: () => { showCardPicker.value = true; } }
+        : { key: 'card', icon: 'idcard', label: t('member_card'), href: cardHref(cardRegistrations.value[0]?.branch_id), target: '_blank' },
+    { key: 'delete', icon: 'trash', label: t('delete'), onClick: () => { showDeleteModal.value = true; } },
+]);
 
 const subscriptions = computed(() => props.player?.player_subscriptions ?? []);
 
@@ -124,25 +163,6 @@ function toggleStatement(id) {
 }
 const transactions = computed(() => props.transactions ?? []);
 const { accountLabel } = useFinanceAccountLabel();
-
-// Only translate a known value — an unexpected gender string (legacy data,
-// a future value the interface hasn't been taught yet) is shown as-is
-// rather than silently rendered blank by an unmatched t() key.
-const genderLabel = computed(() => {
-    const g = (props.player?.gender || '').toLowerCase();
-
-    return ['male', 'female'].includes(g) ? t(g) : props.player?.gender;
-});
-
-// Equipment the player holds or held. Assignments (work kit) and rentals are
-// listed apart so a loan is never mistaken for kit given to work with.
-const equipmentRentals = computed(() => [...(props.player?.equipment_rentals ?? [])]
-    .sort((a, b) => String(b.checkout_date).localeCompare(String(a.checkout_date))));
-const equipmentGroups = computed(() => [
-    { key: 'assigned', label: t('equipment.assignments_tab'), rows: equipmentRentals.value.filter((r) => !r.return_date && r.type === 'assignment') },
-    { key: 'rented', label: t('equipment.rentals_tab'), rows: equipmentRentals.value.filter((r) => !r.return_date && r.type !== 'assignment') },
-    { key: 'returned', label: t('equipment.past_items'), rows: equipmentRentals.value.filter((r) => r.return_date) },
-].filter((group) => group.rows.length));
 
 // Manual/previous debts = obligation lines with no subscription plan attached.
 const manualDebts = computed(() =>
@@ -182,7 +202,6 @@ const payableOptions = computed(() => [
         })),
 ]);
 
-const showDeleteModal = ref(false);
 const showPaymentModal = ref(false);
 
 const paymentForm = useForm({
@@ -492,100 +511,29 @@ function formatPlainDate(val) {
             </div>
         </template>
 
-        <div class="space-y-6">
-            <!-- Info cards row -->
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <!-- Personal info -->
-                <div class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 lg:col-span-2">
-                    <div class="flex items-start justify-between">
-                        <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('basic_info') }}</h2>
-                        <div class="flex flex-wrap items-center justify-end gap-2">
-                            <BranchSwitch :branches="registrationTabs" :branch-id="shownBranchId" data-help="player-tabs" @switch="documentBranchId = $event" />
-                            <IconButton :href="route('players.edit', player.id)" icon="pencil" :label="t('edit')" plain size="sm" />
-                        </div>
-                    </div>
-                    <div class="mt-4 flex items-center gap-4" data-help="player-header">
-                        <img v-if="player.picture_url" :src="player.picture_url" :alt="player.fullname || player.firstname" class="h-20 w-20 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" />
-                        <div v-else class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-2xl font-bold text-primary-600 ring-1 ring-primary-100 dark:bg-primary-500/10 dark:text-primary-300">
-                            {{ (player.firstname || player.fullname || '?').charAt(0).toUpperCase() }}
-                        </div>
-                        <div class="min-w-0">
-                            <p class="break-words text-lg font-bold text-slate-900 dark:text-slate-100">{{ player.fullname || `${player.firstname} ${player.lastname}` }}</p>
-                            <p class="font-mono text-sm text-slate-500 dark:text-slate-400">{{ shownMembershipId }}</p>
-                        </div>
-                    </div>
-                    <dl class="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-                        <PlayerFieldRow icon="idcard" :label="t('membership_id')" :value="shownMembershipId" mono />
-                        <PlayerFieldRow icon="calendar" :label="t('birthdate')">
-                            {{ formatDate(player.birthdate) }}
-                            <span v-if="player.age != null" class="ms-1 text-slate-500 dark:text-slate-400">({{ t('age_years', { age: player.age }) }})</span>
-                        </PlayerFieldRow>
-                        <PlayerFieldRow icon="user" :label="t('gender')" :value="genderLabel" />
-                        <PlayerFieldRow v-if="!player.registrations?.length" icon="positions" :label="t('main_position')">
-                            {{ player.position?.abbreviation || '—' }}
-                            <span v-if="player.position?.name" class="text-slate-500 dark:text-slate-400">{{ player.position.name }}</span>
-                            <span v-if="player.other_positions?.length" class="text-slate-500 dark:text-slate-400">
-                                ·
-                                <template v-for="(p, index) in player.other_positions" :key="p.id"><span :title="p.name">{{ p.abbreviation }}</span>{{ index < player.other_positions.length - 1 ? ', ' : '' }}</template>
-                            </span>
-                        </PlayerFieldRow>
-                        <PlayerFieldRow v-if="!player.registrations?.length" icon="categories" :label="t('category')" :value="player.category?.localized_name || player.category?.name" />
-                        <PlayerFieldRow v-if="!player.registrations?.length" icon="flag" :label="t('membership_status')" :value="player.status?.localized_name || player.status?.name" />
-                        <PlayerFieldRow v-if="player.left_at && !player.registrations?.length" icon="calendar" :label="t('left_at')" :value="formatDate(player.left_at)" />
-                        <PlayerFieldRow icon="location" :label="t('state')" :value="[player.city, player.wilaya?.localized_name || player.wilaya?.name || player.state].filter(Boolean).join(', ')" />
-                        <PlayerFieldRow :label="t('phone')">
-                            <template #icon><WhatsAppLink :phone="player.phones?.[0]" /></template>
-                            <span v-if="player.phones?.[0]" dir="ltr" class="font-mono">{{ formatPhone(player.phones[0]) }}</span>
-                            <template v-else>—</template>
-                        </PlayerFieldRow>
-                        <PlayerFieldRow icon="mail" :label="t('email')" :value="player.email" />
-                        <PlayerFieldRow icon="jobs" :label="t('job')" :value="player.is_student ? t('student') : (player.member_job?.localized_name || player.member_job?.name)" />
-                        <PlayerFieldRow icon="drop" :label="t('blood_group')" :value="player.health_blood_group_rhesus" />
-                        <PlayerFieldRow v-if="!player.registrations?.length" icon="idcard" :label="t('licence_number')" :value="player.licence_number" />
-                        <PlayerFieldRow v-if="!player.registrations?.length" icon="calendar" :label="t('join_year')" :value="player.join_year" />
-                        <PlayerFieldRow v-if="!player.registrations?.length" icon="home" :label="t('branches')">
-                            <span v-if="player.branches?.length" class="flex flex-wrap gap-1">
-                                <span v-for="b in player.branches" :key="b.id" class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-slate-800">
-                                    <img v-if="b.logo_url" :src="b.logo_url" alt="" class="h-4 w-4 rounded-sm object-contain" />
-                                    {{ b.localized_name || b.name }}
-                                </span>
-                            </span>
-                            <span v-else>—</span>
-                        </PlayerFieldRow>
-                    </dl>
-                    <RegistrationsSection data-help="player-registrations" :registrations="player.registrations" :groups="playerGroups" :other-positions="player.other_positions || []" :format-date="formatPlainDate" :player-id="player.id" :player-statuses="playerStatuses" />
+        <!-- Player panel + tabs (spec 2026-12-20 §1–§2): the panel stays put at xl, the tab panels hold today's blocks unchanged. -->
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[17.5rem_minmax(0,1fr)] xl:items-start">
+            <PlayerPanel
+                :player="player"
+                :membership-id="shownMembershipId"
+                :branches="registrationTabs"
+                :branch-id="shownBranchId"
+                :can-see-money="canSeeMoney"
+                :total-debt="totalDebt"
+                :menu-items="panelMenu"
+                :missing-documents="overview?.badges?.documents ?? 0"
+                @switch-branch="documentBranchId = $event"
+                @pay="showPaymentModal = true"
+            />
 
-                    <div v-if="player.emergency_contacts?.length || player.health_medical_conditions" class="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
-                        <template v-if="player.emergency_contacts?.length">
-                            <p class="mb-2 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('emergency_contacts') }}</p>
-                            <ul class="space-y-1">
-                                <li v-for="contact in player.emergency_contacts" :key="contact.id" class="flex flex-wrap items-center gap-2 text-sm">
-                                    <WhatsAppLink :phone="(contact.phones || [])[0]" />
-                                    <span class="font-medium text-slate-800 dark:text-slate-200">{{ contact.name }}</span>
-                                    <span v-if="contact.relationship" class="text-xs text-slate-500 dark:text-slate-400">{{ contact.relationship }}</span>
-                                    <span dir="ltr" class="font-mono text-xs text-slate-600 dark:text-slate-300">{{ formatPhone((contact.phones || [])[0]) }}</span>
-                                </li>
-                            </ul>
-                        </template>
-                        <p v-if="player.health_medical_conditions" class="mt-3 text-sm">
-                            <span class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('medical_notes') }}:</span>
-                            {{ player.health_medical_conditions }}
-                        </p>
-                    </div>
+            <div class="min-w-0 space-y-4">
+                <PlayerTabBar :tabs="tabItems" :model-value="activeTab" :label="t('player_page.tabs_label')" @update:model-value="openTab" />
+
+                <div v-if="activeTab === 'overview'" id="player-panel-overview" role="tabpanel" aria-labelledby="player-tab-overview" tabindex="0" class="focus:outline-none">
+                    <OverviewTab :overview="overview" :tab-labels="tabLabels" @open="openTab" />
                 </div>
 
-                <!-- Debt summary (Finance → view only) -->
-                <div class="space-y-4">
-                    <div v-if="canSeeMoney" data-help="player-debt" class="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                        <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('outstanding_debt') }}</p>
-                        <p class="mt-2 text-3xl font-bold" :class="totalDebt > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'">
-                            {{ formatMoney(totalDebt) }} <span class="text-base font-normal text-slate-400 dark:text-slate-400">{{ currencyLabel }}</span>
-                        </p>
-                        <div v-if="can('transactions', 'add')" class="mt-4">
-                            <IconButton icon="money" :label="t('add_payment')" variant="primary" data-help="player-add-payment" @click="showPaymentModal = true" />
-                        </div>
-                    </div>
-
+                <div v-else-if="activeTab === 'money'" id="player-panel-money" role="tabpanel" aria-labelledby="player-tab-money" tabindex="0" class="space-y-6 focus:outline-none">
                     <ChangeOwedCard
                         v-if="canSeeMoney && changeOwed"
                         :player="player"
@@ -595,214 +543,194 @@ function formatPlainDate(val) {
                         :default-finance-account-id="defaultFinanceAccountId"
                     />
 
-                    <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800" data-help="player-actions">
-                        <IconButton :href="route('players.edit', player.id)" icon="pencil" :label="t('edit_player')" data-help="player-edit" />
-                        <IconButton v-if="cardRegistrations.length > 1" icon="idcard" :label="t('member_card')" @click="showCardPicker = true" />
-                        <IconButton v-else :href="cardHref(cardRegistrations[0]?.branch_id)" external target="_blank" icon="idcard" :label="t('member_card')" />
-                        <IconButton icon="trash" :label="t('delete')" variant="danger" @click="showDeleteModal = true" />
-                    </div>
-                </div>
-            </div>
-
-            <!-- Family situation: father, mother, parents (owner 2026-12-18) -->
-            <FamilySection :player="player" />
-
-            <!-- Studies: only students carry an education section -->
-            <AcademicSection v-if="player.is_student" :player="player" :branch-id="shownBranchId" :certificate-thresholds="certificateThresholds" :current-school-year="currentSchoolYear" :institutions="institutions" />
-
-            <!-- Attendance: fetches its own data (attendance/view) after the profile has painted -->
-            <AttendanceSection v-if="can('attendance', 'view')" :player="player" />
-            <MatchesSection v-if="can('games', 'view')" :player="player" />
-            <HandoutsSection v-if="handouts" :player="player" :handouts="handouts" />
-
-            <!-- Documents: checklist + actions (absent without the documents permission) -->
-            <div v-if="documents" class="space-y-3">
-                <BranchSwitch :branches="documentBranches" :branch-id="shownBranchId" @switch="documentBranchId = $event" />
-                <!-- Keyed, so an open form never carries over to another registration. -->
-                <PlayerDocumentsCard
-                    :key="shownDocuments.registration_id ?? 'alone'"
-                    :player-id="player.id"
-                    :checklist="shownDocuments"
-                    :registration-id="shownDocuments.registration_id"
-                />
-            </div>
-
-            <!-- Subscriptions (Finance → view only; changes need Subscriptions → edit) -->
-            <div v-if="canSeeMoney" data-help="player-subscriptions-card" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
-                    <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('subscriptions') }}</h3>
-                    <div class="flex items-center gap-2">
-                        <!-- No href when nothing is ticked: a disabled button instead of a dead link. -->
-                        <IconButton v-if="canPrintStatement && subscriptions.length" :href="statementHref" external target="_blank" icon="print" :label="t('receipts.print_statement')" size="sm" :disabled="!statementHref" data-help="player-subs-print" />
-                        <IconButton v-if="can('subscriptions', 'edit')" icon="money" :label="t('assign_subscription')" variant="primary" size="sm" @click="showAssignSubModal = true" />
-                        <IconButton v-if="can('subscriptions', 'edit')" icon="plus" :label="t('add_previous_debt')" size="sm" data-help="player-add-previous-debt" @click="showAddDebtModal = true" />
-                    </div>
-                </div>
-                <div v-if="!subscriptions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_data') }}</div>
-                <!-- Phones: one card per subscription (PhoneCardList), same pattern as the players list -->
-                <template v-else-if="isPhone">
-                <label v-if="canPrintStatement" class="flex items-center gap-3 border-b border-slate-100 px-4 py-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
-                    <input type="checkbox" :checked="allStatementTicked" @change="toggleStatementAll"
-                        class="h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
-                    {{ t('select_all') }}
-                </label>
-                <PhoneCardList bare :items="subscriptions" :selected="canPrintStatement ? statementTicked : null" :select-label="() => t('receipts.statement_row')" @toggle="toggleStatement">
-                    <template #title="{ item }">
-                        {{ item.subscription?.name || item.label || '-' }}
-                        <span v-if="item.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
-                    </template>
-                    <template #meta="{ item }">
-                        <span>{{ item.subscription ? (item.subscription.year_label || t('subscription_kind_exceptional')) : (item.year || '-') }}</span>
-                        <Badge :label="t(paymentStatus(item))" :color="paymentStatusColor(paymentStatus(item))" />
-                    </template>
-                    <template #below="{ item }">
-                        <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
-                            <span>{{ t('amount') }}: <span class="tabular-nums">{{ formatMoney(item.amount_owed) }}</span></span>
-                            <span v-if="discountLabel(item)" class="text-amber-700 dark:text-amber-400">{{ t('discount') }}: {{ discountLabel(item) }}</span>
-                            <span class="text-emerald-700 dark:text-emerald-300">{{ t('amount_paid') }}: <span class="tabular-nums">{{ formatMoney(item.amount_paid) }}</span></span>
+                    <!-- Subscriptions (Finance → view only; changes need Subscriptions → edit) -->
+                    <div v-if="canSeeMoney" data-help="player-subscriptions-card" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+                        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
+                            <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('subscriptions') }}</h3>
+                            <div class="flex items-center gap-2">
+                                <!-- No href when nothing is ticked: a disabled button instead of a dead link. -->
+                                <IconButton v-if="canPrintStatement && subscriptions.length" :href="statementHref" external target="_blank" icon="print" :label="t('receipts.print_statement')" size="sm" :disabled="!statementHref" data-help="player-subs-print" />
+                                <IconButton v-if="can('subscriptions', 'edit')" icon="money" :label="t('assign_subscription')" variant="primary" size="sm" @click="showAssignSubModal = true" />
+                                <IconButton v-if="can('subscriptions', 'edit')" icon="plus" :label="t('add_previous_debt')" size="sm" data-help="player-add-previous-debt" @click="showAddDebtModal = true" />
+                            </div>
                         </div>
-                    </template>
-                    <template #aside="{ item }">
-                        <span :class="parseFloat(item.remaining_amount) > 0 ? 'text-rose-700 dark:text-rose-300' : 'font-normal text-slate-500 dark:text-slate-400'">{{ formatMoney(item.remaining_amount) }}</span>
-                    </template>
-                    <template v-if="can('subscriptions', 'edit')" #actions="{ item }">
-                        <IconButton icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openSubEdit(item)" />
-                        <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" icon-only @click="askRemoveSub(item)" />
-                    </template>
-                </PhoneCardList>
-                </template>
-                <div v-else class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
-                        <thead class="bg-slate-50 dark:bg-slate-950">
-                            <tr>
-                                <th v-if="canPrintStatement" class="w-10 px-4 py-3">
-                                    <input type="checkbox" :checked="allStatementTicked" :aria-label="t('select_all')" @change="toggleStatementAll"
-                                        class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
-                                </th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('subscription') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('year') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('discount') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount_paid') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('remaining') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            <tr v-for="(sub, subIndex) in subscriptions" :key="sub.id">
-                                <td v-if="canPrintStatement" class="w-10 px-4 py-3">
-                                    <input type="checkbox" :checked="statementTicked.includes(sub.id)" :aria-label="t('receipts.statement_row')" @change="toggleStatement(sub.id)"
-                                        class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
-                                </td>
-                                <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
-                                    {{ sub.subscription?.name || sub.label || '-' }}
-                                    <span v-if="sub.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
-                                </td>
-                                <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ sub.subscription ? (sub.subscription.year_label || t('subscription_kind_exceptional')) : (sub.year || '-') }}</td>
-                                <td class="px-4 py-3 text-end text-sm">{{ formatMoney(sub.amount_owed) }}</td>
-                                <td class="px-4 py-3 text-end text-sm">
-                                    <span v-if="discountLabel(sub)" class="text-amber-700 dark:text-amber-400">{{ discountLabel(sub) }}</span>
-                                    <span v-else class="text-slate-400 dark:text-slate-400">—</span>
-                                </td>
-                                <td class="px-4 py-3 text-end text-sm text-emerald-700 dark:text-emerald-300">{{ formatMoney(sub.amount_paid) }}</td>
-                                <td class="px-4 py-3 text-end text-sm" :class="parseFloat(sub.remaining_amount) > 0 ? 'text-rose-700 font-semibold dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'">
-                                    {{ formatMoney(sub.remaining_amount) }}
-                                </td>
-                                <td class="px-4 py-3">
-                                    <Badge :label="t(paymentStatus(sub))" :color="paymentStatusColor(paymentStatus(sub))" />
-                                </td>
-                                <td class="px-4 py-3 text-end whitespace-nowrap">
-                                    <div v-if="can('subscriptions', 'edit')" class="inline-flex items-center gap-1">
-                                        <IconButton icon="pencil" :label="t('edit')" plain size="sm" :data-help="subIndex === 0 ? 'player-sub-edit' : undefined" @click="openSubEdit(sub)" />
-                                        <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" @click="askRemoveSub(sub)" />
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                        <div v-if="!subscriptions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_data') }}</div>
+                        <!-- Phones: one card per subscription (PhoneCardList), same pattern as the players list -->
+                        <template v-else-if="isPhone">
+                        <label v-if="canPrintStatement" class="flex items-center gap-3 border-b border-slate-100 px-4 py-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                            <input type="checkbox" :checked="allStatementTicked" @change="toggleStatementAll"
+                                class="h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                            {{ t('select_all') }}
+                        </label>
+                        <PhoneCardList bare :items="subscriptions" :selected="canPrintStatement ? statementTicked : null" :select-label="() => t('receipts.statement_row')" @toggle="toggleStatement">
+                            <template #title="{ item }">
+                                {{ item.subscription?.name || item.label || '-' }}
+                                <span v-if="item.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
+                            </template>
+                            <template #meta="{ item }">
+                                <span>{{ item.subscription ? (item.subscription.year_label || t('subscription_kind_exceptional')) : (item.year || '-') }}</span>
+                                <Badge :label="t(paymentStatus(item))" :color="paymentStatusColor(paymentStatus(item))" />
+                            </template>
+                            <template #below="{ item }">
+                                <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+                                    <span>{{ t('amount') }}: <span class="tabular-nums">{{ formatMoney(item.amount_owed) }}</span></span>
+                                    <span v-if="discountLabel(item)" class="text-amber-700 dark:text-amber-400">{{ t('discount') }}: {{ discountLabel(item) }}</span>
+                                    <span class="text-emerald-700 dark:text-emerald-300">{{ t('amount_paid') }}: <span class="tabular-nums">{{ formatMoney(item.amount_paid) }}</span></span>
+                                </div>
+                            </template>
+                            <template #aside="{ item }">
+                                <span :class="parseFloat(item.remaining_amount) > 0 ? 'text-rose-700 dark:text-rose-300' : 'font-normal text-slate-500 dark:text-slate-400'">{{ formatMoney(item.remaining_amount) }}</span>
+                            </template>
+                            <template v-if="can('subscriptions', 'edit')" #actions="{ item }">
+                                <IconButton icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openSubEdit(item)" />
+                                <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" icon-only @click="askRemoveSub(item)" />
+                            </template>
+                        </PhoneCardList>
+                        </template>
+                        <div v-else class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                                <thead class="bg-slate-50 dark:bg-slate-950">
+                                    <tr>
+                                        <th v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                            <input type="checkbox" :checked="allStatementTicked" :aria-label="t('select_all')" @change="toggleStatementAll"
+                                                class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                        </th>
+                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('subscription') }}</th>
+                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('year') }}</th>
+                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
+                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('discount') }}</th>
+                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount_paid') }}</th>
+                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('remaining') }}</th>
+                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
+                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    <tr v-for="(sub, subIndex) in subscriptions" :key="sub.id">
+                                        <td v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                            <input type="checkbox" :checked="statementTicked.includes(sub.id)" :aria-label="t('receipts.statement_row')" @change="toggleStatement(sub.id)"
+                                                class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
+                                        </td>
+                                        <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+                                            {{ sub.subscription?.name || sub.label || '-' }}
+                                            <span v-if="sub.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ sub.subscription ? (sub.subscription.year_label || t('subscription_kind_exceptional')) : (sub.year || '-') }}</td>
+                                        <td class="px-4 py-3 text-end text-sm">{{ formatMoney(sub.amount_owed) }}</td>
+                                        <td class="px-4 py-3 text-end text-sm">
+                                            <span v-if="discountLabel(sub)" class="text-amber-700 dark:text-amber-400">{{ discountLabel(sub) }}</span>
+                                            <span v-else class="text-slate-400 dark:text-slate-400">—</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-end text-sm text-emerald-700 dark:text-emerald-300">{{ formatMoney(sub.amount_paid) }}</td>
+                                        <td class="px-4 py-3 text-end text-sm" :class="parseFloat(sub.remaining_amount) > 0 ? 'text-rose-700 font-semibold dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'">
+                                            {{ formatMoney(sub.remaining_amount) }}
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <Badge :label="t(paymentStatus(sub))" :color="paymentStatusColor(paymentStatus(sub))" />
+                                        </td>
+                                        <td class="px-4 py-3 text-end whitespace-nowrap">
+                                            <div v-if="can('subscriptions', 'edit')" class="inline-flex items-center gap-1">
+                                                <IconButton icon="pencil" :label="t('edit')" plain size="sm" :data-help="subIndex === 0 ? 'player-sub-edit' : undefined" @click="openSubEdit(sub)" />
+                                                <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" @click="askRemoveSub(sub)" />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
-            <!-- Transaction history (Finance → view only; changes need Transactions rights) -->
-            <div v-if="canSeeMoney" data-help="player-history" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <div class="border-b border-slate-100 dark:border-slate-800 px-5 py-4">
-                    <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('transaction_history') }}</h3>
+                    <!-- Transaction history (Finance → view only; changes need Transactions rights) -->
+                    <div v-if="canSeeMoney" data-help="player-history" class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
+                        <div class="border-b border-slate-100 dark:border-slate-800 px-5 py-4">
+                            <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('transaction_history') }}</h3>
+                        </div>
+                        <div v-if="!transactions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_transactions') }}</div>
+                        <!-- Phones: one card per payment (PhoneCardList), same pattern as the players list -->
+                        <PhoneCardList v-else-if="isPhone" bare :items="transactions">
+                            <template #title="{ item }">{{ item.display_title }}</template>
+                            <template #meta="{ item }">
+                                <span>{{ formatDate(item.transaction_date) }}</span>
+                                <span>{{ statusLabel('payment_method', item.payment_method) }}</span>
+                                <span>{{ accountLabel(item.finance_account) }}</span>
+                            </template>
+                            <template #aside="{ item }">
+                                <span :class="item.transaction_type === 'income' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">{{ item.transaction_type === 'income' ? '+' : '-' }}{{ formatMoney(item.amount) }}</span>
+                            </template>
+                            <template #actions="{ item }">
+                                <IconButton v-if="item.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', item.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only />
+                                <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(item)" />
+                                <IconButton v-if="can('transactions', 'delete')" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" icon-only @click="askRemove(item)" />
+                            </template>
+                        </PhoneCardList>
+                        <div v-else class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                                <thead class="bg-slate-50 dark:bg-slate-950">
+                                    <tr>
+                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('date') }}</th>
+                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('title') }}</th>
+                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('payment_method') }}</th>
+                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('cash_register') }}</th>
+                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
+                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    <tr v-for="(tx, txIndex) in transactions" :key="tx.id">
+                                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(tx.transaction_date) }}</td>
+                                        <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">{{ tx.display_title }}</td>
+                                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ statusLabel('payment_method', tx.payment_method) }}</td>
+                                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ accountLabel(tx.finance_account) }}</td>
+                                        <td class="px-4 py-3 text-end text-sm font-semibold"
+                                            :class="tx.transaction_type === 'income' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">
+                                            {{ tx.transaction_type === 'income' ? '+' : '-' }}{{ formatMoney(tx.amount) }}
+                                        </td>
+                                        <td class="px-4 py-3 text-end whitespace-nowrap">
+                                            <div class="inline-flex items-center gap-1">
+                                                <IconButton v-if="tx.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', tx.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only :data-help="txIndex === 0 ? 'player-history-ticket' : undefined" />
+                                                <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" :data-help="txIndex === 0 ? 'player-history-edit' : undefined" @click="openEdit(tx)" />
+                                                <IconButton v-if="can('transactions', 'delete')" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" @click="askRemove(tx)" />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
-                <div v-if="!transactions.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_transactions') }}</div>
-                <!-- Phones: one card per payment (PhoneCardList), same pattern as the players list -->
-                <PhoneCardList v-else-if="isPhone" bare :items="transactions">
-                    <template #title="{ item }">{{ item.display_title }}</template>
-                    <template #meta="{ item }">
-                        <span>{{ formatDate(item.transaction_date) }}</span>
-                        <span>{{ statusLabel('payment_method', item.payment_method) }}</span>
-                        <span>{{ accountLabel(item.finance_account) }}</span>
-                    </template>
-                    <template #aside="{ item }">
-                        <span :class="item.transaction_type === 'income' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">{{ item.transaction_type === 'income' ? '+' : '-' }}{{ formatMoney(item.amount) }}</span>
-                    </template>
-                    <template #actions="{ item }">
-                        <IconButton v-if="item.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', item.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only />
-                        <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" icon-only @click="openEdit(item)" />
-                        <IconButton v-if="can('transactions', 'delete')" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" icon-only @click="askRemove(item)" />
-                    </template>
-                </PhoneCardList>
-                <div v-else class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
-                        <thead class="bg-slate-50 dark:bg-slate-950">
-                            <tr>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('date') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('title') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('payment_method') }}</th>
-                                <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('cash_register') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
-                                <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            <tr v-for="(tx, txIndex) in transactions" :key="tx.id">
-                                <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(tx.transaction_date) }}</td>
-                                <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">{{ tx.display_title }}</td>
-                                <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ statusLabel('payment_method', tx.payment_method) }}</td>
-                                <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ accountLabel(tx.finance_account) }}</td>
-                                <td class="px-4 py-3 text-end text-sm font-semibold"
-                                    :class="tx.transaction_type === 'income' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">
-                                    {{ tx.transaction_type === 'income' ? '+' : '-' }}{{ formatMoney(tx.amount) }}
-                                </td>
-                                <td class="px-4 py-3 text-end whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1">
-                                        <IconButton v-if="tx.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', tx.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only :data-help="txIndex === 0 ? 'player-history-ticket' : undefined" />
-                                        <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" :data-help="txIndex === 0 ? 'player-history-edit' : undefined" @click="openEdit(tx)" />
-                                        <IconButton v-if="can('transactions', 'delete')" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" @click="askRemove(tx)" />
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
 
-            <!-- Equipment: work assignments and rentals, current then returned -->
-            <div class="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                <div class="border-b border-slate-100 dark:border-slate-800 px-5 py-4">
-                    <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('equipment') }}</h3>
+                <div v-else-if="activeTab === 'attendance'" id="player-panel-attendance" role="tabpanel" aria-labelledby="player-tab-attendance" tabindex="0" class="space-y-6 focus:outline-none">
+                    <!-- Attendance: fetches its own data (attendance/view) after the profile has painted -->
+                    <AttendanceSection v-if="can('attendance', 'view')" :player="player" />
+                    <MatchesSection v-if="can('games', 'view')" :player="player" />
                 </div>
-                <div v-if="!equipmentRentals.length" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t('no_data') }}</div>
-                <div v-else class="divide-y divide-slate-100 dark:divide-slate-800">
-                    <section v-for="group in equipmentGroups" :key="group.key" class="px-5 py-4">
-                        <p class="mb-2 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ group.label }} ({{ group.rows.length }})</p>
-                        <ul class="space-y-2">
-                            <li v-for="r in group.rows" :key="r.id" class="flex flex-wrap items-center gap-2 text-sm">
-                                <RentalTypeBadge :type="r.type" />
-                                <Link v-if="r.equipment_item?.catalog" :href="route('equipment.catalogs.show', r.equipment_item.catalog.id)" class="font-medium text-slate-800 hover:text-primary-600 dark:text-slate-200 dark:hover:text-primary-300">{{ r.equipment_item.catalog.name }}</Link>
-                                <span v-if="r.equipment_item?.unique_identifier" class="font-mono text-xs text-slate-400">{{ r.equipment_item.unique_identifier }}</span>
-                                <span v-if="(r.quantity ?? 1) > 1" class="text-xs text-slate-500 dark:text-slate-400">× {{ r.return_date ? r.quantity : r.quantity - (r.returned_quantity ?? 0) }}</span>
-                                <span class="text-xs text-slate-500 dark:text-slate-400">{{ t('equipment.out_since') }} {{ formatDate(r.checkout_date) }}</span>
-                                <span v-if="r.return_date" class="text-xs text-slate-500 dark:text-slate-400">· {{ t('equipment.returned_on') }} {{ formatDate(r.return_date) }}</span>
-                                <Badge v-else-if="r.is_overdue" :label="t('overdue')" color="rose" />
-                            </li>
-                        </ul>
-                    </section>
+
+                <div v-else-if="activeTab === 'documents'" id="player-panel-documents" role="tabpanel" aria-labelledby="player-tab-documents" tabindex="0" class="focus:outline-none">
+                    <!-- Documents: checklist + actions (absent without the documents permission) -->
+                    <div v-if="documents" class="space-y-3">
+                        <BranchSwitch :branches="documentBranches" :branch-id="shownBranchId" @switch="documentBranchId = $event" />
+                        <!-- Keyed, so an open form never carries over to another registration. -->
+                        <PlayerDocumentsCard
+                            :key="shownDocuments.registration_id ?? 'alone'"
+                            :player-id="player.id"
+                            :checklist="shownDocuments"
+                            :registration-id="shownDocuments.registration_id"
+                        />
+                    </div>
+                </div>
+
+                <div v-else-if="activeTab === 'studies'" id="player-panel-studies" role="tabpanel" aria-labelledby="player-tab-studies" tabindex="0" class="focus:outline-none">
+                    <!-- Studies: only students carry an education section -->
+                    <AcademicSection v-if="player.is_student" :player="player" :branch-id="shownBranchId" :certificate-thresholds="certificateThresholds" :current-school-year="currentSchoolYear" :institutions="institutions" />
+                </div>
+
+                <div v-else-if="activeTab === 'equipment'" id="player-panel-equipment" role="tabpanel" aria-labelledby="player-tab-equipment" tabindex="0" class="space-y-6 focus:outline-none">
+                    <EquipmentSection :rentals="player.equipment_rentals ?? []" :format-date="formatDate" />
+                    <HandoutsSection v-if="handouts" :player="player" :handouts="handouts" />
+                </div>
+
+                <div v-else id="player-panel-profile" role="tabpanel" aria-labelledby="player-tab-profile" tabindex="0" class="focus:outline-none">
+                    <ProfileDetails :player="player" :membership-id="shownMembershipId" :player-groups="playerGroups" :player-statuses="playerStatuses" :format-date="formatDate" :format-plain-date="formatPlainDate" />
                 </div>
             </div>
         </div>

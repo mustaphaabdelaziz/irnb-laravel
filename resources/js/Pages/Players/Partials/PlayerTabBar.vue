@@ -49,17 +49,40 @@ function onKey(event) {
     select(props.tabs[next].key, true);
 }
 
+// Stick right under the app's top bar, whatever its height (spec 2026-12-20 §2): it is
+// 64 px on wide screens but two rows (about 85 px) on a phone, and it stops sticking
+// once taller than 96 px (AppShell), when the tab bar goes to the very top. null = the
+// class's top-16.
+const stickTop = ref(null);
+let topBarObserver = null;
+function measureTop() {
+    // Next frame: AppShell switches the bar between sticky and relative in its own observer.
+    requestAnimationFrame(() => {
+        const topBar = document.querySelector('[data-app-top-bar]');
+        stickTop.value = topBar ? (getComputedStyle(topBar).position === 'sticky' ? topBar.offsetHeight : 0) : null;
+    });
+}
+
 watch(() => props.modelValue, () => nextTick(measure));
 watch(() => props.tabs, () => nextTick(measure), { deep: true });
 onMounted(() => {
     measure();
     window.addEventListener('resize', measure);
+    const topBar = document.querySelector('[data-app-top-bar]');
+    if (topBar && typeof ResizeObserver !== 'undefined') {
+        topBarObserver = new ResizeObserver(measureTop);
+        topBarObserver.observe(topBar);
+    }
+    measureTop();
 });
-onBeforeUnmount(() => window.removeEventListener('resize', measure));
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', measure);
+    topBarObserver?.disconnect();
+});
 </script>
 
 <template>
-    <div data-help="player-tabs-bar" class="sticky top-16 z-20 rounded-2xl bg-white/95 p-1 shadow-sm ring-1 ring-slate-200 backdrop-blur dark:bg-slate-900/95 dark:ring-slate-800 xl:static">
+    <div data-help="player-tabs-bar" :style="stickTop === null ? null : { top: `${stickTop}px` }" class="sticky top-16 z-20 rounded-2xl bg-white/95 p-1 shadow-sm ring-1 ring-slate-200 backdrop-blur dark:bg-slate-900/95 dark:ring-slate-800 xl:static">
         <div class="relative">
             <div ref="list" role="tablist" :aria-label="label" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" @keydown="onKey" @scroll.passive="measure">
                 <button

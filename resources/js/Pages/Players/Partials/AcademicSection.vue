@@ -82,8 +82,14 @@ const yearChange = computed(() => {
     const delta = ((percent(last) - percent(prev)) / 100) * 20;
     return Math.abs(delta) < 0.005 ? 0 : delta;
 });
-// "2024/2025 → 2025/2026": the two years the change compares.
-const changeYears = computed(() => averaged.value.slice(-2).map((y) => yearLabel(y.academic_year)).join(' → '));
+// "2024/2025 → 2025/2026": the two years the change compares, flagged
+// provisional when either average still misses trimesters.
+const changeMeta = computed(() => {
+    const pair = averaged.value.slice(-2);
+    if (pair.length < 2) return null;
+    const span = pair.map((y) => yearLabel(y.academic_year)).join(' → ');
+    return pair.some((y) => y.is_provisional) ? `${span} · ${t('provisional')}` : span;
+});
 
 // Tile values are pre-formatted text; U+2066..U+2069 isolate the digits and
 // slash so they don't re-order under the Arabic UI (same trick as MembersTab).
@@ -128,6 +134,9 @@ const chartData = computed(() => {
 const chartOptions = computed(() => {
     themeVersion.value;
     const options = baseOptions({ rtl: rtl.value });
+    // Points sit half a step in from each edge, so the first and last year
+    // labels ("2023/2024") are not clipped at the chart border.
+    options.scales.x = { ...options.scales.x, offset: true };
     options.scales.y = {
         ...options.scales.y,
         min: 0,
@@ -200,7 +209,7 @@ const gradeClass = (grade, scale) => (passes(grade, scale) ? 'text-emerald-700 d
             <div v-if="hasRecords" class="grid gap-3 sm:grid-cols-3">
                 <StatTile :label="t('latest_gpa')" :value="latestDisplay" format="text" :tone="latestTone" :icon="latestPasses === false ? 'alert' : 'check'" />
                 <StatTile :label="t('year_average')" :value="averageDisplay" format="text" tone="neutral" :meta="averageMeta" />
-                <StatTile :label="t('year_change')" :value="changeDisplay" format="text" :tone="changeTone" :icon="changeIcon" :meta="changeYears || null" />
+                <StatTile :label="t('year_change')" :value="changeDisplay" format="text" :tone="changeTone" :icon="changeIcon" :meta="changeMeta" />
             </div>
 
             <div v-if="averaged.length >= 2" class="h-64">

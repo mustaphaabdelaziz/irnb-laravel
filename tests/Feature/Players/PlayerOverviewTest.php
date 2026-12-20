@@ -7,6 +7,7 @@ use App\Models\EquipmentCatalog;
 use App\Models\EquipmentItem;
 use App\Models\InjuryNote;
 use App\Models\Role;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -59,6 +60,20 @@ class PlayerOverviewTest extends TestCase
                 ->where('overview.todo.0.type', 'change')
                 ->where('overview.todo.0.amount', fn ($v) => (float) $v === 500.0)
                 ->where('overview.tiles.debt.last_payment', fn ($v) => is_string($v)));
+    }
+
+    #[Test]
+    public function the_last_payment_ignores_a_cancelled_one(): void
+    {
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        $debt = $this->changeDebt($player, 'Season', 2000);
+        $this->payWithSurplus($admin, $player, ['player_subscription_id' => $debt->id, 'amount' => 2000])->assertSessionHasNoErrors();
+        Transaction::query()->latest('id')->first()->update(['cancelled_at' => now()]);
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.tiles.debt.last_payment', null));
     }
 
     #[Test]

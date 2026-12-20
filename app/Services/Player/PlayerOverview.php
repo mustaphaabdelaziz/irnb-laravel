@@ -135,7 +135,7 @@ final class PlayerOverview
     private function lastPayment(iterable $transactions): ?string
     {
         foreach ($transactions as $transaction) {
-            if ($transaction->transaction_type === 'income') {
+            if ($transaction->transaction_type === 'income' && $transaction->cancelled_at === null) {
                 return CarbonImmutable::parse($transaction->transaction_date)->toDateString();
             }
         }

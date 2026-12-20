@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    TAB_KEYS, DEFAULT_TAB, visibleTabs, resolveTab, tabFromUrl, urlWithTab, nextTabIndex, tabBadges, todoMessage, percent,
+    TAB_KEYS, DEFAULT_TAB, visibleTabs, resolveTab, tabFromUrl, urlWithTab, nextTabIndex, tabBadges, todoMessage, percent, tabScrollTop,
 } from '../../resources/js/lib/playerTabs.js';
 
 test('tabs keep the spec order and the overview is the default', () => {
@@ -76,4 +76,14 @@ test('a rate reads as a whole percent', () => {
     assert.equal(percent(92.4), '92%');
     assert.equal(percent(0), '0%');
     assert.equal(percent(null), '—');
+});
+
+test('opening a tab from below the bar brings its start under the bar; above it nothing moves', () => {
+    // Scrolled 900 px down, the bar's place is 500 px above the viewport, under an 85 px top bar.
+    assert.equal(tabScrollTop(-500, 85, 900), 315);
+    // The bar's place is still on screen below the top bar: stay.
+    assert.equal(tabScrollTop(200, 85, 0), null);
+    assert.equal(tabScrollTop(85, 85, 120), null);
+    // Never above the page's top.
+    assert.equal(tabScrollTop(-10, 85, 0), 0);
 });

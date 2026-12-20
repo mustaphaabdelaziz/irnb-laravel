@@ -12,9 +12,9 @@ import { useFormatDate } from '@/Composables/useFormatDate';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 
 // The player panel (spec 2026-12-20 §1). Computer (xl): a column that stays put
-// while the workspace scrolls. Below xl: a compact header (identity + chips on one
-// side, debt and actions on the other); the facts and the medical box live in the
-// Overview and Profile tabs there, and the medical alert becomes a chip.
+// while the workspace scrolls. Below xl: a compact header (identity, a phone line
+// and chips on one side, debt and actions on the other); the other facts and the
+// medical box live in the Profile tab there, and the medical alert becomes a chip.
 const props = defineProps({
     player: { type: Object, required: true },
     membershipId: { type: String, default: '' },
@@ -43,6 +43,12 @@ const placeName = computed(() => [
     registration.value?.category?.localized_name || registration.value?.category?.name || props.player.category?.localized_name || props.player.category?.name,
 ].filter(Boolean).join(' · '));
 const contact = computed(() => props.player.emergency_contacts?.[0] ?? null);
+// The compact header's phone: the player's own, else the first contact's, named by relationship.
+const reach = computed(() => {
+    if (props.player.phones?.[0]) return { phone: props.player.phones[0], label: null };
+    const phone = contact.value?.phones?.[0];
+    return phone ? { phone, label: contact.value.relationship || contact.value.name || null } : null;
+});
 const medical = computed(() => props.player.health_medical_conditions || null);
 const blood = computed(() => props.player.health_blood_group_rhesus || null);
 const CHIP = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium';
@@ -61,6 +67,12 @@ const CHIP = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-m
                     <p class="text-sm text-slate-500 dark:text-slate-400">
                         <span class="font-mono">{{ membershipId || '—' }}</span>
                         <template v-if="player.age != null"> · {{ t('age_years', { age: player.age }) }}</template>
+                    </p>
+                    <!-- Below xl the facts list is hidden: the phone to reach (the player's, else the first contact's) stays one tap away (owner 2026-12-20). -->
+                    <p v-if="reach" class="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 xl:hidden" data-help="player-reach">
+                        <span v-if="reach.label" class="truncate">{{ reach.label }}:</span>
+                        <a :href="`tel:${reach.phone}`" dir="ltr" class="shrink-0 font-mono font-medium text-slate-700 hover:underline dark:text-slate-200">{{ formatPhone(reach.phone) }}</a>
+                        <WhatsAppLink :phone="reach.phone" />
                     </p>
                 </div>
             </div>

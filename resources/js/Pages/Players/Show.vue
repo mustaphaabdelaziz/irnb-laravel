@@ -23,12 +23,12 @@ import PlayerTabBar from '@/Pages/Players/Partials/PlayerTabBar.vue';
 import OverviewTab from '@/Pages/Players/Partials/OverviewTab.vue';
 import ProfileDetails from '@/Pages/Players/Partials/ProfileDetails.vue';
 import EquipmentSection from '@/Pages/Players/Partials/EquipmentSection.vue';
-import { visibleTabs, resolveTab, tabFromUrl, urlWithTab, tabBadges, percent } from '@/lib/playerTabs';
+import { visibleTabs, resolveTab, tabFromUrl, urlWithTab, tabBadges, percent, tabScrollTop } from '@/lib/playerTabs';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFinanceAccountLabel } from '@/Composables/useFinanceAccountLabel';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { useStatusLabel } from '@/Composables/useStatusLabel';
 import { paymentMethodOptions, paymentStatusColor } from '@/lib/statusLabels';
 import { statementSubs, syncTicked } from '@/lib/paymentsStatement';
@@ -69,6 +69,8 @@ const props = defineProps({
     attendanceCodes: { type: Object, default: null },
     // The Overview tab's to-do, tiles and tab badges (spec 2026-12-20 §3).
     overview: { type: Object, default: () => ({ todo: [], tiles: {}, badges: {} }) },
+    // The same per branch id, for a player in two branches or more (null otherwise): the panel's branch switch picks one (owner 2026-12-20).
+    overviewBranches: { type: Object, default: null },
 });
 
 // One documents tab per registration, main first. Below two, BranchSwitch shows nothing.
@@ -97,6 +99,8 @@ const documentBranches = computed(() => documentTabs.value.map((tab) => ({
     logo_url: tab.logo_url,
 })));
 const shownDocuments = computed(() => documentTabs.value.find((tab) => tab.branch_id === shownBranchId.value) ?? props.documents);
+// The overview of the branch the panel shows: its badges, chips and lines follow the branch switch (owner 2026-12-20).
+const shownOverview = computed(() => props.overviewBranches?.[shownBranchId.value] ?? props.overview);
 // Declared before the panel menu below, which opens it.
 const showDeleteModal = ref(false);
 
@@ -118,9 +122,18 @@ function openTab(key) {
     selected.value = key;
     // Client-side visit (spec 2026-12-20 §4): the URL follows the tab, no server request, no new history entry.
     router.replace({ url: urlWithTab(page.url, activeTab.value), preserveState: true, preserveScroll: true });
+    // From below the tab bar, the new tab starts right under it; from above, nothing moves (owner 2026-12-20).
+    nextTick(() => {
+        if (!tabsAnchor.value) return;
+        const barTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-top-bar-h')) || 0;
+        const top = tabScrollTop(tabsAnchor.value.getBoundingClientRect().top, barTop, window.scrollY);
+        if (top !== null) window.scrollTo({ top });
+    });
 }
+// The column holding the tab bar and the tabs (template ref).
+const tabsAnchor = ref(null);
 const tabLabels = computed(() => Object.fromEntries(tabKeys.value.map((key) => [key, t(`player_page.tab.${key}`)])));
-const badges = computed(() => tabBadges(props.overview?.badges ?? {}));
+const badges = computed(() => tabBadges(shownOverview.value?.badges ?? {}));
 function badgeText(badge) {
     if (badge.kind === 'money') return formatMoney(badge.value);
     if (badge.kind === 'percent') return percent(badge.value);
@@ -528,16 +541,17 @@ function formatPlainDate(val) {
                 :can-see-money="canSeeMoney"
                 :total-debt="totalDebt"
                 :menu-items="panelMenu"
-                :missing-documents="overview?.badges?.documents ?? 0"
+                :missing-documents="shownOverview?.badges?.documents ?? 0"
                 @switch-branch="documentBranchId = $event"
                 @pay="showPaymentModal = true"
             />
 
-            <div class="min-w-0 space-y-4">
+            <!-- Its top is where the tab bar sits in the page: a tab opened from below it starts right under the bar. -->
+            <div ref="tabsAnchor" class="min-w-0 space-y-4">
                 <PlayerTabBar :tabs="tabItems" :model-value="activeTab" :label="t('player_page.tabs_label')" @update:model-value="openTab" />
 
                 <div v-if="activeTab === 'overview'" id="player-panel-overview" role="tabpanel" aria-labelledby="player-tab-overview" tabindex="0" class="focus:outline-none">
-                    <OverviewTab :overview="overview" :tab-labels="tabLabels" @open="openTab" />
+                    <OverviewTab :overview="shownOverview" :tab-labels="tabLabels" @open="openTab" />
                 </div>
 
                 <div v-else-if="activeTab === 'money'" id="player-panel-money" role="tabpanel" aria-labelledby="player-tab-money" tabindex="0" class="space-y-6 focus:outline-none">
@@ -713,7 +727,7 @@ function formatPlainDate(val) {
 
                 <div v-else-if="activeTab === 'attendance'" id="player-panel-attendance" role="tabpanel" aria-labelledby="player-tab-attendance" tabindex="0" class="space-y-6 focus:outline-none">
                     <!-- Attendance: fetches its own data (attendance/view) after the profile has painted -->
-                    <AttendanceSection v-if="can('attendance', 'view')" :player="player" />
+                    <AttendanceSection v-if="can('attendance', 'view')" :player="player" :branch-id="shownBranchId" @switch-branch="documentBranchId = $event" />
                     <MatchesSection v-if="can('games', 'view')" :player="player" />
                 </div>
 

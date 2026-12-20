@@ -23,7 +23,7 @@ Sous le nom : « Dettes impayées » et le bouton « Ajouter un paiement », si 
 :::
 
 :::step Lisez la « Vue d'ensemble »
-Cet onglet s'ouvre en premier. En haut, « À traiter » : dette, documents manquants, équipement non rendu, alerte de présence ou blessure. Chaque ligne finit par le nom d'un onglet : cliquez dessus pour l'ouvrir. Dessous, quelques chiffres : dette, présence des 30 derniers jours, documents, matchs.
+Cet onglet s'ouvre en premier. En haut, « À traiter » : dette, documents manquants, équipement non rendu, alerte de présence ou blessure. Chaque ligne finit par le nom d'un onglet : cliquez dessus pour l'ouvrir. Dessous, quelques chiffres : dette, présence de la saison, documents, matchs.
 ::figure player-overview ring=player-todo,player-tiles
 :::
 
@@ -38,7 +38,7 @@ Cliquez sur « Profil ». Vous y trouvez un encadré pour chaque section où jou
 :::
 
 :::step Passez d'une section à l'autre
-Cette étape concerne un joueur inscrit dans deux sections, comme ياسين بوزيد. Les noms des deux sections apparaissent dans la carte du joueur. Cliquez sur le nom d'une section : son numéro d'adhésion et ses documents dans cette section s'affichent.
+Cette étape concerne un joueur inscrit dans deux sections, comme ياسين بوزيد. Les noms des deux sections apparaissent dans la carte du joueur. Cliquez sur le nom d'une section : son numéro d'adhésion, ses documents et sa présence dans cette section s'affichent, et les chiffres des onglets et les lignes « À traiter » suivent.
 ::figure player-show-2 ring=player-tabs
 :::
 

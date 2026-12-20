@@ -23,7 +23,7 @@ Under the name: “Outstanding Debt” and the “Add Payment” button, if you 
 :::
 
 :::step Read the “Overview”
-This section opens first. At the top, “Needs attention”: debt, missing documents, equipment not returned, an attendance alert or an injury. Each line ends with a section name: click it to open that section. Below are a few numbers: debt, attendance over the last 30 days, documents, matches.
+This section opens first. At the top, “Needs attention”: debt, missing documents, equipment not returned, an attendance alert or an injury. Each line ends with a section name: click it to open that section. Below are a few numbers: debt, attendance this season, documents, matches.
 ::figure player-overview ring=player-todo,player-tiles
 :::
 
@@ -38,7 +38,7 @@ Click “Profile”. There is one box per branch the player plays in, with “Jo
 :::
 
 :::step Switch between the two branches
-This step is for a player registered in two branches, like ياسين بوزيد. Both branch names show in the player card. Click a branch name: its membership number and documents in that branch show.
+This step is for a player registered in two branches, like ياسين بوزيد. Both branch names show in the player card. Click a branch name: its membership number, documents and attendance in that branch show, and the section counts and “Needs attention” lines follow it.
 ::figure player-show-2 ring=player-tabs
 :::
 

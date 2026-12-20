@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { Bar } from 'vue-chartjs';
 import { useI18n } from 'vue-i18n';
@@ -31,7 +31,11 @@ import { branchFromUrl } from '@/lib/attendanceBranchTab';
  */
 const props = defineProps({
     player: { type: Object, required: true },
+    // The branch the player page shows (its panel's branch switch); null = let the server pick.
+    branchId: { type: Number, default: null },
 });
+// The branch this card settled on or was switched to, so the page's panel shows the same one (owner 2026-12-20).
+const emit = defineEmits(['switch-branch']);
 
 const { t, locale } = useI18n();
 const { withMarks, label, color, chipStyle } = useAttendanceCodes();
@@ -45,10 +49,10 @@ const lastQuery = ref({}); // the period, as PeriodFilter sends it
 let ticket = 0; // a slow answer for an older period or tab never overwrites a newer one
 
 // The branch tab. A link from a branch's report page or the dashboard
-// (?attendance_branch=) opens on that branch; otherwise the server picks
-// (the remembered branch when the player has it, else their first).
+// (?attendance_branch=) opens on that branch; otherwise the page's branch,
+// else the server picks (the remembered branch when the player has it, else their first).
 const page = usePage();
-const branchId = ref(branchFromUrl(page.url));
+const branchId = ref(branchFromUrl(page.url) ?? props.branchId);
 const branchQuery = () => (branchId.value ? { branch_id: branchId.value } : {});
 
 async function load(query = {}) {
@@ -61,6 +65,7 @@ async function load(query = {}) {
         if (mine === ticket) {
             data.value = response.data;
             branchId.value = response.data.branchId; // the tab the server settled on
+            if (branchId.value !== props.branchId) emit('switch-branch', branchId.value);
         }
     } catch {
         if (mine === ticket) failed.value = true;
@@ -74,6 +79,10 @@ function switchBranch(id) {
     branchId.value = id;
     load(lastQuery.value);
 }
+// The panel switched branch: show that one too.
+watch(() => props.branchId, (id) => {
+    if (id !== null && id !== branchId.value) switchBranch(id);
+});
 defineExpose({ load });
 
 const summary = computed(() => data.value?.summary ?? null);

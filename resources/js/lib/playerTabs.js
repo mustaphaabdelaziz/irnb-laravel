@@ -94,3 +94,14 @@ export function todoMessage(item) {
 export function percent(rate) {
     return rate === null || rate === undefined ? '—' : `${Math.round(rate)}%`;
 }
+
+/**
+ * Where the window scrolls when a tab opens (owner 2026-12-20): a reader below
+ * the tab bar's place in the page is brought back so the new tab starts right
+ * under the bar; one above it stays put (null).
+ * anchorTop: the tab bar's place relative to the viewport; barTop: the height
+ * stuck above it (the app's top bar); scrollY: the window's scroll.
+ */
+export function tabScrollTop(anchorTop, barTop, scrollY) {
+    return anchorTop < barTop ? Math.max(0, scrollY + anchorTop - barTop) : null;
+}

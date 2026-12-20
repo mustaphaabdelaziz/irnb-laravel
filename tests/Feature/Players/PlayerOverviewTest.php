@@ -18,6 +18,7 @@ use App\Models\Role;
 use App\Models\TrainingSession;
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,6 +35,9 @@ class PlayerOverviewTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
+        // The attendance lines read the current season: a fixed day keeps every
+        // "n days ago" below inside it, whatever day the suite runs.
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 12:00'));
     }
 
     #[Test]
@@ -169,7 +173,7 @@ class PlayerOverviewTest extends TestCase
     {
         $admin = $this->changeAdmin();
         $player = $this->changePlayer();
-        // Begun before the 30-day window and still open today: still listed.
+        // Begun weeks ago and still open today: still listed.
         $start = now()->subDays(45)->toDateString();
         $this->mark($this->heldSession($start), $player, AttendanceStatus::NotTraining, 'injury');
 
@@ -241,6 +245,73 @@ class PlayerOverviewTest extends TestCase
                 ->where('overview.todo', fn ($todo) => collect($todo)->whereIn('type', ['debt', 'change', 'equipment', 'attendance', 'injury'])->isEmpty())
                 ->where('overview.tiles.attendance.at_risk', false)
                 ->where('overview.tiles.matches.appearances', 0));
+    }
+
+    #[Test]
+    public function a_player_in_two_branches_gets_each_branchs_overview(): void
+    {
+        $football = Branch::create(['name' => 'Football']);
+        $swimming = Branch::create(['name' => 'Swimming']);
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        $football->players()->attach($player->id, ['membership_id' => 'F-'.$player->id]);
+        $swimming->players()->attach($player->id, ['membership_id' => 'S-'.$player->id]);
+        $start = now()->subDays(2)->toDateString();
+        $this->mark($this->heldSession($start, $swimming), $player, AttendanceStatus::NotTraining, 'injury');
+
+        $props = json_decode(json_encode($this->actingAs($admin)->get(route('players.show', $player))->viewData('page')['props']), true);
+        $injured = fn (array $overview) => collect($overview['todo'])->contains(fn ($l) => $l['type'] === 'injury' && $l['since'] === $start);
+        $branches = $props['overviewBranches'];
+
+        // Each branch carries its own lines; the page's own overview is the main branch's.
+        $this->assertEqualsCanonicalizing([$football->id, $swimming->id], array_map('intval', array_keys($branches)));
+        $this->assertTrue($injured($branches[$swimming->id]));
+        $this->assertFalse($injured($branches[$football->id]));
+        $this->assertSame($props['mainBranchId'] === $swimming->id, $injured($props['overview']));
+    }
+
+    #[Test]
+    public function a_player_in_one_branch_gets_no_branch_overviews(): void
+    {
+        $football = Branch::create(['name' => 'Football']);
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        $football->players()->attach($player->id, ['membership_id' => $player->membership_id]);
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page->where('overviewBranches', null));
+    }
+
+    #[Test]
+    public function the_attendance_alert_reads_the_whole_season(): void
+    {
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        // A streak over a month ago, this season: the Alerts page lists it, so the overview does too.
+        foreach ([40, 37, 34] as $days) {
+            $this->mark($this->heldSession(now()->subDays($days)->toDateString()), $player, AttendanceStatus::AbsentUnexcused);
+        }
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.todo', fn ($todo) => collect($todo)->contains(fn ($l) => $l['type'] === 'attendance'))
+                ->where('overview.badges.attendance.at_risk', true));
+    }
+
+    #[Test]
+    public function a_streak_from_last_season_raises_no_alert(): void
+    {
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        // The season opened on 1 September 2026 (the default start month).
+        foreach (['2026-08-20', '2026-08-24', '2026-08-28'] as $date) {
+            $this->mark($this->heldSession($date), $player, AttendanceStatus::AbsentUnexcused);
+        }
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.todo', fn ($todo) => collect($todo)->where('type', 'attendance')->isEmpty())
+                ->where('overview.badges.attendance.at_risk', false));
     }
 
     private ?Category $sessionCategory = null;

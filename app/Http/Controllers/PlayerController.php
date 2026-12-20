@@ -294,6 +294,13 @@ class PlayerController extends Controller
         $moneyProps = $money ? $this->moneyProps($player, $user) : null;
         $documents = $user?->hasPermission('documents', 'view') ? DocumentChecklist::forPlayer($player) : null;
         $mainBranchId = RegistrationDisplay::make()->main($player)?->branch_id;
+        // Two branches or more: each branch's overview, so the badges, chips and
+        // lines follow the page's branch switch (owner 2026-12-20).
+        $overviews = app(PlayerOverview::class);
+        $branchIds = $player->registrations->pluck('branch_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $overviewBranches = count($branchIds) > 1
+            ? $overviews->forBranches($player, $user, $moneyProps, $documents, $branchIds)
+            : null;
 
         return Inertia::render('Players/Show', [
             'player' => $player,
@@ -307,7 +314,9 @@ class PlayerController extends Controller
             'canSeeMoney' => $money,
             ...($moneyProps ?? []),
             // The Overview tab: to-do, tiles and tab badges, each behind its right (spec 2026-12-20 §3).
-            'overview' => app(PlayerOverview::class)->build($player, $user, $moneyProps, $documents, $mainBranchId),
+            'overview' => $overviewBranches[$mainBranchId] ?? $overviews->build($player, $user, $moneyProps, $documents, $mainBranchId),
+            // The same, per branch id; null for a player in one branch or none (the page then uses `overview`).
+            'overviewBranches' => $overviewBranches === null ? null : (object) $overviewBranches,
             'certificateThresholds' => CertificateThresholds::all(),
             // Default school year for a new grade: the club's season, not the browser's clock.
             'currentSchoolYear' => Season::current()->startYear,

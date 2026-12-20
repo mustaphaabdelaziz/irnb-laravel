@@ -39,6 +39,7 @@ use App\Services\Player\DocumentStats;
 use App\Services\Player\MembershipNumber;
 use App\Services\Player\MissingDocuments;
 use App\Services\Player\PlayerDocumentService;
+use App\Services\Player\PlayerOverview;
 use App\Services\Player\RegisterPlayerService;
 use App\Services\Player\RegistrationCounts;
 use App\Services\Player\RegistrationDisplay;
@@ -290,17 +291,23 @@ class PlayerController extends Controller
         // Each branch's past categories, as `category_history` on its registration.
         app(CategoryHistory::class)->attachTo($player->registrations);
 
+        $moneyProps = $money ? $this->moneyProps($player, $user) : null;
+        $documents = $user?->hasPermission('documents', 'view') ? DocumentChecklist::forPlayer($player) : null;
+        $mainBranchId = RegistrationDisplay::make()->main($player)?->branch_id;
+
         return Inertia::render('Players/Show', [
             'player' => $player,
             // The choices of a hand-typed history line, inactive ones included: the past may use them.
             'playerStatuses' => PlayerStatus::orderBy('sort_order')->get(),
             // The tab the page opens on, and the ID it shows first.
-            'mainBranchId' => RegistrationDisplay::make()->main($player)?->branch_id,
+            'mainBranchId' => $mainBranchId,
             // The training group of each branch card today, by branch id ({} when none).
             'playerGroups' => (object) $this->groupsByBranch($player),
             // The money block (debt, subscriptions, payments): absent without Finance → view.
             'canSeeMoney' => $money,
-            ...($money ? $this->moneyProps($player, $user) : []),
+            ...($moneyProps ?? []),
+            // The Overview tab: to-do, tiles and tab badges, each behind its right (spec 2026-12-20 §3).
+            'overview' => app(PlayerOverview::class)->build($player, $user, $moneyProps, $documents, $mainBranchId),
             'certificateThresholds' => CertificateThresholds::all(),
             // Default school year for a new grade: the club's season, not the browser's clock.
             'currentSchoolYear' => Season::current()->startYear,
@@ -309,9 +316,7 @@ class PlayerController extends Controller
             'institutions' => $player->is_student ? Institution::options() : [],
             // Owner decision: documents have their own permission. Without
             // documents/view the checklist is not even sent to the page.
-            'documents' => $request->user()?->hasPermission('documents', 'view')
-                ? DocumentChecklist::forPlayer($player)
-                : null,
+            'documents' => $documents,
             // Free items (uniform, gift): their own right; absent without handouts → view.
             'handouts' => $request->user()?->hasPermission('handouts', 'view')
                 ? app(HandoutRoster::class)->forPlayer($player)

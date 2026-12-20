@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASIREM — صفحة اللاعب (نموذج)</title>
+<style>
+@font-face { font-family: Cairo; src: url('file:///D:/irnb-laravel/node_modules/@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2') format('woff2'); font-weight: 200 1000; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: Cairo; src: url('file:///D:/irnb-laravel/node_modules/@fontsource-variable/cairo/files/cairo-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; }
+:root { --p50:#ecfdf5; --p100:#d1fae5; --p600:#059669; --p700:#047857; --s50:#f8fafc; --s100:#f1f5f9; --s200:#e2e8f0; --s300:#cbd5e1; --s400:#94a3b8; --s500:#64748b; --s600:#475569; --s700:#334155; --s900:#0f172a; --red:#dc2626; --red50:#fef2f2; --amber:#b45309; --amber50:#fffbeb; --night:#0d1613; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Cairo, 'Segoe UI', system-ui, sans-serif; background: #e7ebe9; color: var(--s900); }
+button { font: inherit; cursor: pointer; }
+
+/* Control bar (outside the mock) */
+.controls { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; padding: 10px 16px; background: var(--night); color: #d1fae5; }
+.controls b { font-weight: 700; }
+.seg { display: inline-flex; background: #1b2d26; border-radius: 10px; padding: 3px; }
+.seg button { border: 0; background: transparent; color: #a7c4b8; padding: 6px 14px; border-radius: 8px; font-size: 14px; }
+.seg button[aria-pressed="true"] { background: var(--p600); color: #fff; }
+.controls label { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+
+.stage { display: flex; justify-content: center; padding: 24px 12px 60px; }
+.frame { background: var(--s50); border-radius: 18px; box-shadow: 0 20px 60px -20px rgba(0,0,0,.35); overflow: hidden; display: flex; height: 820px; transition: width .25s; }
+.frame.desktop { width: 1280px; } .frame.tablet { width: 820px; } .frame.phone { width: 390px; height: 844px; border: 10px solid #111; border-radius: 40px; }
+
+/* App chrome */
+.appnav { width: 230px; flex: none; background: #fff; border-inline-start: 1px solid var(--s200); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--s600); }
+.frame.tablet .appnav { width: 64px; } .frame.tablet .appnav span, .frame.tablet .appnav .brand b { display: none; }
+.frame.phone .appnav { display: none; }
+.brand { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; font-weight: 700; color: var(--s900); }
+.logo { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, var(--p600), #0ea5e9); flex: none; }
+.navi { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; }
+.navi.on { background: var(--p50); color: var(--p700); font-weight: 700; }
+.navi i { width: 18px; height: 18px; border-radius: 5px; background: var(--s200); flex: none; }
+.navi.on i { background: var(--p100); }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar { height: 56px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #fff; border-bottom: 1px solid var(--s200); font-weight: 700; }
+.topbar .back { color: var(--s400); }
+.topbar .sp { flex: 1; }
+.avatar-s { width: 30px; height: 30px; border-radius: 50%; background: var(--p600); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.scroll { flex: 1; overflow: auto; position: relative; }
+.bottombar { display: none; height: 58px; flex: none; background: #fff; border-top: 1px solid var(--s200); justify-content: space-around; align-items: center; font-size: 11px; color: var(--s500); }
+.frame.phone .bottombar { display: flex; }
+.bottombar div { display: flex; flex-direction: column; align-items: center; gap: 3px; } .bottombar i { width: 20px; height: 20px; border-radius: 6px; background: var(--s200); }
+.bottombar .on { color: var(--p700); font-weight: 700; } .bottombar .on i { background: var(--p100); }
+
+/* Page layout */
+.page { display: grid; gap: 20px; padding: 20px; align-items: start; }
+.frame.desktop .page { grid-template-columns: 280px 1fr; } /* RTL: first column = right */
+.frame.tablet .page, .frame.phone .page { grid-template-columns: 1fr; padding: 0; gap: 0; }
+
+.card { background: #fff; border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); border: 1px solid var(--s200); }
+.muted { color: var(--s500); } .small { font-size: 12px; } .mono { font-family: ui-monospace, Consolas, monospace; direction: ltr; unicode-bidi: isolate; }
+.btn { border: 1px solid var(--s200); background: #fff; color: var(--s700); border-radius: 10px; padding: 7px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.btn.pri { background: var(--p600); border-color: var(--p600); color: #fff; font-weight: 700; }
+.btn.ic { padding: 7px 10px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: var(--s100); color: var(--s600); }
+.chip.g { background: var(--p50); color: var(--p700); } .chip.r { background: var(--red50); color: var(--red); } .chip.a { background: var(--amber50); color: var(--amber); }
+
+/* ① Player panel */
+.panel { padding: 18px; position: sticky; top: 20px; }
+.p-id { display: flex; gap: 12px; align-items: center; }
+.photo { width: 64px; height: 64px; border-radius: 14px; background: linear-gradient(160deg, #a7f3d0, #059669); flex: none; display: grid; place-items: center; color: #fff; font-size: 26px; font-weight: 800; }
+.p-name { font-size: 17px; font-weight: 800; line-height: 1.35; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.debt { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--red50); display: flex; justify-content: space-between; align-items: center; }
+.debt b { color: var(--red); font-size: 18px; }
+.actions { display: flex; gap: 6px; margin-top: 12px; }
+.actions .pri { flex: 1; justify-content: center; }
+.facts { margin: 14px 0 0; display: grid; gap: 10px; font-size: 14px; }
+.facts div { display: flex; justify-content: space-between; gap: 8px; } .facts dt { color: var(--s500); } .facts dd { margin: 0; font-weight: 600; text-align: end; }
+.alert { margin-top: 12px; border-radius: 12px; background: var(--amber50); color: var(--amber); padding: 10px 12px; font-size: 13px; font-weight: 600; }
+.wa { color: #16a34a; font-weight: 800; }
+
+/* Compact header (tablet/phone) */
+.frame.tablet .panel, .frame.phone .panel { position: static; border-radius: 0; border-width: 0 0 1px; padding: 14px 16px; box-shadow: none; }
+.frame.tablet .panel .facts, .frame.phone .panel .facts, .frame.tablet .panel .alert, .frame.phone .panel .alert { display: none; }
+.frame.phone .photo { width: 48px; height: 48px; font-size: 20px; border-radius: 12px; }
+.frame.phone .p-name { font-size: 15px; }
+.frame.tablet .panel { display: grid; grid-template-columns: 1fr 300px; column-gap: 20px; align-items: center; }
+.frame.tablet .debt { margin-top: 0; }
+.frame.phone .money { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
+.frame.phone .money .debt { margin: 0; flex: 1; padding: 4px 10px; flex-direction: column; align-items: flex-start; justify-content: center; }
+.frame.phone .money .debt b { font-size: 15px; } .frame.phone .money .debt .small { font-size: 11px; }
+.frame.phone .money .actions { margin: 0; } .frame.phone .chips { margin-top: 6px; }
+.compact-alerts { display: none; } .frame.tablet .compact-alerts, .frame.phone .compact-alerts { display: flex; }
+
+/* ② Tab bar */
+.work { min-width: 0; }
+.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; background: #fff; border: 1px solid var(--s200); border-radius: 14px; padding: 4px; position: sticky; top: 0; z-index: 5; }
+.frame.desktop .tabs { top: 0; margin-bottom: 16px; }
+.frame.tablet .tabs, .frame.phone .tabs { border-radius: 0; border-width: 0 0 1px; padding: 4px 10px; margin: 0; box-shadow: 0 4px 10px -8px rgba(0,0,0,.25); }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; border: 0; background: transparent; color: var(--s600); padding: 8px 10px; border-radius: 10px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.tab[aria-selected="true"] { background: var(--p50); color: var(--p700); font-weight: 800; }
+.frame.phone .tab[aria-selected="true"], .frame.tablet .tab[aria-selected="true"] { background: transparent; box-shadow: inset 0 -3px 0 var(--p600); border-radius: 0; }
+.badge { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 0 7px; background: var(--s100); color: var(--s600); }
+.badge.r { background: var(--red50); color: var(--red); } .badge.a { background: var(--amber50); color: var(--amber); } .badge.g { background: var(--p50); color: var(--p700); }
+.fade { position: relative; }
+.frame.phone .fade::after { content: ''; position: absolute; inset-block: 0; left: 0; width: 28px; background: linear-gradient(to right, #fff, transparent); pointer-events: none; z-index: 6; }
+
+.panes { padding: 0; } .frame.tablet .panes, .frame.phone .panes { padding: 14px; }
+.pane { display: none; } .pane.on { display: grid; gap: 16px; }
+.sec { padding: 16px; } .sec h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.todo li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.todo li.r { background: var(--red50); } .todo li.a { background: var(--amber50); } .todo li.s { background: var(--s100); }
+.todo li span { flex: 1; } .todo li a { color: var(--p700); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; } .r .dot { background: var(--red); } .a .dot { background: #f59e0b; } .s .dot { background: var(--s400); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.frame.tablet .tiles { grid-template-columns: repeat(2, 1fr); } .frame.phone .tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tile { padding: 14px; border-radius: 14px; background: #fff; border: 1px solid var(--s200); }
+.tile p { margin: 0; } .tile .v { font-size: 22px; font-weight: 800; margin-top: 4px; } .tile .v.r { color: var(--red); } .tile .v.g { color: var(--p700); }
+.bar { height: 6px; border-radius: 3px; background: var(--s100); margin-top: 8px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--p600); border-radius: 3px; }
+.feed { list-style: none; margin: 0; padding: 0; } .feed li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--s200); font-size: 14px; } .feed li:last-child { border: 0; }
+.feed .when { width: 70px; flex: none; color: var(--s500); font-size: 12px; padding-top: 2px; }
+.optional { border: 2px dashed #f59e0b; position: relative; } .optional::before { content: 'اختياري — مرحلة لاحقة'; position: absolute; top: -11px; inset-inline-start: 14px; background: #f59e0b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 8px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; } th { text-align: start; font-size: 12px; color: var(--s500); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--s200); } td { padding: 9px 8px; border-bottom: 1px solid var(--s100); }
+.see-all { display: block; text-align: center; padding: 10px; color: var(--p700); font-weight: 700; font-size: 14px; border-top: 1px solid var(--s100); margin-top: 4px; }
+.pcards { display: none; } .frame.phone .pcards { display: grid; gap: 8px; } .frame.phone .ptable { display: none; }
+.pcard { border: 1px solid var(--s200); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; font-size: 14px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; font-size: 14px; } .frame.phone .grid2 { grid-template-columns: 1fr; }
+.grid2 dt { color: var(--s500); font-size: 12px; } .grid2 dd { margin: 0; font-weight: 600; }
+.docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .docs li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--s50); font-size: 14px; } .docs li span { flex: 1; }
+.spark { display: flex; align-items: flex-end; gap: 4px; height: 70px; } .spark i { flex: 1; background: var(--p600); border-radius: 3px 3px 0 0; opacity: .85; } .spark i.x { background: #f87171; }
+
+/* Annotations */
+.ann { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f59e0b; color: #fff; font-size: 12px; font-weight: 800; flex: none; box-shadow: 0 0 0 3px #fff; }
+body.no-ann .ann { display: none; }
+.legend { max-width: 1280px; margin: 0 auto; padding: 0 16px 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.legend div { background: #fff; border-radius: 14px; padding: 14px; font-size: 14px; line-height: 1.7; } .legend b { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <b>نموذج صفحة اللاعب</b>
+  <div class="seg" role="group" aria-label="الجهاز">
+    <button data-dev="desktop" aria-pressed="true">حاسوب 1280</button>
+    <button data-dev="tablet" aria-pressed="false">لوحي 820</button>
+    <button data-dev="phone" aria-pressed="false">هاتف 390</button>
+  </div>
+  <label><input type="checkbox" id="annToggle" checked> أرقام الشرح</label>
+</div>
+
+<div class="stage">
+<div class="frame desktop" id="frame">
+  <nav class="appnav">
+    <div class="brand"><div class="logo"></div><b>نادي المثال</b></div>
+    <div class="navi"><i></i><span>لوحة التحكم</span></div>
+    <div class="navi on"><i></i><span>اللاعبون</span></div>
+    <div class="navi"><i></i><span>الاشتراكات</span></div>
+    <div class="navi"><i></i><span>الحضور</span></div>
+    <div class="navi"><i></i><span>المالية</span></div>
+    <div class="navi"><i></i><span>المعدات</span></div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar"><span class="back">→</span> <span>اللاعبون</span><span class="sp"></span><span class="avatar-s">ك</span></div>
+    <div class="scroll" id="scroll">
+      <div class="page">
+
+        <!-- ① Player panel (desktop: sticky column · tablet/phone: compact header) -->
+        <aside class="card panel">
+          <div>
+            <div class="p-id">
+              <div class="photo">أ</div>
+              <div style="min-width:0">
+                <div class="p-name">بن علي أحمد بن محمد <span class="ann">1</span></div>
+                <div class="small muted"><span class="mono">FB-2024-00001</span> · 14 سنة</div>
+              </div>
+            </div>
+            <div class="chips">
+              <span class="chip g">● نشط</span><span class="chip">كرة القدم · أقل من 17</span>
+            </div>
+            <div class="chips compact-alerts">
+              <span class="chip a">⚠ ربو</span><span class="chip a">2 وثائق ناقصة</span>
+            </div>
+          </div>
+          <div class="money">
+          <div class="debt"><span class="small">الدين المستحق</span><b>3.000,00 دج</b></div>
+          <div class="actions">
+            <button class="btn pri">＋ دفعة</button>
+            <button class="btn ic" title="تعديل">✎</button>
+            <button class="btn ic" title="المزيد">⋯</button>
+          </div>
+          </div>
+          <div class="alert">⚠ ربو — يحمل بخاخًا · فصيلة الدم O+</div>
+          <dl class="facts">
+            <div><dt>تاريخ الميلاد</dt><dd>12/03/2012</dd></div>
+            <div><dt>الهاتف</dt><dd><span class="wa">◉</span> <span class="mono">0555 12 34 56</span></dd></div>
+            <div><dt>الأب</dt><dd><span class="wa">◉</span> <span class="mono">0661 98 76 54</span></dd></div>
+            <div><dt>الفروع</dt><dd>كرة القدم · السباحة</dd></div>
+            <div><dt>الدراسة</dt><dd>تلميذ · 3 متوسط</dd></div>
+          </dl>
+        </aside>
+
+        <!-- ② Workspace -->
+        <section class="work">
+          <div class="fade">
+            <div class="tabs" role="tablist" aria-label="أقسام اللاعب" id="tabs">
+              <button class="tab" role="tab" aria-selected="true" data-tab="overview">نظرة عامة <span class="ann">2</span></button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="money">المالية <span class="badge r">3.000</span></button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="att">الحضور <span class="badge g">92%</span></button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="docs">الوثائق <span class="badge a">2</span></button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="study">الدراسة</button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="equip">المعدات <span class="badge">1</span></button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="profile">الملف الشخصي</button>
+            </div>
+          </div>
+
+          <div class="panes">
+            <!-- Overview -->
+            <div class="pane on" id="p-overview">
+              <div class="card sec">
+                <h3><span>يحتاج انتباهك <span class="ann">3</span></span></h3>
+                <ul class="todo">
+                  <li class="r"><i class="dot"></i><span>دين 3.000,00 دج — اشتراك سنوي 2026/2027 غير مدفوع منذ أكتوبر</span><a href="#" data-go="money">المالية ←</a></li>
+                  <li class="a"><i class="dot"></i><span>وثيقتان ناقصتان: شهادة طبية، صورة شمسية</span><a href="#" data-go="docs">الوثائق ←</a></li>
+                  <li class="s"><i class="dot"></i><span>قميص التدريب رقم 14 لم يُرجَع</span><a href="#" data-go="equip">المعدات ←</a></li>
+                </ul>
+              </div>
+              <div class="tiles">
+                <div class="tile"><p class="small muted">الدين</p><p class="v r">3.000,00</p><p class="small muted">آخر دفعة 19/12</p></div>
+                <div class="tile"><p class="small muted">الحضور (30 يومًا)</p><p class="v g">92%</p><div class="bar"><i style="width:92%"></i></div></div>
+                <div class="tile"><p class="small muted">الوثائق</p><p class="v">4 / 6</p><div class="bar"><i style="width:66%;background:#f59e0b"></i></div></div>
+                <div class="tile"><p class="small muted">المباريات</p><p class="v">7</p><p class="small muted">هدفان هذا الموسم</p></div>
+              </div>
+              <div class="card sec optional">
+                <h3><span>النشاط الأخير <span class="ann">4</span></span></h3>
+                <ul class="feed">
+                  <li><span class="when">19/12</span><span>💳 دفعة 3.000,00 دج — اشتراك 2025/2026 · كريم المدرب</span></li>
+                  <li><span class="when">18/12</span><span>✗ غياب بعذر — حصة تدريب U17</span></li>
+                  <li><span class="when">15/12</span><span>📄 استلام شهادة الميلاد</span></li>
+                  <li><span class="when">01/12</span><span>⇄ انتقال من أقل من 15 إلى أقل من 17</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Money -->
+            <div class="pane" id="p-money">
+              <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+                <div class="tile"><p class="small muted">مستحق</p><p class="v r">3.000,00</p></div>
+                <div class="tile"><p class="small muted">مدفوع هذا الموسم</p><p class="v g">6.000,00</p></div>
+                <div class="tile"><p class="small muted">باقٍ للاعب</p><p class="v">0,00</p></div>
+              </div>
+              <div class="card sec">
+                <h3><span>الاشتراكات</span><span><button class="btn">＋ تعيين</button> <button class="btn">🖶 طباعة ▾</button></span></h3>
+                <table class="ptable"><tr><th>الاشتراك</th><th>المبلغ</th><th>الحالة</th></tr>
+                  <tr><td>سنوي 2026/2027</td><td class="mono">3.000,00</td><td><span class="chip r">غير مدفوع</span></td></tr>
+                  <tr><td>سنوي 2025/2026</td><td class="mono">3.000,00</td><td><span class="chip g">مدفوع</span></td></tr>
+                  <tr><td>تربص صيفي 2025</td><td class="mono">3.000,00</td><td><span class="chip g">مدفوع</span></td></tr></table>
+                <div class="pcards"><div class="pcard"><span>سنوي 2026/2027</span><span class="chip r">غير مدفوع</span></div><div class="pcard"><span>سنوي 2025/2026</span><span class="chip g">مدفوع</span></div></div>
+              </div>
+              <div class="card sec">
+                <h3><span>سجل المعاملات <span class="ann">5</span></span></h3>
+                <table class="ptable"><tr><th>التاريخ</th><th>العنوان</th><th>المبلغ</th></tr>
+                  <tr><td>19/12/2026</td><td>اشتراك 2025/2026</td><td class="mono">+3.000,00</td></tr>
+                  <tr><td>02/09/2026</td><td>تربص صيفي</td><td class="mono">+3.000,00</td></tr>
+                  <tr><td>10/03/2026</td><td>اشتراك 2025/2026 (دفعة أولى)</td><td class="mono">+1.500,00</td></tr></table>
+                <div class="pcards"><div class="pcard"><span>19/12 · اشتراك</span><span class="mono">+3.000,00</span></div><div class="pcard"><span>02/09 · تربص</span><span class="mono">+3.000,00</span></div></div>
+                <a class="see-all" href="#">عرض الكل (23) ←</a>
+              </div>
+            </div>
+
+            <!-- Attendance -->
+            <div class="pane" id="p-att">
+              <div class="tiles">
+                <div class="tile"><p class="small muted">النسبة</p><p class="v g">92%</p></div>
+                <div class="tile"><p class="small muted">حاضر</p><p class="v">23</p></div>
+                <div class="tile"><p class="small muted">غائب</p><p class="v r">2</p></div>
+                <div class="tile"><p class="small muted">متأخر</p><p class="v">1</p></div>
+              </div>
+              <div class="card sec"><h3><span>آخر 20 حصة</span><button class="btn">🖶 تقرير</button></h3>
+                <div class="spark"><i style="height:100%"></i><i style="height:100%"></i><i class="x" style="height:35%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i class="x" style="height:35%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i><i style="height:100%"></i></div>
+              </div>
+              <div class="card sec"><h3>المباريات</h3><table><tr><th>المباراة</th><th>الدقائق</th><th>أهداف</th></tr><tr><td>ضد نجم الحي · 14/12</td><td>70</td><td>1</td></tr><tr><td>ضد شباب البلدية · 07/12</td><td>90</td><td>0</td></tr></table></div>
+            </div>
+
+            <!-- Documents -->
+            <div class="pane" id="p-docs">
+              <div class="card sec"><h3><span>الوثائق — كرة القدم</span><button class="btn">🖶 طباعة</button></h3>
+                <ul class="docs">
+                  <li>✅ <span>شهادة الميلاد</span><span class="small muted">15/12/2026</span></li>
+                  <li>✅ <span>استمارة التسجيل</span><span class="small muted">01/09/2026</span></li>
+                  <li>⬜ <span>شهادة طبية</span><button class="btn">استلام</button></li>
+                  <li>⬜ <span>صورة شمسية</span><button class="btn">استلام</button></li>
+                </ul></div>
+            </div>
+
+            <!-- Studies -->
+            <div class="pane" id="p-study">
+              <div class="card sec"><h3><span>السنة الدراسية 2026/2027 · 3 متوسط</span><button class="btn">＋ نتيجة</button></h3>
+                <table><tr><th>الفصل</th><th>المعدل /20</th><th>الملاحظة</th></tr><tr><td>الفصل الأول</td><td class="mono">14,50</td><td>تشجيع</td></tr></table></div>
+            </div>
+
+            <!-- Equipment -->
+            <div class="pane" id="p-equip">
+              <div class="card sec"><h3>المعدات لديه</h3><ul class="docs"><li>👕 <span>قميص التدريب رقم 14</span><span class="chip a">لم يُرجَع</span></li></ul></div>
+              <div class="card sec"><h3>التوزيعات</h3><ul class="docs"><li>🎁 <span>بدلة رياضية 2026</span><span class="chip g">استلم</span></li></ul></div>
+            </div>
+
+            <!-- Profile -->
+            <div class="pane" id="p-profile">
+              <div class="card sec"><h3><span>المعلومات الشخصية</span><button class="btn">✎ تعديل</button></h3>
+                <dl class="grid2"><div><dt>الاسم الكامل</dt><dd>بن علي أحمد بن محمد بن الطاهر</dd></div><div><dt>الجنس</dt><dd>ذكر</dd></div><div><dt>الولاية</dt><dd>تيزي وزو</dd></div><div><dt>البريد</dt><dd class="mono">—</dd></div></dl></div>
+              <div class="card sec"><h3>التسجيل في الفروع</h3><dl class="grid2"><div><dt>كرة القدم</dt><dd>أقل من 17 · منذ 01/09/2024</dd></div><div><dt>السباحة</dt><dd>أصاغر · الفوج 1</dd></div></dl></div>
+              <div class="card sec"><h3>العائلة وجهات الاتصال</h3><dl class="grid2"><div><dt>الأب</dt><dd>محمد · <span class="mono">0661 98 76 54</span></dd></div><div><dt>الأم</dt><dd>فاطمة · <span class="mono">0770 11 22 33</span></dd></div></dl></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="bottombar"><div><i></i>لوحة التحكم</div><div class="on"><i></i>اللاعبون</div><div><i></i>الحضور</div><div><i></i>المعاملات</div><div><i></i>القائمة</div></div>
+  </div>
+</div>
+</div>
+
+<div class="legend">
+  <div><b><span class="ann">1</span> لوحة اللاعب</b>الحاسوب: عمود ثابت لا يختفي عند النزول. اللوحي والهاتف: رأس مضغوط (الصورة، الاسم، الدين، «دفعة»، تنبيهات قصيرة).</div>
+  <div><b><span class="ann">2</span> أقسام بشارات</b>كل قسم يظهر حسب الصلاحية، وشارته تقول أين تنظر (الدين، النسبة، الوثائق الناقصة). القسم يبقى في الرابط ‎?tab=money‎. في الهاتف: شريط يُسحب جانبيًا ويبقى ثابتًا.</div>
+  <div><b><span class="ann">3</span> «يحتاج انتباهك»</b>ما يتطلب عملًا فقط، وكل سطر يفتح القسم المناسب. إذا لم يكن هناك شيء يختفي.</div>
+  <div><b><span class="ann">4</span> النشاط الأخير (اختياري)</b>الدفعات والغيابات والوثائق وتغييرات الحالة بالتاريخ. مرحلة لاحقة إن أردتها.</div>
+  <div><b><span class="ann">5</span> آخر 10 + «عرض الكل»</b>القوائم الطويلة تعرض الأحدث فقط، فيبقى النزول قصيرًا حتى داخل القسم.</div>
+</div>
+
+<script>
+const frame = document.getElementById('frame');
+document.querySelectorAll('[data-dev]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-dev]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  frame.className = 'frame ' + b.dataset.dev;
+  document.getElementById('scroll').scrollTop = 0;
+}));
+document.getElementById('annToggle').addEventListener('change', (e) => document.body.classList.toggle('no-ann', !e.target.checked));
+function openTab(name) {
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'p-' + name));
+  document.querySelector(`.tab[data-tab="${name}"]`).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => openTab(t.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openTab(a.dataset.go); }));
+</script>
+</body>
+</html>

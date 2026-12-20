@@ -449,6 +449,11 @@ const subEditDiscount = computed(() => {
 const subEditNetOwed = computed(() => Math.max(0, (parseFloat(subForm.amount_owed) || 0) - subEditDiscount.value));
 
 // A discount label for the obligations table, e.g. "-20% (400)" or "-400".
+// The year a subscription line belongs to: its subscription's year, «exceptional», or a previous debt's own year.
+function subYear(sub) {
+    return sub.subscription ? (sub.subscription.year_label || t('subscription_kind_exceptional')) : (sub.year || '-');
+}
+
 function discountLabel(sub) {
     const amount = parseFloat(sub.discount_amount ?? 0);
     if (!sub.discount_type || amount <= 0) return null;
@@ -570,7 +575,7 @@ function formatPlainDate(val) {
                                 <span v-if="item.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
                             </template>
                             <template #meta="{ item }">
-                                <span>{{ item.subscription ? (item.subscription.year_label || t('subscription_kind_exceptional')) : (item.year || '-') }}</span>
+                                <span>{{ subYear(item) }}</span>
                                 <Badge :label="t(paymentStatus(item))" :color="paymentStatusColor(paymentStatus(item))" />
                             </template>
                             <template #below="{ item }">
@@ -589,48 +594,52 @@ function formatPlainDate(val) {
                             </template>
                         </PhoneCardList>
                         </template>
+                        <!-- At xl the player panel takes width beside this card: the table may scroll sideways, so its actions column stays pinned to the
+                             end edge (solid background, row hover matched) and edit/remove never scroll out of view; below 2xl the year folds under the name and the cells pad less (spec 2026-12-20). -->
                         <div v-else class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                                 <thead class="bg-slate-50 dark:bg-slate-950">
                                     <tr>
-                                        <th v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                        <th v-if="canPrintStatement" class="w-10 px-3 py-3 2xl:px-4">
                                             <input type="checkbox" :checked="allStatementTicked" :aria-label="t('select_all')" @change="toggleStatementAll"
                                                 class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                         </th>
-                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('subscription') }}</th>
-                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('year') }}</th>
-                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
-                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('discount') }}</th>
-                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount_paid') }}</th>
-                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('remaining') }}</th>
-                                        <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
-                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"></th>
+                                        <th class="px-3 py-3 2xl:px-4 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('subscription') }}</th>
+                                        <th class="hidden px-3 py-3 2xl:px-4 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 2xl:table-cell">{{ t('year') }}</th>
+                                        <th class="px-3 py-3 2xl:px-4 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
+                                        <th class="px-3 py-3 2xl:px-4 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('discount') }}</th>
+                                        <th class="px-3 py-3 2xl:px-4 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount_paid') }}</th>
+                                        <th class="px-3 py-3 2xl:px-4 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('remaining') }}</th>
+                                        <th class="px-3 py-3 2xl:px-4 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('status') }}</th>
+                                        <th class="sticky end-0 bg-slate-50 px-3 py-3 2xl:px-4 text-end text-xs font-semibold uppercase text-slate-500 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-950 dark:text-slate-400"><span class="sr-only">{{ t('actions') }}</span></th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                    <tr v-for="(sub, subIndex) in subscriptions" :key="sub.id">
-                                        <td v-if="canPrintStatement" class="w-10 px-4 py-3">
+                                    <tr v-for="(sub, subIndex) in subscriptions" :key="sub.id" class="group hover:bg-slate-50 dark:hover:bg-slate-800">
+                                        <td v-if="canPrintStatement" class="w-10 px-3 py-3 2xl:px-4">
                                             <input type="checkbox" :checked="statementTicked.includes(sub.id)" :aria-label="t('receipts.statement_row')" @change="toggleStatement(sub.id)"
                                                 class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800" />
                                         </td>
-                                        <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+                                        <td class="px-3 py-3 2xl:px-4 text-sm text-slate-700 dark:text-slate-200">
                                             {{ sub.subscription?.name || sub.label || '-' }}
                                             <span v-if="sub.is_legacy" class="ms-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t('previous_debt') }}</span>
+                                            <!-- Below 2xl the year sits under the name, not in its own column: room for the money columns beside the panel (spec 2026-12-20). -->
+                                            <span class="block text-xs text-slate-500 dark:text-slate-400 2xl:hidden">{{ subYear(sub) }}</span>
                                         </td>
-                                        <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ sub.subscription ? (sub.subscription.year_label || t('subscription_kind_exceptional')) : (sub.year || '-') }}</td>
-                                        <td class="px-4 py-3 text-end text-sm">{{ formatMoney(sub.amount_owed) }}</td>
-                                        <td class="px-4 py-3 text-end text-sm">
+                                        <td class="hidden px-3 py-3 2xl:px-4 text-sm text-slate-600 dark:text-slate-300 2xl:table-cell">{{ subYear(sub) }}</td>
+                                        <td class="px-3 py-3 2xl:px-4 text-end text-sm">{{ formatMoney(sub.amount_owed) }}</td>
+                                        <td class="px-3 py-3 2xl:px-4 text-end text-sm">
                                             <span v-if="discountLabel(sub)" class="text-amber-700 dark:text-amber-400">{{ discountLabel(sub) }}</span>
                                             <span v-else class="text-slate-400 dark:text-slate-400">—</span>
                                         </td>
-                                        <td class="px-4 py-3 text-end text-sm text-emerald-700 dark:text-emerald-300">{{ formatMoney(sub.amount_paid) }}</td>
-                                        <td class="px-4 py-3 text-end text-sm" :class="parseFloat(sub.remaining_amount) > 0 ? 'text-rose-700 font-semibold dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'">
+                                        <td class="px-3 py-3 2xl:px-4 text-end text-sm text-emerald-700 dark:text-emerald-300">{{ formatMoney(sub.amount_paid) }}</td>
+                                        <td class="px-3 py-3 2xl:px-4 text-end text-sm" :class="parseFloat(sub.remaining_amount) > 0 ? 'text-rose-700 font-semibold dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'">
                                             {{ formatMoney(sub.remaining_amount) }}
                                         </td>
-                                        <td class="px-4 py-3">
+                                        <td class="px-3 py-3 2xl:px-4">
                                             <Badge :label="t(paymentStatus(sub))" :color="paymentStatusColor(paymentStatus(sub))" />
                                         </td>
-                                        <td class="px-4 py-3 text-end whitespace-nowrap">
+                                        <td class="sticky end-0 whitespace-nowrap bg-white px-3 py-3 2xl:px-4 text-end shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50 rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-900 dark:group-hover:bg-slate-800">
                                             <div v-if="can('subscriptions', 'edit')" class="inline-flex items-center gap-1">
                                                 <IconButton icon="pencil" :label="t('edit')" plain size="sm" :data-help="subIndex === 0 ? 'player-sub-edit' : undefined" @click="openSubEdit(sub)" />
                                                 <IconButton icon="trash" :label="t('remove')" variant="danger" plain size="sm" @click="askRemoveSub(sub)" />
@@ -665,6 +674,7 @@ function formatPlainDate(val) {
                                 <IconButton v-if="can('transactions', 'delete')" icon="xcircle" :label="t('tx.cancel')" variant="danger" plain size="sm" icon-only @click="askRemove(item)" />
                             </template>
                         </PhoneCardList>
+                        <!-- Same pinned actions column as the subscriptions table (spec 2026-12-20). -->
                         <div v-else class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                                 <thead class="bg-slate-50 dark:bg-slate-950">
@@ -674,11 +684,11 @@ function formatPlainDate(val) {
                                         <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('payment_method') }}</th>
                                         <th class="px-4 py-3 text-start text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('cash_register') }}</th>
                                         <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('amount') }}</th>
-                                        <th class="px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"></th>
+                                        <th class="sticky end-0 bg-slate-50 px-4 py-3 text-end text-xs font-semibold uppercase text-slate-500 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-950 dark:text-slate-400"><span class="sr-only">{{ t('actions') }}</span></th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                    <tr v-for="(tx, txIndex) in transactions" :key="tx.id">
+                                    <tr v-for="(tx, txIndex) in transactions" :key="tx.id" class="group hover:bg-slate-50 dark:hover:bg-slate-800">
                                         <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ formatDate(tx.transaction_date) }}</td>
                                         <td class="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">{{ tx.display_title }}</td>
                                         <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{{ statusLabel('payment_method', tx.payment_method) }}</td>
@@ -687,7 +697,7 @@ function formatPlainDate(val) {
                                             :class="tx.transaction_type === 'income' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">
                                             {{ tx.transaction_type === 'income' ? '+' : '-' }}{{ formatMoney(tx.amount) }}
                                         </td>
-                                        <td class="px-4 py-3 text-end whitespace-nowrap">
+                                        <td class="sticky end-0 whitespace-nowrap bg-white px-4 py-3 text-end shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50 rtl:shadow-[8px_0_8px_-8px_rgba(15,23,42,0.15)] dark:bg-slate-900 dark:group-hover:bg-slate-800">
                                             <div class="inline-flex items-center gap-1">
                                                 <IconButton v-if="tx.transaction_type === 'income' && can('transactions', 'view')" :href="route('transactions.ticket', tx.id)" external target="_blank" icon="print" :label="t('receipts.print_ticket')" plain size="sm" icon-only :data-help="txIndex === 0 ? 'player-history-ticket' : undefined" />
                                                 <IconButton v-if="can('transactions', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" :data-help="txIndex === 0 ? 'player-history-edit' : undefined" @click="openEdit(tx)" />

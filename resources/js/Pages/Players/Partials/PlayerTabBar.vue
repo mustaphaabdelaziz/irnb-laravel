@@ -3,8 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { nextTabIndex } from '@/lib/playerTabs';
 
 // The player page's tab bar (spec 2026-12-20 §2): WAI-ARIA tabs with badges.
-// Below xl it sticks under the app's top bar (AppShell publishes its height as --app-top-bar-h, 0 once the bar scrolls away) and scrolls sideways, with a fade
-// on the edge where more tabs hide; at xl it sits still above the content.
+// Below xl it sticks under the app's top bar (AppShell publishes its height as --app-top-bar-h, 0 once the bar scrolls away); at xl it sits still above the content.
+// From sm up the tabs wrap onto more rows, so a mouse reaches every tab (the scrollbar is hidden, and at xl the workspace column is narrow);
+// on phones (below sm) they scroll sideways under the finger, with a fade on the edge where more tabs hide (spec 2026-12-20).
 const props = defineProps({
     tabs: { type: Array, required: true }, // [{ key, label, badge?: { text, tone } }]
     modelValue: { type: String, required: true },
@@ -22,11 +23,15 @@ const TONE = {
     slate: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
 };
 
+// The fade shows only while tabs really hide past the end edge: never when the tabs wrap or all fit (spec 2026-12-20).
 function measure() {
     const el = list.value;
     if (!el) return;
-    more.value = el.scrollWidth - el.clientWidth - Math.abs(el.scrollLeft) > 4;
+    const overflow = el.scrollWidth - el.clientWidth;
+    more.value = overflow > 4 && overflow - Math.abs(el.scrollLeft) > 4;
 }
+
+let observer = null;
 
 function buttons() {
     return list.value ? [...list.value.querySelectorAll('[role="tab"]')] : [];
@@ -54,16 +59,22 @@ watch(() => props.tabs, () => nextTick(measure), { deep: true });
 onMounted(() => {
     measure();
     window.addEventListener('resize', measure);
+    // Labels change width when the web font arrives or a badge appears: measure again then too.
+    if (typeof ResizeObserver !== 'undefined' && list.value) {
+        observer = new ResizeObserver(measure);
+        observer.observe(list.value);
+    }
 });
 onBeforeUnmount(() => {
     window.removeEventListener('resize', measure);
+    observer?.disconnect();
 });
 </script>
 
 <template>
     <div data-help="player-tabs-bar" class="sticky top-[var(--app-top-bar-h,4rem)] z-20 rounded-2xl bg-white/95 p-1 shadow-sm ring-1 ring-slate-200 backdrop-blur dark:bg-slate-900/95 dark:ring-slate-800 xl:static">
         <div class="relative">
-            <div ref="list" role="tablist" :aria-label="label" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" @keydown="onKey" @scroll.passive="measure">
+            <div ref="list" role="tablist" :aria-label="label" class="flex gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-x-visible [&::-webkit-scrollbar]:hidden" @keydown="onKey" @scroll.passive="measure">
                 <button
                     v-for="tab in tabs"
                     :id="`player-tab-${tab.key}`"
@@ -85,8 +96,8 @@ onBeforeUnmount(() => {
                     <span v-if="tab.badge" class="rounded-full px-1.5 text-[11px] font-semibold tabular-nums" :class="TONE[tab.badge.tone] ?? TONE.slate">{{ tab.badge.text }}</span>
                 </button>
             </div>
-            <!-- More tabs hidden at the end side (left in Arabic): a fade says "scroll". -->
-            <div v-if="more" aria-hidden="true" class="pointer-events-none absolute inset-y-0 end-0 w-8 from-white dark:from-slate-900 ltr:bg-gradient-to-l rtl:bg-gradient-to-r" />
+            <!-- Phones only: more tabs hidden at the end side (left in Arabic), a fade says "swipe". From sm the tabs wrap, nothing hides. -->
+            <div v-if="more" aria-hidden="true" class="pointer-events-none absolute inset-y-0 end-0 w-8 from-white dark:from-slate-900 ltr:bg-gradient-to-l rtl:bg-gradient-to-r sm:hidden" />
         </div>
     </div>
 </template>

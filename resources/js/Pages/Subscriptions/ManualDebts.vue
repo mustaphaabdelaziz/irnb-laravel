@@ -88,7 +88,7 @@ const leftClass = (debt) => debt.remaining > 0
                 <!-- Phones: one card per debt (PhoneCardList), same pattern as the players list -->
                 <PhoneCardList v-if="isPhone" bare :items="debts.data || []">
                     <template #title="{ item: debt }">
-                        <Link v-if="debt.player" :href="route('players.show', debt.player.id)" :class="playerLink">{{ debt.player.fullname }}</Link>
+                        <Link v-if="debt.player" :href="route('players.show', { player: debt.player.id, tab: 'money' })" :class="playerLink">{{ debt.player.fullname }}</Link>
                         <span v-else class="font-normal text-slate-400">-</span>
                     </template>
                     <template #meta="{ item: debt }">
@@ -129,7 +129,7 @@ const leftClass = (debt) => debt.remaining > 0
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                             <tr v-for="debt in debts.data" :key="debt.id" class="hover:bg-slate-50 dark:hover:bg-slate-800">
                                 <td class="min-w-[10rem] px-3 py-3 text-sm">
-                                    <Link v-if="debt.player" :href="route('players.show', debt.player.id)" :class="playerLink">{{ debt.player.fullname }}</Link>
+                                    <Link v-if="debt.player" :href="route('players.show', { player: debt.player.id, tab: 'money' })" :class="playerLink">{{ debt.player.fullname }}</Link>
                                     <span v-else class="text-slate-400">-</span>
                                     <p class="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-slate-500 dark:text-slate-400">
                                         <span v-if="debt.player?.membership_id" class="font-mono" dir="ltr">{{ debt.player.membership_id }}</span>

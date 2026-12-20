@@ -137,7 +137,7 @@ const eventLabel = (type) => {
                     <RentalTypeBadge :type="item.rented_to.type" class="me-1" />
                     <span class="font-medium text-amber-900 dark:text-amber-200">{{ item.rented_to.type === 'assignment' ? t('assigned_to') : t('rented_to') }}:</span>
                     <!-- A player links to their profile; an external person is plain text + phone. -->
-                    <Link v-if="item.rented_to.player_id" :href="route('players.show', item.rented_to.player_id)" class="ms-1 text-primary-600 dark:text-primary-300 hover:underline">
+                    <Link v-if="item.rented_to.player_id" :href="route('players.show', { player: item.rented_to.player_id, tab: 'equipment' })" class="ms-1 text-primary-600 dark:text-primary-300 hover:underline">
                         {{ item.rented_to.name }}
                     </Link>
                     <span v-else class="ms-1 text-amber-900 dark:text-amber-200">

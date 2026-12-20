@@ -55,7 +55,7 @@ const letterHref = (row) => route('attendance.players.letter', { player: row.pla
 // The same letter as a mail-register document: player, period and branch.
 const letterSource = (row) => ({ type: 'absence-letter', id: row.player_id, query: { ...periodQuery(props.period), ...(props.branchId ? { branch_id: props.branchId } : {}) } });
 // The profile opens its attendance card on the page's branch.
-const profileHref = (row) => route('players.show', { player: row.player_id, ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
+const profileHref = (row) => route('players.show', { player: row.player_id, tab: 'attendance', ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
 
 const columns = computed(() => [
     { key: 'name', label: t('att.player'), start: true },

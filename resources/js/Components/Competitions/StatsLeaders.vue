@@ -24,7 +24,7 @@ const boards = [
             <h4 class="mb-2 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t(`comp.stats.${b.key}`) }}</h4>
             <ol class="space-y-1 text-sm">
                 <li v-for="(r, i) in (leaders[b.key] ?? [])" :key="`${r.player_id}-${r.sport}`" class="flex justify-between gap-2">
-                    <span class="truncate"><span class="text-slate-400">{{ i + 1 }}.</span> <Link v-if="can('players', 'view')" :href="route('players.show', r.player_id)" class="hover:underline">{{ r.name }}</Link><template v-else>{{ r.name }}</template></span>
+                    <span class="truncate"><span class="text-slate-400">{{ i + 1 }}.</span> <Link v-if="can('players', 'view')" :href="route('players.show', { player: r.player_id, tab: 'attendance' })" class="hover:underline">{{ r.name }}</Link><template v-else>{{ r.name }}</template></span>
                     <bdi dir="ltr" class="font-mono">{{ b.value(r) }}</bdi>
                 </li>
                 <li v-if="!(leaders[b.key] ?? []).length" class="text-slate-400">—</li>

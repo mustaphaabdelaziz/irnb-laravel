@@ -43,7 +43,7 @@ function query(changes = {}) {
     return q;
 }
 const visit = (changes) => router.get(route('attendance.ranking'), query(changes), { preserveScroll: true, replace: true });
-const profileHref = (row) => route('players.show', { player: row.player_id, ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
+const profileHref = (row) => route('players.show', { player: row.player_id, tab: 'attendance', ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
 
 // Certificates (PDF, new tab): the podium, or one listed player.
 const podiumHref = computed(() => route('attendance.certificates', query()));

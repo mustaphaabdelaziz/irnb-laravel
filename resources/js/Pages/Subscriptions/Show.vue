@@ -367,7 +367,7 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                     <li v-for="ps in filteredList" :key="ps.id" class="px-4 py-3">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <Link :href="route('players.show', ps.player_id)" class="block truncate text-sm font-semibold text-primary-700 dark:text-primary-300">{{ ps.player?.fullname }}</Link>
+                                <Link :href="route('players.show', { player: ps.player_id, tab: 'money' })" class="block truncate text-sm font-semibold text-primary-700 dark:text-primary-300">{{ ps.player?.fullname }}</Link>
                                 <p class="truncate text-xs text-slate-500 dark:text-slate-400">
                                     <span class="font-mono">{{ ps.player?.membership_id }}</span> · {{ ps.player?.category?.localized_name || ps.player?.category?.name || '-' }}
                                 </p>
@@ -404,7 +404,7 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                             <tr v-for="(ps, idx) in filteredList" :key="ps.id" class="hover:bg-slate-50/60 dark:hover:bg-slate-800">
                                 <td class="px-4 py-3 text-sm text-slate-400 dark:text-slate-400">{{ idx + 1 }}</td>
                                 <td class="px-4 py-3">
-                                    <Link :href="route('players.show', ps.player_id)" class="text-sm font-medium text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">
+                                    <Link :href="route('players.show', { player: ps.player_id, tab: 'money' })" class="text-sm font-medium text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">
                                         {{ ps.player?.fullname }}
                                     </Link>
                                     <Badge v-if="ps.status_not_covered" :label="t('subscription_status_not_covered')" color="amber" class="ms-2"
@@ -422,7 +422,7 @@ const tabCount = (tab) => searchedList.value.filter(ps => inTab(tab, ps)).length
                                     <Badge :label="statusLabel('payment', ps.payment_status)" :color="paymentStatusColor(ps.payment_status)" />
                                 </td>
                                 <td class="no-print px-4 py-3 text-end">
-                                    <IconButton :href="route('players.show', ps.player_id)" icon="eye" :label="t('view')" plain size="sm" />
+                                    <IconButton :href="route('players.show', { player: ps.player_id, tab: 'money' })" icon="eye" :label="t('view')" plain size="sm" />
                                 </td>
                             </tr>
                         </tbody>

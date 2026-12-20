@@ -107,7 +107,7 @@ const paymentDetails = computed(() => [
                 <div class="mb-5 border-b border-slate-100 pb-4 dark:border-slate-800">
                     <p class="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">{{ t('title') }}</p>
                     <h2 class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">{{ transaction.display_title }}</h2>
-                    <Link v-if="transaction.player_summary" :href="route('players.show', transaction.player_summary.id)" class="mt-1 inline-flex items-center gap-2 text-sm text-primary-600 hover:underline dark:text-primary-300">
+                    <Link v-if="transaction.player_summary" :href="route('players.show', { player: transaction.player_summary.id, tab: 'money' })" class="mt-1 inline-flex items-center gap-2 text-sm text-primary-600 hover:underline dark:text-primary-300">
                         {{ transaction.player_summary.name }}
                         <span class="font-mono text-xs text-slate-400">{{ transaction.player_summary.membership_id }}</span>
                     </Link>
@@ -189,7 +189,7 @@ const paymentDetails = computed(() => [
                 <h3 class="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">{{ t('players') }}</h3>
                 <div class="space-y-2">
                     <div v-for="ps in transaction.player_subscriptions" :key="ps.id" class="flex items-center justify-between rounded-lg bg-slate-50 dark:bg-slate-950 px-4 py-3">
-                        <Link :href="route('players.show', ps.player_id)" class="text-sm font-medium text-primary-600 hover:underline dark:text-primary-300">
+                        <Link :href="route('players.show', { player: ps.player_id, tab: 'money' })" class="text-sm font-medium text-primary-600 hover:underline dark:text-primary-300">
                             {{ ps.player?.fullname }}
                         </Link>
                         <span class="text-sm text-slate-600 dark:text-slate-300">{{ formatMoney(ps.amount_paid) }}</span>

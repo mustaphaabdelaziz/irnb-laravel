@@ -125,7 +125,7 @@ const sections = computed(() => [
                         <template #leading="{ item }">
                             <input type="checkbox" class="rounded" :checked="picks[item.registration_id].on" :disabled="!picks[item.registration_id].to" :aria-label="t('category_moves.tick_player', { name: item.name })" @change="picks[item.registration_id].on = $event.target.checked" />
                         </template>
-                        <template #title="{ item }"><Link :href="route('players.show', item.player_id)">{{ item.name }}</Link></template>
+                        <template #title="{ item }"><Link :href="route('players.show', { player: item.player_id, tab: 'profile' })">{{ item.name }}</Link></template>
                         <template #meta="{ item }">
                             <span>{{ item.birth_year }} · {{ t('category_moves.age', { age: item.age }) }}</span>
                             <span>{{ categoryName(item.current_category_id) }} <span v-if="item.direction" :title="t(`category_moves.${item.direction}`)">{{ arrow(item) }}</span></span>
@@ -158,7 +158,7 @@ const sections = computed(() => [
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 <tr v-for="row in section.rows" :key="row.registration_id">
                                     <td class="px-3 py-2"><input type="checkbox" class="rounded" :checked="picks[row.registration_id].on" :disabled="!picks[row.registration_id].to" :aria-label="t('category_moves.tick_player', { name: row.name })" @change="picks[row.registration_id].on = $event.target.checked" /></td>
-                                    <td class="px-3 py-2"><Link :href="route('players.show', row.player_id)" class="font-medium text-slate-900 hover:underline dark:text-slate-100">{{ row.name }}</Link></td>
+                                    <td class="px-3 py-2"><Link :href="route('players.show', { player: row.player_id, tab: 'profile' })" class="font-medium text-slate-900 hover:underline dark:text-slate-100">{{ row.name }}</Link></td>
                                     <td v-if="branches.length > 1" class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ branchName(row.branch_id) }}</td>
                                     <td class="px-3 py-2 tabular-nums text-slate-600 dark:text-slate-300">{{ row.birth_year }} · {{ t('category_moves.age', { age: row.age }) }}</td>
                                     <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ categoryName(row.current_category_id) }} <span v-if="row.direction" class="font-bold" :title="t(`category_moves.${row.direction}`)">{{ arrow(row) }}</span></td>
@@ -191,7 +191,7 @@ const sections = computed(() => [
                 <ul class="divide-y divide-slate-100 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:divide-slate-800 dark:bg-slate-900 dark:ring-slate-800">
                     <li v-for="row in rows.cantDecide" :key="row.registration_id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
                         <span>
-                            <Link :href="route('players.show', row.player_id)" class="font-medium text-slate-900 hover:underline dark:text-slate-100">{{ row.name }}</Link>
+                            <Link :href="route('players.show', { player: row.player_id, tab: 'profile' })" class="font-medium text-slate-900 hover:underline dark:text-slate-100">{{ row.name }}</Link>
                             <span class="ms-2 text-slate-500 dark:text-slate-400">{{ categoryName(row.current_category_id) }} · {{ reasonText(row) }}</span>
                         </span>
                         <IconButton icon="lock" :label="t('category_moves.lock')" plain size="sm" icon-only @click="lock(row)" />

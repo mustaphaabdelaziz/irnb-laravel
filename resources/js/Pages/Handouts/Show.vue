@@ -228,7 +228,7 @@ const pieceName = (id) => props.handout.pieces.find((p) => p.id === id)?.name ??
                     <li v-for="row in shownRows" :key="row.id" class="px-4 py-3" :class="{ 'opacity-60': busyRow === row.id }">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <Link :href="route('players.show', row.player_id)" class="block truncate text-sm font-semibold text-primary-700 dark:text-primary-300">{{ row.player?.fullname }}</Link>
+                                <Link :href="route('players.show', { player: row.player_id, tab: 'equipment' })" class="block truncate text-sm font-semibold text-primary-700 dark:text-primary-300">{{ row.player?.fullname }}</Link>
                                 <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ row.category?.name || '-' }}<template v-if="row.size"> · {{ row.size }}</template><template v-if="row.shirt_number"> · #{{ row.shirt_number }}</template></p>
                             </div>
                             <HandoutStateBadge :state="row.state" class="shrink-0" />
@@ -266,7 +266,7 @@ const pieceName = (id) => props.handout.pieces.find((p) => p.id === id)?.name ??
                             <tr v-for="(row, i) in shownRows" :key="row.id" class="hover:bg-slate-50/60 dark:hover:bg-slate-800" :class="{ 'opacity-60': busyRow === row.id }">
                                 <td class="px-3 py-2 text-sm text-slate-400">{{ i + 1 }}</td>
                                 <td class="px-3 py-2">
-                                    <Link :href="route('players.show', row.player_id)" class="text-sm font-medium text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ row.player?.fullname }}</Link>
+                                    <Link :href="route('players.show', { player: row.player_id, tab: 'equipment' })" class="text-sm font-medium text-primary-600 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200">{{ row.player?.fullname }}</Link>
                                     <p class="text-xs text-slate-400">{{ row.player?.membership_id }}</p>
                                 </td>
                                 <td class="px-3 py-2 text-sm text-slate-600 dark:text-slate-300">{{ row.category?.name || '-' }}</td>

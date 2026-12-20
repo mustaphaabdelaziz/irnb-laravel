@@ -40,7 +40,7 @@ function switchBranch(id) {
     router.get(route('attendance.injuries'), { ...periodQuery(props.period), ...keep.value, branch_id: id }, { preserveScroll: true, replace: true });
 }
 // The profile opens its attendance card on the page's branch, where details are added.
-const profileHref = (row) => route('players.show', { player: row.player_id, ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
+const profileHref = (row) => route('players.show', { player: row.player_id, tab: 'attendance', ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
 const day = (key) => parseDay(key).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' });
 const details = (row) => [row.note?.body_part, row.note?.description].filter(Boolean).join(' — ');
 

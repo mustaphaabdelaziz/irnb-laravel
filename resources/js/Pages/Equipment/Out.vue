@@ -68,7 +68,7 @@ const returning = ref(null);
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5 text-sm">
                                 <RentalTypeBadge :type="r.type" />
-                                <Link v-if="r.player_id" :href="route('players.show', r.player_id)" class="min-w-0 break-words font-semibold text-primary-600 dark:text-primary-300">{{ r.recipient_name }}</Link>
+                                <Link v-if="r.player_id" :href="route('players.show', { player: r.player_id, tab: 'equipment' })" class="min-w-0 break-words font-semibold text-primary-600 dark:text-primary-300">{{ r.recipient_name }}</Link>
                                 <span v-else class="min-w-0 break-words font-semibold text-slate-800 dark:text-slate-200">{{ r.recipient_name || '—' }}</span>
                             </div>
                             <span v-if="r.membership_id" class="block font-mono text-xs text-slate-400" dir="ltr">{{ r.membership_id }}</span>
@@ -109,7 +109,7 @@ const returning = ref(null);
                                 <td class="px-4 py-3 text-sm">
                                     <div class="flex items-center gap-2">
                                         <RentalTypeBadge :type="r.type" />
-                                        <Link v-if="r.player_id" :href="route('players.show', r.player_id)" class="font-medium text-primary-600 hover:underline dark:text-primary-300">{{ r.recipient_name }}</Link>
+                                        <Link v-if="r.player_id" :href="route('players.show', { player: r.player_id, tab: 'equipment' })" class="font-medium text-primary-600 hover:underline dark:text-primary-300">{{ r.recipient_name }}</Link>
                                         <span v-else class="font-medium text-slate-800 dark:text-slate-200">{{ r.recipient_name || '—' }}</span>
                                     </div>
                                     <span v-if="r.membership_id" class="font-mono text-xs text-slate-400">{{ r.membership_id }}</span>

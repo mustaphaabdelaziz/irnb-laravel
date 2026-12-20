@@ -13,7 +13,7 @@ const props = defineProps({
 const { t } = useI18n();
 const { can } = useCan();
 
-const profileHref = (row) => route('players.show', { player: row.player_id, ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
+const profileHref = (row) => route('players.show', { player: row.player_id, tab: 'attendance', ...(props.branchId ? { attendance_branch: props.branchId } : {}) });
 
 const lists = computed(() => [
     { key: 'top', rows: props.ranking.top, tone: 'text-emerald-600 dark:text-emerald-400' },

@@ -283,7 +283,7 @@ function submit() {
                     <div class="shrink-0 text-end text-xs">
                         <p class="text-slate-500 dark:text-slate-400">{{ t('outstanding_debt') }}</p>
                         <p class="font-semibold" :class="selectedPlayer.outstanding_debt > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'">{{ formatMoney(selectedPlayer.outstanding_debt) }}</p>
-                        <a :href="route('players.show', selectedPlayer.id)" target="_blank" class="text-primary-600 hover:underline dark:text-primary-300">{{ t('view_player') }} ↗</a>
+                        <a :href="route('players.show', { player: selectedPlayer.id, tab: 'money' })" target="_blank" class="text-primary-600 hover:underline dark:text-primary-300">{{ t('view_player') }} ↗</a>
                     </div>
                 </div>
                 <InputError :message="form.errors.related_entity_id" class="mt-1" />

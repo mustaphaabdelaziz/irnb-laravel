@@ -357,7 +357,7 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                                         <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: tx.finance_category?.color || '#94a3b8' }" aria-hidden="true"></span>
                                         {{ categoryName(tx) }}
                                     </span>
-                                    <Link v-if="tx.player_summary" :href="route('players.show', tx.player_summary.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
+                                    <Link v-if="tx.player_summary" :href="route('players.show', { player: tx.player_summary.id, tab: 'money' })" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
                                     <Badge v-if="tx.archived" :label="t('tx.cancelled_badge')" color="rose" />
                                     <Link v-for="r in tx.replacements" :key="r.id" :href="route('transactions.show', r.id)" class="text-xs text-primary-600 hover:underline dark:text-primary-300">{{ t('tx.replaced_by') }} <bdi dir="ltr">{{ t('tx.id_ref', { id: r.id }) }}</bdi></Link>
                                     <div class="ms-auto flex items-center gap-1">
@@ -415,7 +415,7 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                                         </span>
                                         <span v-if="tx.description" class="line-clamp-1 break-all text-xs text-slate-500 dark:text-slate-400" :title="tx.description">{{ tx.description }}</span>
                                         <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400 2xl:hidden">
-                                            <Link v-if="tx.player_summary" :href="route('players.show', tx.player_summary.id)" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
+                                            <Link v-if="tx.player_summary" :href="route('players.show', { player: tx.player_summary.id, tab: 'money' })" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
                                             <span class="xl:hidden">{{ caisseName(tx) }}</span>
                                         </span>
                                     </td>
@@ -430,7 +430,7 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                                     <td class="hidden min-w-[7rem] px-3 py-3 text-sm text-slate-600 dark:text-slate-300 xl:table-cell">{{ caisseName(tx) }}</td>
                                     <td class="hidden min-w-[8rem] px-3 py-3 text-sm 2xl:table-cell">
                                         <template v-if="tx.player_summary">
-                                            <Link :href="route('players.show', tx.player_summary.id)" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
+                                            <Link :href="route('players.show', { player: tx.player_summary.id, tab: 'money' })" class="text-primary-600 hover:underline dark:text-primary-300">{{ tx.player_summary.name }}</Link>
                                             <span class="block font-mono text-xs text-slate-400">{{ tx.player_summary.membership_id }}</span>
                                         </template>
                                         <span v-else class="text-slate-400">—</span>

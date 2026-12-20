@@ -59,7 +59,7 @@ const statChips = (r) => [
             <StatsLeaders data-help="stats-leaders" :leaders="leaders" />
             <!-- Phones: one card per row (PhoneCardList), same pattern as the players list -->
             <PhoneCardList v-if="isPhone" :items="rows" :item-key="(r) => `${r.player_id}-${r.sport}`"
-                :href="can('players', 'view') ? (r) => route('players.show', r.player_id) : null" :empty-text="t('no_results')">
+                :href="can('players', 'view') ? (r) => route('players.show', { player: r.player_id, tab: 'attendance' }) : null" :empty-text="t('no_results')">
                 <template #title="{ item }">{{ item.name }}</template>
                 <template #meta="{ item }"><span v-if="item.sport !== 'football'">{{ t(`comp.sport_${item.sport}`) }}</span></template>
                 <template #below="{ item }">
@@ -79,7 +79,7 @@ const statChips = (r) => [
                     </tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         <tr v-for="r in rows" :key="`${r.player_id}-${r.sport}`">
-                            <td class="px-3 py-2 font-medium"><Link v-if="can('players', 'view')" :href="route('players.show', r.player_id)" class="hover:underline">{{ r.name }}</Link><template v-else>{{ r.name }}</template> <span v-if="r.sport !== 'football'" class="text-xs text-slate-400">· {{ t(`comp.sport_${r.sport}`) }}</span></td>
+                            <td class="px-3 py-2 font-medium"><Link v-if="can('players', 'view')" :href="route('players.show', { player: r.player_id, tab: 'attendance' })" class="hover:underline">{{ r.name }}</Link><template v-else>{{ r.name }}</template> <span v-if="r.sport !== 'football'" class="text-xs text-slate-400">· {{ t(`comp.sport_${r.sport}`) }}</span></td>
                             <td class="px-3 py-2 text-center">{{ r.appearances }}</td>
                             <td class="px-3 py-2 text-center">{{ r.starts }}</td>
                             <td class="px-3 py-2 text-center"><bdi dir="ltr">{{ r.sport === 'volleyball' ? r.sets : r.minutes }}</bdi></td>

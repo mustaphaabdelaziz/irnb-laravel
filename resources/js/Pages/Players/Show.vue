@@ -448,12 +448,12 @@ const subEditDiscount = computed(() => {
 
 const subEditNetOwed = computed(() => Math.max(0, (parseFloat(subForm.amount_owed) || 0) - subEditDiscount.value));
 
-// A discount label for the obligations table, e.g. "-20% (400)" or "-400".
 // The year a subscription line belongs to: its subscription's year, «exceptional», or a previous debt's own year.
 function subYear(sub) {
     return sub.subscription ? (sub.subscription.year_label || t('subscription_kind_exceptional')) : (sub.year || '-');
 }
 
+// A discount label for the obligations table, e.g. "-20% (400)" or "-400".
 function discountLabel(sub) {
     const amount = parseFloat(sub.discount_amount ?? 0);
     if (!sub.discount_type || amount <= 0) return null;

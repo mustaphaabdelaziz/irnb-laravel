@@ -482,8 +482,9 @@ export default [
         },
     },
     {
-        // أيوب's debt is already seeded: the card's header sits at the bottom edge, its rows
-        // below it, as the reader sees the card before adding the debt.
+        // أيوب's debt is already seeded. On the money tab the subscriptions card comes first,
+        // right under the tab bar, so the page has little to scroll: its header (with the
+        // button) stays near the top and its rows show below it (spec 2026-12-20).
         name: 'debt-button',
         url: '/players/6?tab=money',
         targets: ['player-add-previous-debt'],

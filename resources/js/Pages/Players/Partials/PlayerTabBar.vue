@@ -37,12 +37,28 @@ function buttons() {
     return list.value ? [...list.value.querySelectorAll('[role="tab"]')] : [];
 }
 
+// Below sm the list scrolls sideways: bring the active tab into view by moving
+// the list's scrollLeft only. scrollIntoView could also scroll the page
+// vertically (spec 2026-12-20). In RTL, Chrome's scrollLeft runs from 0 down to
+// negative values; working from the button's offset to the list's edges keeps
+// both directions right. From sm up the tabs wrap and nothing scrolls.
+function revealActive() {
+    const el = list.value;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const button = buttons().find((b) => b.dataset.key === props.modelValue);
+    if (!button) return;
+    const box = el.getBoundingClientRect();
+    const tab = button.getBoundingClientRect();
+    const pad = 8;
+    if (tab.left < box.left + pad) el.scrollLeft -= box.left + pad - tab.left;
+    else if (tab.right > box.right - pad) el.scrollLeft += tab.right - (box.right - pad);
+}
+
 async function select(key, focus = false) {
     if (key !== props.modelValue) emit('update:modelValue', key);
     await nextTick();
-    const button = buttons().find((b) => b.dataset.key === key);
-    button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (focus) button?.focus();
+    revealActive();
+    if (focus) buttons().find((b) => b.dataset.key === key)?.focus({ preventScroll: true });
 }
 
 function onKey(event) {
@@ -54,9 +70,13 @@ function onKey(event) {
     select(props.tabs[next].key, true);
 }
 
-watch(() => props.modelValue, () => nextTick(measure));
+watch(() => props.modelValue, () => nextTick(() => {
+    revealActive();
+    measure();
+}));
 watch(() => props.tabs, () => nextTick(measure), { deep: true });
 onMounted(() => {
+    revealActive();
     measure();
     window.addEventListener('resize', measure);
     // Labels change width when the web font arrives or a badge appears: measure again then too.
@@ -84,7 +104,7 @@ onBeforeUnmount(() => {
                     :data-key="tab.key"
                     :data-help="`player-tab-${tab.key}`"
                     :aria-selected="tab.key === modelValue ? 'true' : 'false'"
-                    :aria-controls="`player-panel-${tab.key}`"
+                    :aria-controls="tab.key === modelValue ? `player-panel-${tab.key}` : undefined"
                     :tabindex="tab.key === (hasActive ? modelValue : tabs[0]?.key) ? 0 : -1"
                     class="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     :class="tab.key === modelValue

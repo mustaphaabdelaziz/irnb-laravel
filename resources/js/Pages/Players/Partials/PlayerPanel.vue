@@ -67,7 +67,8 @@ const CHIP = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-m
             <div class="mt-3 flex flex-wrap items-center gap-1.5">
                 <span v-if="statusName" :class="[CHIP, statusLeft ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300']">{{ statusName }}</span>
                 <span v-if="placeName" :class="[CHIP, 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300']">{{ placeName }}</span>
-                <span v-if="medical" :class="[CHIP, 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 xl:hidden']">⚠ {{ t('medical_notes') }}</span>
+                <!-- The chip names the condition itself, cut to one line; the full text is in its title (spec 2026-12-20). -->
+                <span v-if="medical" :class="[CHIP, 'max-w-[12rem] bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 xl:hidden']" :title="medical"><span class="min-w-0 truncate">⚠ {{ medical }}</span></span>
                 <span v-if="missingDocuments" :class="[CHIP, 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 xl:hidden']">{{ t('player_page.missing_documents_chip', { count: missingDocuments }) }}</span>
             </div>
             <BranchSwitch class="mt-3" :branches="branches" :branch-id="branchId" data-help="player-tabs" @switch="emit('switch-branch', $event)" />

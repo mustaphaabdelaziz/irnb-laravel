@@ -66,7 +66,7 @@ Accessibility: WAI-ARIA tabs pattern (`role="tablist"`, `tab`, `tabpanel`, `aria
 | Missing documents | required documents not received in the shown branch; text lists up to 3 names | `documents` |
 | Equipment | rentals not returned, overdue ones first | `equipment` |
 | Attendance alert | the player is flagged by `AtRisk`, the club's own alert rules (score under the minimum, or unexcused absences in a row) | `attendance` |
-| Injury | an `InjuryNote` with no `returned_on` | `attendance` |
+| Injury | an open injury spell (attendance marks, `InjurySpells`, main branch; the note gives the body part) | `attendance` |
 
 Red for money, amber for documents / attendance / injury, grey for equipment (as in the mockup).
 

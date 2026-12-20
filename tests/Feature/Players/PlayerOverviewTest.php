@@ -2,11 +2,19 @@
 
 namespace Tests\Feature\Players;
 
+use App\Enums\AttendanceStatus;
+use App\Enums\SessionKind;
+use App\Enums\SessionState;
+use App\Models\Attendance;
+use App\Models\Branch;
+use App\Models\Category;
 use App\Models\DocumentType;
 use App\Models\EquipmentCatalog;
 use App\Models\EquipmentItem;
 use App\Models\InjuryNote;
+use App\Models\Player;
 use App\Models\Role;
+use App\Models\TrainingSession;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,13 +129,83 @@ class PlayerOverviewTest extends TestCase
         $catalog = EquipmentCatalog::create(['name' => 'Training shirt', 'category' => 'Kit']);
         $item = EquipmentItem::create(['catalog_id' => $catalog->id, 'purchase_date' => '2026-01-01', 'quantity' => 1]);
         $player->equipmentRentals()->create(['equipment_item_id' => $item->id, 'type' => 'rental', 'quantity' => 1, 'checkout_date' => now()->subDays(3)]);
-        InjuryNote::create(['player_id' => $player->id, 'start_date' => now()->subDays(5)->toDateString(), 'body_part' => 'Knee']);
+        // An injury spell is built from the marks; the note is only its detail, keyed by the spell's start.
+        $start = now()->subDays(5)->toDateString();
+        $this->mark($this->heldSession($start), $player, AttendanceStatus::NotTraining, 'injury');
+        $this->mark($this->heldSession(now()->subDays(2)->toDateString()), $player, AttendanceStatus::AbsentExcused, 'injury');
+        InjuryNote::create(['player_id' => $player->id, 'start_date' => $start, 'body_part' => 'Knee']);
 
         $this->actingAs($admin)->get(route('players.show', $player))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('overview.todo', fn ($todo) => collect($todo)->contains(fn ($l) => $l['type'] === 'equipment' && $l['count'] === 1)
-                    && collect($todo)->contains(fn ($l) => $l['type'] === 'injury' && $l['body_part'] === 'Knee' && $l['tab'] === 'attendance'))
+                    && collect($todo)->contains(fn ($l) => $l['type'] === 'injury' && $l['body_part'] === 'Knee' && $l['since'] === $start && $l['tab'] === 'attendance'))
                 ->where('overview.badges.equipment', 1));
+    }
+
+    #[Test]
+    public function an_open_spell_without_a_note_is_listed_without_a_body_part(): void
+    {
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        // Begun before the 30-day window and still open today: still listed.
+        $start = now()->subDays(45)->toDateString();
+        $this->mark($this->heldSession($start), $player, AttendanceStatus::NotTraining, 'injury');
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.todo', fn ($todo) => collect($todo)->contains(fn ($l) => $l['type'] === 'injury' && $l['body_part'] === null && $l['since'] === $start)));
+    }
+
+    #[Test]
+    public function a_spell_closed_by_a_later_present_mark_is_not_listed(): void
+    {
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        $start = now()->subDays(10)->toDateString();
+        $this->mark($this->heldSession($start), $player, AttendanceStatus::NotTraining, 'injury');
+        $this->mark($this->heldSession(now()->subDays(3)->toDateString()), $player, AttendanceStatus::Present);
+        // A note left without a return date does not reopen it.
+        InjuryNote::create(['player_id' => $player->id, 'start_date' => $start, 'body_part' => 'Knee']);
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.todo', fn ($todo) => collect($todo)->where('type', 'injury')->isEmpty()));
+    }
+
+    #[Test]
+    public function an_injury_in_another_branch_is_not_listed_for_the_main_one(): void
+    {
+        $football = Branch::create(['name' => 'Football']);
+        $swimming = Branch::create(['name' => 'Swimming']);
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        $football->players()->attach($player->id, ['membership_id' => $player->membership_id]);
+        $this->mark($this->heldSession(now()->subDays(4)->toDateString(), $football), $player, AttendanceStatus::Present);
+        $start = now()->subDays(2)->toDateString();
+        $this->mark($this->heldSession($start, $swimming), $player, AttendanceStatus::NotTraining, 'injury');
+        InjuryNote::create(['player_id' => $player->id, 'branch_id' => $swimming->id, 'start_date' => $start, 'body_part' => 'Shoulder']);
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('mainBranchId', $football->id)
+                ->where('overview.todo', fn ($todo) => collect($todo)->where('type', 'injury')->isEmpty()));
+    }
+
+    #[Test]
+    public function an_unexcused_streak_puts_attendance_on_the_list(): void
+    {
+        $admin = $this->changeAdmin();
+        $player = $this->changePlayer();
+        // The default alert: 3 unexcused absences in a row (AttendanceSettings).
+        foreach ([9, 6, 3] as $days) {
+            $this->mark($this->heldSession(now()->subDays($days)->toDateString()), $player, AttendanceStatus::AbsentUnexcused);
+        }
+
+        $this->actingAs($admin)->get(route('players.show', $player))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.todo', fn ($todo) => collect($todo)->contains(fn ($l) => $l['type'] === 'attendance' && $l['tab'] === 'attendance' && $l['tone'] === 'amber'))
+                ->where('overview.tiles.attendance.at_risk', true)
+                ->where('overview.badges.attendance.at_risk', true));
     }
 
     #[Test]
@@ -141,5 +219,26 @@ class PlayerOverviewTest extends TestCase
                 ->where('overview.todo', fn ($todo) => collect($todo)->whereIn('type', ['debt', 'change', 'equipment', 'attendance', 'injury'])->isEmpty())
                 ->where('overview.tiles.attendance.at_risk', false)
                 ->where('overview.tiles.matches.appearances', 0));
+    }
+
+    private ?Category $sessionCategory = null;
+
+    /** A held session (in a branch when given), for injury and attendance marks. */
+    private function heldSession(string $date, ?Branch $branch = null): TrainingSession
+    {
+        $this->sessionCategory ??= Category::create(['name' => 'U15']);
+
+        return TrainingSession::create([
+            'branch_id' => $branch?->id, 'category_id' => $this->sessionCategory->id, 'date' => $date,
+            'start_time' => '18:00', 'end_time' => '19:30', 'kind' => SessionKind::Regular, 'state' => SessionState::Held,
+        ]);
+    }
+
+    private function mark(TrainingSession $session, Player $player, AttendanceStatus $status, ?string $reason = null): void
+    {
+        Attendance::create([
+            'training_session_id' => $session->id, 'player_id' => $player->id,
+            'category_id' => $session->category_id, 'status' => $status, 'reason' => $reason,
+        ]);
     }
 }

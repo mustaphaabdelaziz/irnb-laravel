@@ -3,13 +3,13 @@
 namespace App\Services\Player;
 
 use App\Models\EquipmentRental;
-use App\Models\InjuryNote;
 use App\Models\Player;
 use App\Models\PlayerSubscription;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Attendance\AtRisk;
 use App\Services\Attendance\AttendanceStats;
+use App\Services\Attendance\InjurySpells;
 use App\Services\Competitions\MatchStats;
 use App\Support\PlayerTab;
 use App\Support\Season;
@@ -34,6 +34,7 @@ final class PlayerOverview
         private readonly AttendanceStats $stats,
         private readonly AtRisk $risk,
         private readonly MatchStats $matches,
+        private readonly InjurySpells $injuries,
     ) {}
 
     /**
@@ -95,9 +96,9 @@ final class PlayerOverview
             if ($atRisk) {
                 $todo[] = ['type' => 'attendance', 'tab' => PlayerTab::ATTENDANCE, 'tone' => 'amber', 'rate' => $rate];
             }
-            $injury = InjuryNote::query()->where('player_id', $player->id)->whereNull('returned_on')->orderByDesc('start_date')->first();
+            $injury = $this->openInjury($player, $to, $branchId);
             if ($injury !== null) {
-                $todo[] = ['type' => 'injury', 'tab' => PlayerTab::ATTENDANCE, 'tone' => 'amber', 'since' => (string) $injury->start_date, 'body_part' => $injury->body_part];
+                $todo[] = ['type' => 'injury', 'tab' => PlayerTab::ATTENDANCE, 'tone' => 'amber', 'since' => $injury['start'], 'body_part' => $injury['note']['body_part'] ?? null];
             }
             $tiles['attendance'] = ['rate' => $rate, 'at_risk' => $atRisk];
             $badges['attendance'] = ['rate' => $rate, 'at_risk' => $atRisk];
@@ -109,6 +110,25 @@ final class PlayerOverview
         }
 
         return ['todo' => self::ordered($todo), 'tiles' => (object) $tiles, 'badges' => (object) $badges];
+    }
+
+    /**
+     * The player's open injury spell in the branch (InjurySpells: built from
+     * the marks, the note only its detail), or null. An open spell overlaps
+     * any period that ends today, whenever it began, so [today, today] finds
+     * one begun long before the attendance window.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function openInjury(Player $player, string $today, ?int $branchId): ?array
+    {
+        foreach ($this->injuries->forPlayer($player->id, $today, $today, $branchId)['spells'] as $spell) {
+            if ($spell['open']) {
+                return $spell;
+            }
+        }
+
+        return null;
     }
 
     /** @return array{name: ?string, since: ?string} the oldest obligation still owing (season, then order added). */

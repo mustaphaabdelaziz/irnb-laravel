@@ -23,7 +23,7 @@ Sous les statistiques, tapez le mot « كهرباء » (électricité) dans la z
 :::
 
 :::step Réduisez la liste par type, caisse, statut du paiement et saison
-La liste montre seulement la saison actuelle. Pour une autre saison, ouvrez la liste des saisons et choisissez-la, ou choisissez « Toutes les saisons ». Les listes « Type » et « Toutes les caisses » réduisent encore la liste. La liste « Statut du paiement » propose « Payé », « Partiel », « Impayé » ou « Exempté ». Vous pouvez en choisir plusieurs. « Partiel » est un paiement d'abonnement qui n'est pas réglé en entier. La zone d'état affiche « Actives », les transactions qui comptent. Choisissez « Annulées » pour voir les annulées, barrées et marquées d'un badge « Annulée ». Les totaux du haut et l'export suivent tout ce que vous choisissez.
+La liste montre seulement la saison actuelle. Pour une autre saison, ouvrez la liste des saisons et choisissez-la, ou choisissez « Toutes les saisons ». Les listes « Type » et « Toutes les caisses » réduisent encore la liste. La liste « Statut du paiement » propose « Payé », « Partiel », « Impayé » ou « Exempté ». Vous pouvez en choisir plusieurs. « Partiel » est un paiement d'abonnement qui n'est pas réglé en entier. La zone « Actives » affiche les transactions qui comptent. Choisissez « Annulées » pour voir les annulées, barrées et marquées d'un badge « Annulée ». Les totaux du haut et l'export suivent tout ce que vous choisissez.
 ::figure fin-tx-list ring=tx-filter-type,tx-filter-caisse,tx-filter-status,tx-filter-season
 :::
 

@@ -47,7 +47,7 @@ const { formatDate } = useFormatDate();
 const { statusLabel } = useStatusLabel();
 const { accountLabel } = useFinanceAccountLabel();
 
-// --- Filters: each lives in the URL and has a control (or a chip) here ---
+// --- Filters: each lives in the URL and has a control here ---
 const search = ref(props.filters?.search || '');
 const typeFilter = ref(asList(props.filters?.type));
 const categoryFilter = ref(asList(props.filters?.finance_category_id));
@@ -294,7 +294,7 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                 <MultiSelectFilter v-model="typeFilter" data-help="tx-filter-type" collapse-all :options="typeOptions" :label="t('type')" :placeholder="`${t('type')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-40 sm:flex-none" />
                 <MultiSelectFilter v-model="categoryFilter" :options="categoryOptions" :label="t('category')" :placeholder="t('all_categories')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
                 <MultiSelectFilter v-model="accountFilter" data-help="tx-filter-caisse" :options="accountOptions" :label="t('cash_register')" :placeholder="t('all_cash_registers')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
-                <MultiSelectFilter v-model="statusFilter" data-help="tx-filter-status" collapse-all :options="statusOptions" :label="t('tx.payment_status')" :placeholder="`${t('tx.payment_status')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+                <MultiSelectFilter v-model="statusFilter" data-help="tx-filter-status" collapse-all :options="statusOptions" :label="t('tx.payment_status')" :placeholder="`${t('tx.payment_status')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-60 sm:flex-none" />
                 <label class="min-w-0 flex-1 sm:w-48 sm:flex-none">
                     <span class="sr-only">{{ t('season') }}</span>
                     <select v-model="seasonSelect" data-help="tx-filter-season" :class="fieldClass">

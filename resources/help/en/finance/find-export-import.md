@@ -23,7 +23,7 @@ Below the statistics, type the word “كهرباء” (electricity) in the “S
 :::
 
 :::step Narrow the list by type, caisse, payment status and season
-The list shows the current season only. For another season, open the season list and choose it, or choose “All seasons”. The “Type” and “All cash registers” lists narrow it further. The “Payment status” list shows “Paid”, “Partial”, “Unpaid” or “Exempt”. You can choose more than one. “Partial” is a payment for a subscription that is not paid in full. The state box shows “Active”, the transactions that count. Choose “Cancelled” to see the cancelled ones, struck through and marked with a “Cancelled” badge. The totals at the top and the export follow everything you choose.
+The list shows the current season only. For another season, open the season list and choose it, or choose “All seasons”. The “Type” and “All cash registers” lists narrow it further. The “Payment status” list shows “Paid”, “Partial”, “Unpaid” or “Exempt”. You can choose more than one. “Partial” is a payment for a subscription that is not paid in full. The “Active” box shows the transactions that count. Choose “Cancelled” to see the cancelled ones, struck through and marked with a “Cancelled” badge. The totals at the top and the export follow everything you choose.
 ::figure fin-tx-list ring=tx-filter-type,tx-filter-caisse,tx-filter-status,tx-filter-season
 :::
 

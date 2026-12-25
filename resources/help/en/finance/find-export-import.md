@@ -2,7 +2,7 @@
 title: How do I search, export and import transactions
 summary: Find a transaction and filter the list, then export it to Excel, or import an old ledger from a ready-made template.
 pages: [transactions.index]
-keywords: [search, transactions, export, import, Excel, CSV, template, filter, season, clear filters, old ledger, electricity]
+keywords: [search, transactions, export, import, Excel, CSV, template, filter, payment status, season, clear filters, old ledger, electricity]
 related: [finance/record-transaction]
 ---
 
@@ -22,9 +22,9 @@ Below the statistics, type the word “كهرباء” (electricity) in the “S
 ::figure fin-tx-search ring=tx-search,tx-row-first
 :::
 
-:::step Narrow the list by type, caisse and season
-The list shows the current season only. For another season, open the season list and choose it, or choose “All seasons”. The “Type” and “All cash registers” lists narrow it further. The state box shows “Active”, the transactions that count. Choose “Cancelled” to see the cancelled ones, struck through and marked with a “Cancelled” badge. The totals at the top and the export follow the state you choose.
-::figure fin-tx-list ring=tx-filter-type,tx-filter-caisse,tx-filter-season
+:::step Narrow the list by type, caisse, payment status and season
+The list shows the current season only. For another season, open the season list and choose it, or choose “All seasons”. The “Type” and “All cash registers” lists narrow it further. The “Payment status” list shows “Paid”, “Partial”, “Unpaid” or “Exempt”. You can choose more than one. “Partial” is a payment for a subscription that is not paid in full. The state box shows “Active”, the transactions that count. Choose “Cancelled” to see the cancelled ones, struck through and marked with a “Cancelled” badge. The totals at the top and the export follow everything you choose.
+::figure fin-tx-list ring=tx-filter-type,tx-filter-caisse,tx-filter-status,tx-filter-season
 :::
 
 :::step Click the “More actions” button

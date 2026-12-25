@@ -93,7 +93,7 @@ Both helpers sit on the service page and open from an "Add several trips" button
 - Inputs: a period, plus branch / category / group (prefilled from the service's default tags).
 - The list shows, inside the period:
   - **held** training sessions of that scope;
-  - **away** matches of that scope's teams: `games.side` away, or a venue with `is_home = false`.
+  - **away and neutral** matches of that scope's teams (`games.side` = `away` or `neutral`; home matches are left out).
 - Rows already logged for this service are greyed and can't be ticked.
 - Each ticked row makes one linked, tagged trip at the default price.
 

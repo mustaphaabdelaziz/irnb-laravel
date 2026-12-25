@@ -56,8 +56,8 @@ class TransactionController extends Controller
 
     /**
      * Select filters (query parameter => column); each takes several values.
-     * Every one has a control on the page (status: a removable chip). The old
-     * `category` slug filter is gone — it had no control and no caller.
+     * Every one has a menu on the page. The old `category` slug filter is
+     * gone — it had no control and no caller.
      */
     private const LIST_FILTER_COLUMNS = [
         'type' => 'transaction_type',

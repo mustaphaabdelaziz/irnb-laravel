@@ -159,6 +159,37 @@ class TransactionsIndexTest extends TestCase
     }
 
     #[Test]
+    public function several_payment_statuses_filter_together(): void
+    {
+        $this->tx('paid', '2026-10-01');
+        $this->tx('partial', '2026-10-02', ['status' => 'Partial']);
+        $this->tx('unpaid', '2026-10-03', ['status' => 'Unpaid']);
+        $this->tx('exempt', '2026-10-04', ['status' => 'Exempt']);
+
+        $this->assertSame(['partial', 'unpaid'], $this->listed(['status' => ['Partial', 'Unpaid']]));
+        $this->assertSame(['Partial', 'Unpaid'], $this->props(['status' => ['Partial', 'Unpaid']])['filters']['status']);
+        // A value outside the four is ignored, never an error.
+        $this->assertSame(['exempt', 'paid', 'partial', 'unpaid'], $this->listed(['status' => ['Bogus']]));
+    }
+
+    #[Test]
+    public function the_totals_and_the_export_follow_the_payment_status(): void
+    {
+        $this->tx('paid', '2026-10-01', ['amount' => 300]);
+        $this->tx('partial', '2026-10-02', ['status' => 'Partial', 'amount' => 120]);
+
+        $props = $this->props(['status' => ['Partial']]);
+        $this->assertSame(120.0, $this->tile($props, 'tx_income'));
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('transactions.export', ['status' => ['Partial'], 'format' => 'csv']))
+            ->assertOk();
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('120', $csv);
+        $this->assertStringNotContainsString('300', $csv);
+    }
+
+    #[Test]
     public function the_page_size_can_be_chosen(): void
     {
         foreach (range(1, 30) as $i) {

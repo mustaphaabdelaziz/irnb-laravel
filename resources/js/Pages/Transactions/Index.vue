@@ -52,8 +52,7 @@ const search = ref(props.filters?.search || '');
 const typeFilter = ref(asList(props.filters?.type));
 const categoryFilter = ref(asList(props.filters?.finance_category_id));
 const accountFilter = ref(asList(props.filters?.finance_account_id));
-// Payment status has no menu — nearly every entry is Paid — but a link may
-// carry it; it then shows as a removable chip below the filters.
+// Payment status: Partial = income from a partly paid subscription.
 const statusFilter = ref(asList(props.filters?.status));
 // '' = the server default: the current season, or every season once a date
 // range decides which days to show. Otherwise 'all' or one season key.
@@ -129,6 +128,9 @@ const typeOptions = computed(() => [
     { value: 'income', label: t('income') },
     { value: 'expense', label: t('expense') },
 ]);
+// The stored values, in the order the menu lists them.
+const STATUSES = ['Paid', 'Partial', 'Unpaid', 'Exempt'];
+const statusOptions = computed(() => STATUSES.map((value) => ({ value, label: statusLabel('payment', value) })));
 const categoryOptions = computed(() => ['income', 'expense'].flatMap((type) => props.financeCategories
     .filter((c) => c.type === type)
     .map((c) => ({ value: c.id, label: c.localized_name || c.name, group: type === 'income' ? t('income') : t('expense') }))));
@@ -292,6 +294,7 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                 <MultiSelectFilter v-model="typeFilter" data-help="tx-filter-type" collapse-all :options="typeOptions" :label="t('type')" :placeholder="`${t('type')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-40 sm:flex-none" />
                 <MultiSelectFilter v-model="categoryFilter" :options="categoryOptions" :label="t('category')" :placeholder="t('all_categories')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
                 <MultiSelectFilter v-model="accountFilter" data-help="tx-filter-caisse" :options="accountOptions" :label="t('cash_register')" :placeholder="t('all_cash_registers')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
+                <MultiSelectFilter v-model="statusFilter" data-help="tx-filter-status" collapse-all :options="statusOptions" :label="t('tx.payment_status')" :placeholder="`${t('tx.payment_status')}: ${t('all')}`" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
                 <label class="min-w-0 flex-1 sm:w-48 sm:flex-none">
                     <span class="sr-only">{{ t('season') }}</span>
                     <select v-model="seasonSelect" data-help="tx-filter-season" :class="fieldClass">
@@ -316,17 +319,6 @@ const { selected, allSelected, toggleAll, toggleOne, clear: clearSelection } = u
                 </label>
                 </FilterBar>
                 <IconButton v-if="hasActiveFilters && !isPhone" icon="filteroff" :label="t('clear_filters')" variant="danger" @click="clearFilters" />
-            </div>
-
-            <!-- A filter with no menu here (payment status, from a link) shows as a chip: nothing filters out of sight. -->
-            <div v-if="statusFilter.length" class="flex flex-wrap items-center gap-2">
-                <button v-for="s in statusFilter" :key="s" type="button"
-                    :aria-label="`${t('tx.remove_filter')}: ${t('tx.status_chip', { status: statusLabel('payment', s) })}`"
-                    class="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700 ring-1 ring-primary-200 transition-colors hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/30 dark:hover:bg-primary-500/20"
-                    @click="statusFilter = statusFilter.filter((v) => v !== s)">
-                    {{ t('tx.status_chip', { status: statusLabel('payment', s) }) }}
-                    <Icon name="close" class="text-sm" />
-                </button>
             </div>
 
             <!-- Results. With a filter on they keep at least a screen of height so a short result does not drag the scroll up. -->

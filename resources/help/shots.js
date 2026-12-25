@@ -903,7 +903,7 @@ export default [
     // --- Finance --- (HelpDemoFinanceSeeder). Accounts: 1 club cash, 3 bank, 4 Swimming coffre,
     // 5 Football coffre. fin-tx-saved WRITES (it saves a new entry): keep it the last finance
     // shot. Its `after` hook deletes the entry again, so later shots and the dark pass see the seeded data.
-    { name: 'fin-tx-list', url: '/transactions', targets: ['nav-transactions', 'tx-add', 'tx-search', 'tx-filter-type', 'tx-filter-caisse', 'tx-filter-season', 'tx-more'] },
+    { name: 'fin-tx-list', url: '/transactions', targets: ['nav-transactions', 'tx-add', 'tx-search', 'tx-filter-type', 'tx-filter-caisse', 'tx-filter-status', 'tx-filter-season', 'tx-more'] },
     {
         // The reader's state before «حفظ»: an expense typed in, caisse and method chosen.
         name: 'fin-tx-form',

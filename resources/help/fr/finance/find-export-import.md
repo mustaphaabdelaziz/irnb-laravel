@@ -2,7 +2,7 @@
 title: Comment rechercher, exporter et importer des transactions
 summary: Cherchez une transaction et filtrez la liste, puis exportez-la vers Excel, ou importez un ancien registre depuis un modèle prêt.
 pages: [transactions.index]
-keywords: [rechercher, transactions, exporter, importer, Excel, CSV, modèle, filtre, saison, effacer les filtres, ancien registre, électricité]
+keywords: [rechercher, transactions, exporter, importer, Excel, CSV, modèle, filtre, statut du paiement, saison, effacer les filtres, ancien registre, électricité]
 related: [finance/record-transaction]
 ---
 
@@ -22,9 +22,9 @@ Sous les statistiques, tapez le mot « كهرباء » (électricité) dans la z
 ::figure fin-tx-search ring=tx-search,tx-row-first
 :::
 
-:::step Réduisez la liste par type, caisse et saison
-La liste montre seulement la saison actuelle. Pour une autre saison, ouvrez la liste des saisons et choisissez-la, ou choisissez « Toutes les saisons ». Les listes « Type » et « Toutes les caisses » réduisent encore la liste. La zone d'état affiche « Actives », les transactions qui comptent. Choisissez « Annulées » pour voir les annulées, barrées et marquées d'un badge « Annulée ». Les totaux du haut et l'export suivent l'état choisi.
-::figure fin-tx-list ring=tx-filter-type,tx-filter-caisse,tx-filter-season
+:::step Réduisez la liste par type, caisse, statut du paiement et saison
+La liste montre seulement la saison actuelle. Pour une autre saison, ouvrez la liste des saisons et choisissez-la, ou choisissez « Toutes les saisons ». Les listes « Type » et « Toutes les caisses » réduisent encore la liste. La liste « Statut du paiement » propose « Payé », « Partiel », « Impayé » ou « Exempté ». Vous pouvez en choisir plusieurs. « Partiel » est un paiement d'abonnement qui n'est pas réglé en entier. La zone « Actives » affiche les transactions qui comptent. Choisissez « Annulées » pour voir les annulées, barrées et marquées d'un badge « Annulée ». Les totaux du haut et l'export suivent tout ce que vous choisissez.
+::figure fin-tx-list ring=tx-filter-type,tx-filter-caisse,tx-filter-status,tx-filter-season
 :::
 
 :::step Cliquez sur le bouton « Plus d'actions »

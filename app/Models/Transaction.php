@@ -223,6 +223,8 @@ class Transaction extends Model
 
         return collect()
             ->merge(CoachPayment::whereIn('transaction_id', $ids)->pluck('transaction_id'))
+            // A service payment's direct expense (spec 2026-12-25, P3): only cancelled, never copied.
+            ->merge(ServicePayment::whereIn('transaction_id', $ids)->pluck('transaction_id'))
             ->merge(PaymentOrder::whereIn('transaction_id', $ids)->pluck('transaction_id'))
             ->merge(EquipmentItem::whereIn('purchase_transaction_id', $ids)->pluck('purchase_transaction_id'))
             // Change ledger lines (spec 2026-12-18, P5): the ledger pairs them.

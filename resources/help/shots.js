@@ -2864,6 +2864,32 @@ export default [
         targets: ['lit-pdf'],
         before: async (page) => { await page.evaluate(() => window.scrollTo(0, 0)); },
     },
+    // --- Services (spec 2026-12-25): «حافلة السباحة» of «نقل أمين» (HelpDemoServicesSeeder) is service 1 ---
+    { name: 'svc-index', url: '/services', targets: ['svc-add', 'svc-season'] },
+    {
+        // The trip form as «إضافة رحلة» opens it: today, no link, the service's default tags. Never saved.
+        name: 'svc-trip-modal',
+        url: '/services/1',
+        targets: ['svc-trip-form'],
+        before: async (page) => {
+            await page.locator('[data-help="svc-add-trip"]').click();
+            await page.locator('[data-help="svc-trip-form"]').waitFor({ state: 'visible' });
+            await page.waitForTimeout(400);
+        },
+    },
+    // The money card (12 000 owed, «دفع», «طباعة الكشف») and the draft order awaiting payment.
+    { name: 'svc-money', url: '/services/1', targets: ['svc-money', 'svc-pay', 'svc-statement'] },
+    {
+        // The Pay window as it opens: the balance due, «مصاريف النقل», «مصروف مباشر». Never submitted.
+        name: 'svc-pay-modal',
+        url: '/services/1',
+        targets: ['svc-pay-amount', 'svc-pay-category', 'svc-pay-method', 'svc-pay-invoice', 'svc-pay-submit'],
+        before: async (page) => {
+            await page.locator('[data-help="svc-pay"]').click();
+            await page.locator('[data-help="svc-pay-amount"]').waitFor({ state: 'visible' });
+            await page.waitForTimeout(400);
+        },
+    },
 ];
 
 /** Activities list: «النوع» = «المشاركات الرياضية» and «الفرع» = السباحة, then waits for the filtered list. */

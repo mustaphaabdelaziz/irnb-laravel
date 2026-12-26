@@ -8,6 +8,7 @@ use App\Models\EquipmentItem;
 use App\Models\FinanceCategory;
 use App\Models\PaymentOrder;
 use App\Models\PurchaseOrder;
+use App\Models\ServicePayment;
 use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
@@ -16,6 +17,7 @@ use App\Services\Activity\ActivityAction;
 use App\Services\Activity\ActivityRecorder;
 use App\Services\Coaches\CoachLedger;
 use App\Services\Documents\YearlySequence;
+use App\Support\LedgerCover;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +68,7 @@ final class PaymentOrderService
             throw new PaymentOrderException('flash.payment_order_year_locked');
         }
         self::assertCoachPaymentKept($order, $data);
+        self::assertServicePaymentKept($order, $data);
 
         return DB::transaction(function () use ($order, $data, $by) {
             self::claimPurchaseOrder($data, $order->id);
@@ -191,6 +194,36 @@ final class PaymentOrderService
             $errors['beneficiary_type'] = __('validation.coach_payment_payee_locked');
         } elseif (array_key_exists('beneficiary_id', $data) && (int) $data['beneficiary_id'] !== (int) $order->beneficiary_id) {
             $errors['beneficiary_id'] = __('validation.coach_payment_payee_locked');
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * A service payment froze its amount when it was recorded: the order it
+     * goes through keeps that amount and its supplier, also when the form
+     * clears the supplier (a null never reaches the request's own lock rule).
+     * Cancelling it is still allowed (the payment becomes void); then pay
+     * again from the service page.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function assertServicePaymentKept(PaymentOrder $order, array $data): void
+    {
+        if (! ServicePayment::locksOrder($order)) {
+            return;
+        }
+
+        $errors = [];
+        if (array_key_exists('amount', $data) && LedgerCover::cents($data['amount']) !== LedgerCover::cents($order->amount)) {
+            $errors['amount'] = __('validation.service_payment_amount_locked');
+        }
+        if (array_key_exists('beneficiary_type', $data) && $data['beneficiary_type'] !== $order->beneficiary_type) {
+            $errors['beneficiary_type'] = __('validation.service_payment_payee_locked');
+        } elseif (array_key_exists('beneficiary_id', $data) && (int) $data['beneficiary_id'] !== (int) $order->beneficiary_id) {
+            $errors['beneficiary_id'] = __('validation.service_payment_payee_locked');
         }
 
         if ($errors !== []) {

@@ -39,6 +39,8 @@ return [
     'transaction_already_cancelled' => 'This transaction is already cancelled.',
     'coach_payment_amount_locked' => "A coach payment uses this amount, so it cannot change. Cancel, then pay again from the coach's page.",
     'coach_payment_payee_locked' => "A coach payment uses this record, so the payee cannot change. Cancel, then pay again from the coach's page.",
+    'service_payment_amount_locked' => "A service payment uses this amount, so it cannot change. Cancel, then pay again from the service's page.",
+    'service_payment_payee_locked' => "A service payment uses this record, so the supplier cannot change. Cancel, then pay again from the service's page.",
     'coach_payment_type_locked' => "A coach payment uses this expense, so it stays an expense. Cancel, then pay again from the coach's page.",
     'change_none_open' => 'This player has no change owed to settle.',
     'change_amount_too_high' => 'The amount is more than the change owed (at most :max).',

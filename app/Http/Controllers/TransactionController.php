@@ -11,6 +11,7 @@ use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
 use App\Models\FiscalYear;
 use App\Models\PaymentOrder;
+use App\Models\ServicePayment;
 use App\Models\Player;
 use App\Models\Supplier;
 use App\Models\Transaction;
@@ -287,6 +288,8 @@ class TransactionController extends Controller
             // A payment order or an equipment lot points at it: amount, type and category are
             // locked. A coach's order keeps the coach rule (its category stays editable).
             'moneyLock' => $coachLocked ? null : $this->moneyLock($transaction),
+            // The expense of a service payment (direct or through its order) keeps its supplier.
+            'supplierLocked' => $this->supplierLocked($transaction),
             // A player payment keeps its type and category (see assertPlayerPaymentKind).
             'playerPayment' => $transaction->is_player_payment,
             ...$this->formOptions($transaction),
@@ -305,6 +308,10 @@ class TransactionController extends Controller
         // ledger pairs them, and a pair must not split across two seasons.
         if ($transaction->isChangeLocked()) {
             unset($validated['related_entity_type'], $validated['related_entity_id'], $validated['finance_account_id'], $validated['payment_method'], $validated['transaction_date']);
+        }
+        // A service payment's expense keeps its supplier, like the service itself.
+        if ($this->supplierLocked($transaction)) {
+            unset($validated['supplier_id']);
         }
         $this->assertCoachPaymentKept($transaction, $validated);
 
@@ -587,18 +594,31 @@ class TransactionController extends Controller
                 'params' => ['reference' => PaymentOrder::where('transaction_id', $transaction->id)->first()?->reference ?? ''],
             ],
             'equipment' => 'flash.transaction_locked_equipment',
+            'service' => 'flash.transaction_locked_service',
             'change' => 'flash.transaction_locked_change',
             default => null,
         };
     }
 
-    /** Which module holds this expense by its id, besides a coach payment: 'payment_order', 'equipment' or null. */
+    /** A service payment's expense, direct or through its payment order, keeps its supplier. */
+    private function supplierLocked(Transaction $transaction): bool
+    {
+        if ($this->moneyLock($transaction) === 'service') {
+            return true;
+        }
+        $orderId = PaymentOrder::where('transaction_id', $transaction->id)->value('id');
+
+        return $orderId !== null && ServicePayment::where('payment_order_id', $orderId)->exists();
+    }
+
+    /** Which module holds this expense by its id, besides a coach payment: 'payment_order', 'equipment', 'service', 'change' or null. */
     private function moneyLock(Transaction $transaction): ?string
     {
         return match (true) {
             $transaction->isChangeLocked() => 'change',
             PaymentOrder::where('transaction_id', $transaction->id)->exists() => 'payment_order',
             EquipmentItem::where('purchase_transaction_id', $transaction->id)->exists() => 'equipment',
+            ServicePayment::where('transaction_id', $transaction->id)->exists() => 'service',
             default => null,
         };
     }

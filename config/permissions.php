@@ -245,6 +245,10 @@ return [
         'coaches.payments.slip' => ['finance', 'view'],
         // The trip form's link picker only reads (spec 2026-12-25).
         'services.link-options' => ['services', 'view'],
+        // Service money is finance (spec 2026-12-25, P3): paying needs finance → add
+        // (the controller also asks services → view); the statement finance → view.
+        'services.payments.store' => ['finance', 'add'],
+        'services.statement' => ['finance', 'view'],
         // Bulk trip entry (services P2): the page and its preview exist only to add trips.
         'services.bulk.create' => ['services', 'add'],
         'services.bulk.store' => ['services', 'add'],

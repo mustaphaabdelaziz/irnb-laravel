@@ -8,6 +8,7 @@ use App\Models\Coach;
 use App\Models\CoachAdjustment;
 use App\Models\CoachPayment;
 use App\Models\SessionCoach;
+use App\Support\LedgerCover;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -24,11 +25,11 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class CoachLedger
 {
-    public const PAID = 'paid';
+    public const PAID = LedgerCover::PAID;
 
-    public const PARTIAL = 'partial';
+    public const PARTIAL = LedgerCover::PARTIAL;
 
-    public const UNPAID = 'unpaid';
+    public const UNPAID = LedgerCover::UNPAID;
 
     /** @return array<string, mixed> see the plan's interface block */
     public function build(Coach $coach): array
@@ -72,22 +73,14 @@ final class CoachLedger
         $paidGross = self::sum($counted, 'gross');
         $earned = array_sum(array_column($items, 'cents'));
 
-        $pool = $deducted + $paidGross;
+        // The paid pool (deductions + counted gross) covers earned items oldest first (shared with ServiceLedger).
         $rows = [];
         $statuses = [];
-        foreach ($items as $item) {
-            $cover = max(0, min($pool, $item['cents']));
-            $pool -= $cover;
-            $status = match (true) {
-                $item['cents'] <= 0 => null,
-                $cover === $item['cents'] => self::PAID,
-                $cover > 0 => self::PARTIAL,
-                default => self::UNPAID,
-            };
-            $statuses[$item['key']] = $status;
+        foreach (LedgerCover::apply($items, $deducted + $paidGross) as $item) {
+            $statuses[$item['key']] = $item['status'];
             $rows[] = [
                 'key' => $item['key'], 'type' => $item['type'], 'id' => $item['id'], 'session_id' => $item['session_id'],
-                'date' => $item['date'], 'amount' => self::money($item['cents']), 'covered' => self::money($cover), 'status' => $status,
+                'date' => $item['date'], 'amount' => self::money($item['cents']), 'covered' => self::money($item['covered']), 'status' => $item['status'],
             ];
         }
 
@@ -191,12 +184,12 @@ final class CoachLedger
 
     public static function cents(mixed $amount): int
     {
-        return $amount === null || $amount === '' ? 0 : (int) round(((float) $amount) * 100);
+        return LedgerCover::cents($amount);
     }
 
     public static function money(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        return LedgerCover::money($cents);
     }
 
     private static function pad(int $id): string

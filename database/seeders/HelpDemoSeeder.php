@@ -186,6 +186,7 @@ class HelpDemoSeeder extends Seeder
         $this->call(HelpDemoBoardSeeder::class);
         $this->call(HelpDemoCompetitionsSeeder::class);
         $this->call(HelpDemoSocialSeeder::class);
+        $this->call(HelpDemoServicesSeeder::class);
 
         $this->seedStatusHistory();
         $this->seedCategoryBands($categories['foot']);

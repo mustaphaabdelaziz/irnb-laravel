@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Service;
 use App\Models\ServiceTrip;
+use App\Services\Services\ServiceLedger;
 use App\Services\Services\ServiceLinks;
+use App\Support\LedgerCover;
 use App\Support\Money;
 use App\Support\UiLang;
 use Closure;
@@ -12,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A service's trips, recorded by hand (spec 2026-12-25, P1). The price is
@@ -33,16 +36,44 @@ class ServiceTripController extends Controller
         return back()->with('success', 'flash.service_trip_created');
     }
 
-    public function update(Request $request, Service $service, ServiceTrip $trip): RedirectResponse
+    public function update(Request $request, Service $service, ServiceTrip $trip, ServiceLedger $ledgers): RedirectResponse
     {
-        $trip->update($this->validated($request, $service, $trip));
+        $data = $this->validated($request, $service, $trip);
+        // The service row is locked so a payment can't land between the checks and the write.
+        DB::transaction(function () use ($service, $trip, $data, $ledgers) {
+            Service::query()->whereKey($service->id)->lockForUpdate()->first();
+            $trip->refresh();
+            $covered = $ledgers->isCovered($service, $trip);
+            // A payment covers it: that payment paid this price (spec 2026-12-25, P3). Date, link, tags and note still change.
+            if ($covered && array_key_exists('price', $data) && LedgerCover::cents($data['price']) !== LedgerCover::cents($trip->price)) {
+                throw ValidationException::withMessages(['price' => UiLang::get('svc.price_locked_paid')]);
+            }
+            // Trips are covered oldest first: a later date must not slide a paid trip out of its cover.
+            if ($covered && $data['date'] !== $trip->date && ! $ledgers->isCovered($service, $trip, $data['date'])) {
+                throw ValidationException::withMessages(['date' => UiLang::get('svc.date_locked_paid')]);
+            }
+            $trip->update($data);
+        });
 
         return back()->with('success', 'flash.service_trip_updated');
     }
 
-    public function destroy(Service $service, ServiceTrip $trip): RedirectResponse
+    public function destroy(Service $service, ServiceTrip $trip, ServiceLedger $ledgers): RedirectResponse
     {
-        $trip->delete();
+        // A counted payment covers it, even partly: it stays (cancel the payment first). P1 left this guard for P3.
+        $deleted = DB::transaction(function () use ($service, $trip, $ledgers) {
+            Service::query()->whereKey($service->id)->lockForUpdate()->first();
+            $trip->refresh();
+            if ($ledgers->isCovered($service, $trip)) {
+                return false;
+            }
+            $trip->delete();
+
+            return true;
+        });
+        if (! $deleted) {
+            return back()->with('error', 'flash.service_trip_paid');
+        }
 
         return back()->with('success', 'flash.service_trip_deleted');
     }

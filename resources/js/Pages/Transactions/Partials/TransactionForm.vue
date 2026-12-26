@@ -28,6 +28,7 @@ const props = defineProps({
     coachLocked: { type: Boolean, default: false },
     // A payment order or an equipment lot points at it: amount, type and category cannot change.
     moneyLock: { type: String, default: null },
+    supplierLocked: { type: Boolean, default: false },
     // A player payment: its type and category cannot change (its amount still can).
     playerPayment: { type: Boolean, default: false },
     // Set on the Correct page: the form saves as «cancel the original + record this».
@@ -42,7 +43,7 @@ const amountLocked = computed(() => props.coachLocked || !!props.moneyLock);
 // A change line (spec 2026-12-18, P5) also keeps its caisse, method, player and date:
 // the change ledger pairs it, and the server ignores those fields.
 const changeLocked = computed(() => props.moneyLock === 'change');
-const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment', change: 'tx.locked_by_change' })[props.moneyLock] || null);
+const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment', service: 'tx.locked_by_service', change: 'tx.locked_by_change' })[props.moneyLock] || null);
 
 // Today on the user's clock: toISOString() is UTC, a day behind before 1 AM in Algeria.
 const today = localToday;
@@ -248,7 +249,8 @@ function submit() {
             <div v-if="form.transaction_type === 'expense'" class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-help="txf-paperwork">
                 <div class="sm:col-span-2">
                     <InputLabel :value="t('tx.supplier')" />
-                    <SearchableSelect v-model="form.supplier_id" :options="supplierOptions" :placeholder="t('tx.supplier_placeholder')" />
+                    <SearchableSelect v-model="form.supplier_id" :options="supplierOptions" :placeholder="t('tx.supplier_placeholder')" :disabled="supplierLocked" />
+                    <p v-if="supplierLocked" class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ t('tx.locked_by_service') }}</p>
                     <InputError :message="form.errors.supplier_id" class="mt-1" />
                 </div>
                 <div><InputLabel :value="t('tx.invoice_number')" /><TextInput v-model="form.invoice_number" dir="ltr" class="mt-1 w-full" /><InputError :message="form.errors.invoice_number" class="mt-1" /></div>

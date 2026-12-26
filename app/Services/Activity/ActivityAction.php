@@ -124,6 +124,8 @@ class ActivityAction
 
     const COACH_PAID = 'coach_paid';
 
+    const SERVICE_PAID = 'service_paid';
+
     const COACH_ADJUSTMENT_ADDED = 'coach_adjustment_added';
 
     const COACH_ADJUSTMENT_DELETED = 'coach_adjustment_deleted';
@@ -399,6 +401,7 @@ class ActivityAction
         self::COACH_PAID,
         self::COACH_ADJUSTMENT_ADDED,
         self::COACH_ADJUSTMENT_DELETED,
+        self::SERVICE_PAID,
         self::PLAYER_UPDATED,
         self::PLAYER_RESTORED,
         self::PLAYER_DELETED,
@@ -558,6 +561,7 @@ class ActivityAction
             self::COACH_PAID,
             self::COACH_ADJUSTMENT_ADDED,
             self::COACH_ADJUSTMENT_DELETED,
+            self::SERVICE_PAID,
         ],
         'equipment' => [
             self::STOCK_RECEIVED,

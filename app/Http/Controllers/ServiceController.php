@@ -2,17 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FinanceAccount;
+use App\Models\PaymentOrder;
 use App\Models\Service;
+use App\Models\ServicePayment;
 use App\Models\ServiceTrip;
+use App\Services\Services\ServiceLedger;
 use App\Services\Services\ServiceLinks;
+use App\Services\Services\ServicePayments;
+use App\Services\Services\ServiceSeasonCost;
+use App\Support\FinanceAccountLabel;
 use App\Support\FiscalPeriod;
 use App\Support\ListFilter;
 use App\Support\Money;
 use App\Support\ServiceLookups;
+use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,7 +31,7 @@ use Inertia\Response;
  */
 class ServiceController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ServiceLedger $ledgers): Response
     {
         $money = Money::canSee($request->user());
         $season = FiscalPeriod::currentKey();
@@ -31,19 +40,30 @@ class ServiceController extends Controller
             ->groupBy('service_id')
             ->selectRaw('service_id, count(*) as trips, sum(price) as total')
             ->get()->keyBy('service_id');
-        $inUse = ServiceTrip::query()->distinct()->pluck('service_id')->map(fn ($id) => (int) $id)->flip();
+        // Trips or payments point at it: no delete button (Service::isInUse).
+        $inUse = ServiceTrip::query()->distinct()->pluck('service_id')
+            ->merge(ServicePayment::query()->distinct()->pluck('service_id'))
+            ->map(fn ($id) => (int) $id)->flip();
+        $services = Service::query()->with('supplier:id,name')->orderBy('name')->get();
+        // Owed = all trips − counted payments, whatever the season (Finance → view only).
+        $owed = $money ? $ledgers->balances($services->pluck('id')) : [];
 
         return Inertia::render('Services/Index', [
-            'services' => Service::query()->with('supplier:id,name')->orderBy('name')->get()
+            'services' => $services
                 ->map(fn (Service $service) => [
                     ...self::serviceProps($service, $money),
                     'in_use' => isset($inUse[$service->id]),
                     'season_trips' => (int) ($stats[$service->id]->trips ?? 0),
-                    ...($money ? ['season_total' => self::amount($stats[$service->id]->total ?? 0)] : []),
+                    ...($money ? [
+                        'season_total' => self::amount($stats[$service->id]->total ?? 0),
+                        'owed' => $owed[$service->id] ?? '0.00',
+                    ] : []),
                 ])->values(),
             'suppliers' => ServiceLookups::suppliers(Service::query()->distinct()->pluck('supplier_id')->all()),
             'expenseCategories' => $money ? ServiceLookups::expenseCategories(Service::query()->whereNotNull('finance_category_id')->distinct()->pluck('finance_category_id')->all()) : [],
             ...ServiceLookups::tags(),
+            // The season's cost by branch and by category (D12): Finance → view only.
+            'season' => $money ? ServiceSeasonCost::build($season) : null,
             'canSeeMoney' => $money,
         ]);
     }
@@ -79,7 +99,7 @@ class ServiceController extends Controller
     /** Link-type filter values: the three types, plus "none" for unlinked trips. */
     private const LINK_FILTER = [...ServiceTrip::LINK_TYPES, 'none'];
 
-    public function show(Request $request, Service $service, ServiceLinks $links): Response
+    public function show(Request $request, Service $service, ServiceLinks $links, ServiceLedger $ledgers): Response
     {
         $money = Money::canSee($request->user());
         $season = FiscalPeriod::currentKey();
@@ -107,6 +127,8 @@ class ServiceController extends Controller
             })
             ->orderByDesc('date')->orderByDesc('id')->get();
         $described = $links->describe($trips);
+        // Statuses come from the whole ledger, whatever the filters show (Finance → view only).
+        $ledger = $money ? $ledgers->build($service) : null;
 
         $service->load('supplier:id,name');
 
@@ -123,14 +145,36 @@ class ServiceController extends Controller
                 'category_id' => $trip->category_id,
                 'group_id' => $trip->group_id,
                 'note' => $trip->note,
-                ...($money ? ['price' => $trip->price] : []),
+                ...($money ? ['price' => $trip->price, 'paid_status' => $ledger['statuses'][$trip->id] ?? null] : []),
             ])->values(),
             'totals' => ['count' => $trips->count(), ...($money ? ['sum' => self::amount($trips->sum('price'))] : [])],
             'range' => ['from' => $from, 'to' => $to],
             'filters' => ListFilter::echo($request, $specs),
             ...ServiceLookups::tags(),
+            ...($money ? $this->moneyProps($request, $service, $ledger, $from, $to) : []),
             'canSeeMoney' => $money,
         ]);
+    }
+
+    /** The money card, the payments of the period and the Pay dialog's lists (Finance → view; paying → add). */
+    private function moneyProps(Request $request, Service $service, array $ledger, string $from, string $to): array
+    {
+        $statement = ServiceLedger::statement($ledger, $from, $to);
+        unset($statement['trips']);
+        $canPay = ServicePayments::canPay($request->user());
+
+        return [
+            'money' => ['totals' => $ledger['totals'], 'range' => $statement],
+            'canPay' => $canPay,
+            'payOptions' => $canPay ? [
+                'accounts' => FinanceAccount::selectable()
+                    ->with(['branch:id,name,name_ar,name_fr,name_en', 'category:id,name,name_ar,name_fr,name_en'])->get()
+                    ->map(fn (FinanceAccount $a) => ['id' => $a->id, 'label' => FinanceAccountLabel::for($a)])->values(),
+                'methods' => PaymentOrder::METHODS,
+                'categories' => ServiceLookups::expenseCategories($service->finance_category_id),
+                'canPaymentOrder' => $request->user()->hasPermission('payment_orders', 'add'),
+            ] : null,
+        ];
     }
 
     /** What every screen shows of a service; money only when allowed. */
@@ -177,6 +221,10 @@ class ServiceController extends Controller
         }
 
         $data = $request->validate($rules);
+        // Its payments went to this supplier: the service keeps it (spec 2026-12-25, P3).
+        if ($service !== null && (int) $data['supplier_id'] !== (int) $service->supplier_id && $service->payments()->exists()) {
+            throw ValidationException::withMessages(['supplier_id' => UiLang::get('svc.supplier_locked')]);
+        }
         $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : ($service?->is_active ?? true);
 
         return $data;

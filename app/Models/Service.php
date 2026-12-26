@@ -65,9 +65,14 @@ class Service extends Model
         return $this->hasMany(ServiceTrip::class);
     }
 
-    /** Trips point at it: deleting would lose what is owed — deactivate instead. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ServicePayment::class);
+    }
+
+    /** Trips or payments point at it: deleting would lose what is owed or paid — deactivate instead. */
     public function isInUse(): bool
     {
-        return $this->trips()->exists();
+        return $this->trips()->exists() || $this->payments()->exists();
     }
 }

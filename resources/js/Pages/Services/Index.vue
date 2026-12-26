@@ -10,15 +10,15 @@ import Modal from '@/Components/Modal.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
 import SeasonCost from './Partials/SeasonCost.vue';
-import TagFields from './Partials/TagFields.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCan } from '@/Composables/useCan.js';
 import { useIsPhone } from '@/Composables/useIsPhone';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { matchesWords, searchWords } from '@/lib/nameKey';
-import { tagText } from '@/lib/serviceTags';
+import { categoriesForBranches } from '@/lib/categoryPicker';
+import { groupsForLists, keptTicks, serviceTagText } from '@/lib/serviceTags';
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -47,26 +47,29 @@ const shown = computed(() => {
     const words = searchWords(query.value);
     return props.services.filter((s) => (showInactive.value || s.is_active)
         && (supplierFilter.value === '' || Number(s.supplier_id) === Number(supplierFilter.value))
-        && (branchFilter.value === '' || Number(s.branch_id) === Number(branchFilter.value))
+        && (branchFilter.value === '' || (s.branch_ids ?? []).some((id) => Number(id) === Number(branchFilter.value)))
         && matchesWords(words, s.name, s.supplier_name));
 });
 
 const blank = () => ({
     supplier_id: '', name: '', default_price: '', finance_category_id: null,
-    branch_id: null, category_id: null, group_id: null, notes: '', is_active: true,
+    branch_ids: [], category_ids: [], group_ids: [], notes: '', is_active: true,
 });
 const editing = ref(null); // null = closed, 0 = new, id = existing
 const deleteId = ref(null);
 const form = useForm(blank());
 
+// While a service is loaded into the form, its own ticks must not be dropped.
+let loading = false;
 function open(service = null) {
+    loading = true;
     form.clearErrors();
     if (service) {
         form.defaults({
             ...blank(),
             supplier_id: service.supplier_id, name: service.name, default_price: service.default_price ?? '',
             finance_category_id: service.finance_category_id ?? null,
-            branch_id: service.branch_id, category_id: service.category_id, group_id: service.group_id,
+            branch_ids: [...(service.branch_ids ?? [])], category_ids: [...(service.category_ids ?? [])], group_ids: [...(service.group_ids ?? [])],
             notes: service.notes ?? '', is_active: service.is_active,
         });
         form.reset();
@@ -76,7 +79,43 @@ function open(service = null) {
         form.reset();
         editing.value = 0;
     }
+    // After this flush: the tick watchers below have seen the load by then.
+    nextTick(() => { loading = false; });
 }
+
+// The lists (2026-12-26): categories of the ticked branches (all when none), groups of
+// the ticked branches + categories. A ticked value stays listed; unticking a branch or
+// a category drops only the ticks that fitted before and no longer fit.
+const offeredCategories = computed(() => categoriesForBranches(props.categories, form.branch_ids, form.category_ids));
+const offeredGroups = computed(() => {
+    const offered = groupsForLists(props.groups, form.branch_ids, form.category_ids);
+    const ticked = props.groups.filter((g) => form.group_ids.includes(g.id) && !offered.includes(g));
+    return [...offered, ...ticked];
+});
+const idsIn = (list) => {
+    const ids = new Set(list.map((entry) => Number(entry.id)));
+    return (id) => ids.has(Number(id));
+};
+watch(() => [...form.branch_ids], (now, before) => {
+    if (loading) return;
+    form.category_ids = keptTicks(form.category_ids, idsIn(categoriesForBranches(props.categories, before)), idsIn(categoriesForBranches(props.categories, now)));
+});
+watch(() => [[...form.branch_ids], [...form.category_ids]], ([branches, categories], [oldBranches, oldCategories]) => {
+    if (loading) return;
+    form.group_ids = keptTicks(form.group_ids, idsIn(groupsForLists(props.groups, oldBranches, oldCategories)), idsIn(groupsForLists(props.groups, branches, categories)));
+});
+// Same names in two branches (U12 swimming, U12 football) or two categories (Groupe 1): say which.
+const nameOf = (list, id) => list.find((entry) => Number(entry.id) === Number(id))?.name;
+function labelled(items, owner) {
+    const counts = new Map();
+    for (const item of items) counts.set(item.name, (counts.get(item.name) || 0) + 1);
+    return (item) => (counts.get(item.name) > 1 && owner(item) ? `${item.name} · ${owner(item)}` : item.name);
+}
+const categoryLabel = computed(() => labelled(offeredCategories.value, (c) => nameOf(props.branches, c.branch_id)));
+const groupLabel = computed(() => labelled(offeredGroups.value, (g) => nameOf(props.categories, g.category_id)));
+// A list's error, or the first of its items' (branch_ids.1).
+const listError = (key) => form.errors[key] ?? Object.entries(form.errors).find(([name]) => name.startsWith(`${key}.`))?.[1];
+const checkbox = 'rounded border-slate-300 text-primary-600 shadow-sm focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900';
 
 function save() {
     const options = { preserveScroll: true, onSuccess: () => { editing.value = null; } };
@@ -130,7 +169,7 @@ function destroy() {
                 <template #title="{ item }">{{ item.name }}</template>
                 <template #meta="{ item }">
                     <span>{{ item.supplier_name }}</span>
-                    <span v-if="tagText(item, lookups)">{{ tagText(item, lookups) }}</span>
+                    <span v-if="serviceTagText(item, lookups)">{{ serviceTagText(item, lookups) }}</span>
                     <span v-if="!item.is_active">{{ t('svc.inactive') }}</span>
                     <span v-if="canSeeMoney">{{ Number(item.owed) < 0 ? t('svc.money.advance') : t('svc.owed') }}: <bdi dir="ltr" class="tabular-nums">{{ formatMoney(Math.abs(Number(item.owed))) }}</bdi></span>
                 </template>
@@ -162,7 +201,7 @@ function destroy() {
                                 <span v-if="!s.is_active" class="ms-2 text-xs text-slate-500">{{ t('svc.inactive') }}</span>
                             </td>
                             <td class="px-4 py-3">{{ s.supplier_name }}</td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ tagText(s, lookups) }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ serviceTagText(s, lookups) }}</td>
                             <td v-if="canSeeMoney" class="px-4 py-3 text-end tabular-nums">{{ formatMoney(s.default_price) }}</td>
                             <td class="px-4 py-3 text-end tabular-nums">{{ s.season_trips }}</td>
                             <td v-if="canSeeMoney" class="px-4 py-3 text-end tabular-nums">{{ formatMoney(s.season_total) }}</td>
@@ -211,11 +250,39 @@ function destroy() {
                     </label>
                 </div>
 
-                <fieldset class="space-y-2">
+                <fieldset class="space-y-3">
                     <legend class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ t('svc.default_tags') }}</legend>
                     <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('svc.tags_hint') }}</p>
-                    <TagFields v-model:branch-id="form.branch_id" v-model:category-id="form.category_id" v-model:group-id="form.group_id"
-                        :branches="branches" :categories="categories" :groups="groups" />
+                    <div v-if="branches.length > 1">
+                        <div class="text-sm text-slate-600 dark:text-slate-400">{{ t('svc.branches') }}</div>
+                        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
+                            <label v-for="b in branches" :key="b.id" class="inline-flex min-w-0 items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input v-model="form.branch_ids" type="checkbox" :value="b.id" :class="checkbox" />
+                                <span class="break-words">{{ b.name }}</span>
+                            </label>
+                        </div>
+                        <InputError :message="listError('branch_ids')" class="mt-1" />
+                    </div>
+                    <div v-if="offeredCategories.length">
+                        <div class="text-sm text-slate-600 dark:text-slate-400">{{ t('svc.categories') }}</div>
+                        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
+                            <label v-for="c in offeredCategories" :key="c.id" class="inline-flex min-w-0 items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input v-model="form.category_ids" type="checkbox" :value="c.id" :class="checkbox" />
+                                <span class="break-words">{{ categoryLabel(c) }}</span>
+                            </label>
+                        </div>
+                        <InputError :message="listError('category_ids')" class="mt-1" />
+                    </div>
+                    <div v-if="offeredGroups.length">
+                        <div class="text-sm text-slate-600 dark:text-slate-400">{{ t('svc.groups') }}</div>
+                        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
+                            <label v-for="g in offeredGroups" :key="g.id" class="inline-flex min-w-0 items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input v-model="form.group_ids" type="checkbox" :value="g.id" :class="checkbox" />
+                                <span class="break-words">{{ groupLabel(g) }}</span>
+                            </label>
+                        </div>
+                        <InputError :message="listError('group_ids')" class="mt-1" />
+                    </div>
                 </fieldset>
 
                 <label class="block text-sm">

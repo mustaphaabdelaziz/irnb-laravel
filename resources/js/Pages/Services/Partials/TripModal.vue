@@ -9,6 +9,7 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localToday } from '@/lib/localDate';
+import { prefill } from '@/lib/serviceTags';
 
 const props = defineProps({
     show: Boolean,
@@ -37,7 +38,7 @@ function fill() {
     const trip = props.trip;
     const data = trip
         ? { date: trip.date, linked_type: trip.linked_type ?? '', linked_id: trip.linked_id ?? null, branch_id: trip.branch_id, category_id: trip.category_id, group_id: trip.group_id, note: trip.note ?? '', price: trip.price ?? '' }
-        : { date: localToday(), linked_type: '', linked_id: null, branch_id: props.service.branch_id, category_id: props.service.category_id, group_id: props.service.group_id, note: '', price: props.service.default_price ?? '' };
+        : { date: localToday(), linked_type: '', linked_id: null, branch_id: prefill(props.service.branch_ids), category_id: prefill(props.service.category_ids), group_id: prefill(props.service.group_ids), note: '', price: props.service.default_price ?? '' };
     form.defaults(data);
     form.reset();
     form.clearErrors();
@@ -139,7 +140,8 @@ function save() {
             </div>
 
             <TagFields v-model:branch-id="form.branch_id" v-model:category-id="form.category_id" v-model:group-id="form.group_id"
-                :branches="branches" :categories="categories" :groups="groups" />
+                :branches="branches" :categories="categories" :groups="groups"
+                :only-branch-ids="service.branch_ids" :only-category-ids="service.category_ids" :only-group-ids="service.group_ids" />
 
             <label class="block text-sm">
                 <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('svc.trip_note') }}</span>

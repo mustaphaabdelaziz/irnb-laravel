@@ -56,8 +56,8 @@ class HelpDemoServicesSeeder extends Seeder
             'name' => self::SERVICE,
             'default_price' => self::PRICE,
             'finance_category_id' => $transport->id,
-            'branch_id' => $swim->id,
         ]);
+        $service->branches()->sync([$swim->id]);
 
         $dates = [];
         foreach (self::TRIPS as $days) {

@@ -27,6 +27,7 @@ class HelpDemoServicesSeederTest extends TestCase
         $service = Service::where('name', Demo::SERVICE)->sole();
         $this->assertSame(Demo::SUPPLIER, $service->supplier->name);
         $this->assertSame(8, $service->trips()->count());
+        $this->assertSame(['Swimming'], $service->branches()->pluck('name')->all());
 
         $ledger = app(ServiceLedger::class)->build($service);
         $this->assertSame('12000.00', $ledger['totals']['balance']);

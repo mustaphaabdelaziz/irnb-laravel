@@ -15,7 +15,7 @@ import { useIsPhone } from '@/Composables/useIsPhone';
 import { useFormatMoney } from '@/Composables/useFormatMoney';
 import { useFormatDate } from '@/Composables/useFormatDate';
 import { asList } from '@/Composables/useListFilters';
-import { tagText } from '@/lib/serviceTags';
+import { serviceTagText, tagText } from '@/lib/serviceTags';
 
 const props = defineProps({
     service: { type: Object, required: true },
@@ -136,7 +136,7 @@ const referenceHref = (p) => {
             <section :class="card" class="flex flex-wrap gap-x-8 gap-y-2 text-sm">
                 <div><span class="text-slate-500 dark:text-slate-400">{{ t('svc.supplier') }}:</span> <span class="font-medium">{{ service.supplier_name }}</span></div>
                 <div v-if="canSeeMoney"><span class="text-slate-500 dark:text-slate-400">{{ t('svc.default_price') }}:</span> <span class="font-medium tabular-nums">{{ formatMoney(service.default_price) }}</span></div>
-                <div v-if="tagText(service, lookups)"><span class="text-slate-500 dark:text-slate-400">{{ t('svc.default_tags') }}:</span> <span class="font-medium">{{ tagText(service, lookups) }}</span></div>
+                <div v-if="serviceTagText(service, lookups)"><span class="text-slate-500 dark:text-slate-400">{{ t('svc.default_tags') }}:</span> <span class="font-medium">{{ serviceTagText(service, lookups) }}</span></div>
                 <div v-if="!service.is_active" class="font-medium text-slate-500">{{ t('svc.inactive') }}</div>
             </section>
             <section v-if="money" :class="card" data-help="svc-money">

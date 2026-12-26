@@ -43,3 +43,61 @@ export function categoryFits(categories, branchId, categoryId) {
 export function categoryOrphaned(categories, oldBranchId, newBranchId, categoryId) {
     return categoryFits(categories, oldBranchId, categoryId) && !categoryFits(categories, newBranchId, categoryId);
 }
+
+// A service lists several branches, categories and groups (2026-12-26); a trip keeps one of each.
+
+/**
+ * A service's lists as text: "Natation, Football · Juniors, Seniors · Groupe 1, Groupe 2".
+ * Unknown ids and empty lists are skipped.
+ */
+export function serviceTagText(service, lookups, separator = ' · ', listSeparator = ', ') {
+    const names = (list, ids) => (ids ?? [])
+        .map((id) => (list ?? []).find((entry) => Number(entry.id) === Number(id))?.name)
+        .filter(Boolean)
+        .join(listSeparator);
+
+    return [
+        names(lookups.branches, service?.branch_ids),
+        names(lookups.categories, service?.category_ids),
+        names(lookups.groups, service?.group_ids),
+    ].filter(Boolean).join(separator);
+}
+
+/** What a new trip takes from a service list: its id when it holds exactly one, else null. */
+export function prefill(list) {
+    return Array.isArray(list) && list.length === 1 ? list[0] : null;
+}
+
+/**
+ * The options a trip picker offers: those of the service's list (all when the
+ * list is empty), plus the value already stored, so it stays visible.
+ */
+export function limitOptions(options, ids, current = null) {
+    if (!ids?.length) return options;
+    const allowed = new Set(ids.map(Number));
+
+    return options.filter((o) => allowed.has(Number(o.id)) || (current != null && Number(o.id) === Number(current)));
+}
+
+/**
+ * The groups the service form offers: those of the ticked categories (none
+ * without a category), limited to the ticked branches when some are ticked;
+ * club-wide groups (no branch) always fit.
+ */
+export function groupsForLists(groups, branchIds, categoryIds) {
+    const categories = new Set((categoryIds ?? []).map(Number));
+    const branches = new Set((branchIds ?? []).map(Number));
+    if (!categories.size) return [];
+
+    return (groups ?? []).filter((g) => categories.has(Number(g.category_id))
+        && (g.branch_id == null || !branches.size || branches.has(Number(g.branch_id))));
+}
+
+/**
+ * The ticks left after a branch or category is unticked: one goes only when it
+ * fitted before and no longer fits. A stored one that never fitted (e.g. an
+ * inactive category) is the record's own value and stays.
+ */
+export function keptTicks(ticked, fittedBefore, fitsNow) {
+    return (ticked ?? []).filter((id) => !fittedBefore(id) || fitsNow(id));
+}

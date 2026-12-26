@@ -141,6 +141,18 @@ final class ValidationAttributes
         'linked_id' => 'svc.linked_to',
         'price' => 'svc.price',
         'note' => 'note',
+        'rows.*.price' => 'svc.price',
+        'rows.*.note' => 'note',
+        'rows.*.date' => 'date',
+        'rows.*.branch_id' => 'branch',
+        'rows.*.category_id' => 'category',
+        'rows.*.group_id' => 'svc.group',
+        'rows.*.linked_type' => 'svc.link_kind',
+        'rows.*.linked_id' => 'svc.linked_to',
+        'from' => 'svc.from',
+        'to' => 'svc.to',
+        'weekdays' => 'svc.bulk_weekdays',
+        'weekdays.*' => 'svc.bulk_weekdays',
     ];
 
     /** @return array<string, string> */

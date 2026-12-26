@@ -49,3 +49,22 @@ test('bulkPayload sends ticked rows only, and a price only for Finance → view'
     ]);
     assert.equal('price' in bulkPayload(items, false)[0], false);
 });
+
+test('toItems gives a returning row the new server tags unless the user edited them', () => {
+    const before = toItems([row('a'), row('b')]);
+    before[0].group_id = 9; // edited
+    // b keeps its old tags untouched.
+
+    const again = toItems([row('a', { category_id: 6 }), row('b', { category_id: 6 })], before);
+
+    assert.deepEqual([again[0].category_id, again[0].group_id], [6, 9]);
+    assert.deepEqual([again[1].category_id, again[1].group_id], [6, null]);
+    assert.deepEqual(again[1].origin, { branch_id: 1, category_id: 6, group_id: null });
+});
+
+test('toItems pre-ticks at most maxTicked rows, first ones first, never logged ones', () => {
+    const rows = [row('a'), row('b', { logged: true }), row('c'), row('d'), row('e')];
+    const items = toItems(rows, [], 2);
+
+    assert.deepEqual(items.map((i) => i.ticked), [true, false, true, false, false]);
+});

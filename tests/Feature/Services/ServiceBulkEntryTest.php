@@ -3,6 +3,7 @@
 namespace Tests\Feature\Services;
 
 use App\Enums\GameSide;
+use App\Enums\GameStatus;
 use App\Enums\SessionKind;
 use App\Enums\SessionState;
 use App\Models\ActivityLog;
@@ -206,7 +207,8 @@ class ServiceBulkEntryTest extends TestCase
             $this->linkedRow('training_session', $fresh->id), // the same row twice
             $this->linkedRow('game', $away->id, ['price' => 2750.5]),
         ]])
-            ->assertRedirect(route('services.show', $this->service))
+            // The saved period travels along, so the trips just added show up whatever the season.
+            ->assertRedirect(route('services.show', ['service' => $this->service, 'from' => '2026-01-01', 'to' => '2026-12-31']))
             ->assertSessionHas('success', ['key' => 'flash.service_trips_added_skipped', 'params' => ['count' => 2, 'skipped' => 2]]);
 
         $trips = ServiceTrip::query()->orderBy('id')->get();
@@ -381,5 +383,64 @@ class ServiceBulkEntryTest extends TestCase
             $this->dayRow('2026-12-01', ['price' => -1]),
         ]])->assertSessionHasErrors('rows.0.price');
         $this->assertSame(0, ServiceTrip::count());
+    }
+
+    #[Test]
+    public function a_neutral_match_is_saved(): void
+    {
+        $neutral = $this->game($this->team($this->u12, ['branch_id' => $this->swim->id]), ['date' => '2026-12-20', 'side' => GameSide::Neutral]);
+
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
+            $this->linkedRow('game', $neutral->id),
+        ]])->assertSessionHas('success', ['key' => 'flash.service_trips_added', 'params' => ['count' => 1]]);
+
+        $this->assertSame(['game', $neutral->id, '2026-12-20'], $this->service->trips()->get(['linked_type', 'linked_id', 'date'])->map(fn ($t) => [$t->linked_type, $t->linked_id, $t->date])->sole());
+    }
+
+    #[Test]
+    public function a_match_cancelled_between_the_preview_and_the_save_is_skipped(): void
+    {
+        $team = $this->team($this->u12, ['branch_id' => $this->swim->id]);
+        $game = $this->game($team, ['date' => '2026-12-20', 'side' => GameSide::Away]);
+        $kept = $this->game($team, ['date' => '2026-12-21', 'side' => GameSide::Away]);
+        $game->update(['status' => GameStatus::Cancelled]);
+
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
+            $this->linkedRow('game', $game->id),
+            $this->linkedRow('game', $kept->id),
+        ]])->assertSessionHas('success', ['key' => 'flash.service_trips_added_skipped', 'params' => ['count' => 1, 'skipped' => 1]]);
+
+        $this->assertSame([$kept->id], $this->service->trips()->pluck('linked_id')->all());
+    }
+
+    #[Test]
+    public function a_deleted_scope_id_in_the_url_is_dropped_not_a_redirect_loop(): void
+    {
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))
+            ->get($this->bulkUrl(['mode' => 'linked', 'from' => '2026-12-01', 'to' => '2026-12-24', 'group_id' => 999_999, 'branch_id' => 999_999, 'category_id' => $this->u12->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('query.group_id', null)->where('query.branch_id', null)->where('query.category_id', $this->u12->id));
+    }
+
+    #[Test]
+    public function the_preview_flags_a_truncated_list(): void
+    {
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))
+            ->get($this->bulkUrl(['mode' => 'linked', 'from' => '2026-12-01', 'to' => '2026-12-24']))
+            ->assertInertia(fn (Assert $page) => $page->where('truncated', false)->where('maxPreview', 500));
+    }
+
+    #[Test]
+    public function validation_errors_name_the_fields_in_the_ui_language(): void
+    {
+        $admin = User::factory()->admin()->create();
+        app()->setLocale('ar');
+
+        $errors = $this->actingAs($admin)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [['date' => '2026-12-01']]])
+            ->assertSessionHasErrors('rows.0.price')
+            ->baseResponse->getSession()->get('errors')->get('rows.0.price');
+
+        $this->assertStringNotContainsString('rows.', $errors[0]);
+        $this->assertStringContainsString('السعر', $errors[0]);
     }
 }

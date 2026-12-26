@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
+use App\Models\Category;
 use App\Models\Service;
+use App\Models\TrainingGroup;
 use App\Services\Services\ServiceBulkTrips;
 use App\Support\Money;
 use App\Support\ServiceLookups;
@@ -33,12 +36,15 @@ class ServiceBulkController extends Controller
         $money = Money::canSee($request->user());
         $query = $this->query($request, $service);
         $service->load('supplier:id,name');
+        ['rows' => $rows, 'truncated' => $truncated] = $bulk->preview($service, $query, $money);
 
         return Inertia::render('Services/Bulk', [
             'service' => ServiceController::serviceProps($service, $money),
             'query' => $query,
-            'rows' => $bulk->preview($service, $query, $money),
+            'rows' => $rows,
+            'truncated' => $truncated,
             'maxRows' => ServiceBulkTrips::MAX_ROWS,
+            'maxPreview' => ServiceBulkTrips::MAX_PREVIEW,
             ...ServiceLookups::tags(),
             'canSeeMoney' => $money,
         ]);
@@ -82,7 +88,7 @@ class ServiceBulkController extends Controller
             return back()->with('error', 'flash.service_trips_none_added');
         }
 
-        return to_route('services.show', $service)->with('success', $skipped === 0
+        return to_route('services.show', ['service' => $service, 'from' => $data['from'], 'to' => $data['to']])->with('success', $skipped === 0
             ? ['key' => 'flash.service_trips_added', 'params' => ['count' => $created]]
             : ['key' => 'flash.service_trips_added_skipped', 'params' => ['count' => $created, 'skipped' => $skipped]]);
     }
@@ -115,9 +121,10 @@ class ServiceBulkController extends Controller
                 'bail', 'required_with:mode', 'nullable', 'string', 'date_format:Y-m-d', Rule::when(is_string($request->input('from')), 'after_or_equal:from'),
                 $this->periodRule($request),
             ],
-            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
-            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
-            'group_id' => ['nullable', 'integer', Rule::exists('training_groups', 'id')],
+            // An id deleted since the link was made is dropped below, not an error (no redirect loop).
+            'branch_id' => ['nullable', 'integer'],
+            'category_id' => ['nullable', 'integer'],
+            'group_id' => ['nullable', 'integer'],
             'weekdays' => ['exclude_unless:mode,weekdays', 'required', 'array'],
             'weekdays.*' => ['integer', 'between:1,7'],
         ], [
@@ -125,9 +132,14 @@ class ServiceBulkController extends Controller
         ]);
 
         $mode = $data['mode'] ?? null;
+        $known = [
+            'branch_id' => Branch::query()->whereKey($data['branch_id'] ?? 0)->exists(),
+            'category_id' => Category::query()->whereKey($data['category_id'] ?? 0)->exists(),
+            'group_id' => TrainingGroup::query()->whereKey($data['group_id'] ?? 0)->exists(),
+        ];
         $tag = fn (string $key) => $mode === null
             ? $service->{$key}
-            : (isset($data[$key]) ? (int) $data[$key] : null);
+            : (isset($data[$key]) && $known[$key] ? (int) $data[$key] : null);
         $weekdays = array_values(array_unique(array_map('intval', $data['weekdays'] ?? [])));
         sort($weekdays);
 

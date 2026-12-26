@@ -21,6 +21,8 @@ const props = defineProps({
     service: { type: Object, required: true },
     query: { type: Object, required: true },
     rows: { type: Array, default: () => [] },
+    truncated: Boolean,
+    maxPreview: { type: Number, default: 500 },
     maxRows: { type: Number, default: 200 },
     branches: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
@@ -73,7 +75,8 @@ function showList() {
         preserveState: true,
         preserveScroll: true,
         replace: true,
-        only: ['rows', 'query'],
+        only: ['rows', 'query', 'truncated'],
+        onSuccess: () => { saving.clearErrors(); sentKeys.value = []; },
         onStart: () => { loading.value = true; },
         onFinish: () => { loading.value = false; },
     });
@@ -81,7 +84,9 @@ function showList() {
 
 // 2. The preview: tick, untick, edit price / tags / note.
 const items = ref([]);
-watch(() => props.rows, (rows) => { items.value = toItems(rows, items.value); }, { immediate: true });
+const editingRow = ref(null);
+// A reload replaces the rows: the tags modal must not keep pointing at an old one.
+watch(() => props.rows, (rows) => { items.value = toItems(rows, items.value, props.maxRows); editingRow.value = null; }, { immediate: true });
 // The list belongs to the mode it was asked for; switching tabs hides it until "Show the list".
 const previewShown = computed(() => props.query.mode != null && props.query.mode === filters.mode);
 const ticked = computed(() => items.value.filter((item) => item.ticked && !item.logged));
@@ -98,8 +103,6 @@ function toggle(key) {
     const item = items.value.find((i) => i.key === key);
     if (item && !item.logged) item.ticked = !item.ticked;
 }
-
-const editingRow = ref(null);
 
 // 3. Save: one request, one transaction on the server; errors come back as rows.N.field.
 const saving = useForm({ from: '', to: '', rows: [] });
@@ -192,6 +195,8 @@ const tagError = (item) => rowError(item, 'branch_id') || rowError(item, 'catego
                         <SecondaryButton type="button" @click="tickAll(false)">{{ t('svc.bulk_tick_none') }}</SecondaryButton>
                     </div>
                 </div>
+
+                <p v-if="truncated" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">{{ t('svc.bulk_truncated', { max: maxPreview }) }}</p>
 
                 <p v-if="!items.length" :class="card" class="text-center text-sm text-slate-500 dark:text-slate-400">{{ t('svc.bulk_nothing') }}</p>
 

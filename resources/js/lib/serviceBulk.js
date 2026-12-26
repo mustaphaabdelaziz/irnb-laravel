@@ -10,28 +10,36 @@ export function isoWeekday(date) {
     return day === 0 ? 7 : day;
 }
 
+const TAGS = ['branch_id', 'category_id', 'group_id'];
+
 /**
  * Preview rows → editable items. A row is ticked unless already logged. A row
- * that comes back after a reload keeps its edits (tick, note, price, tags),
- * unless it is now logged.
+ * that comes back after a reload keeps what the user edited (tick, note, price,
+ * and each tag they changed), unless it is now logged. A tag the user did not
+ * touch takes the new server value, so a changed scope never keeps a stale tag.
+ * `origin` remembers the tags the server sent, to tell an edit from a leftover.
+ * At most `maxTicked` rows start ticked (the save takes no more), first ones first.
  */
-export function toItems(rows, previous = []) {
+export function toItems(rows, previous = [], maxTicked = Infinity) {
     const before = new Map((previous ?? []).map((item) => [item.key, item]));
+    let preTicked = 0;
 
     return (rows ?? []).map((row) => {
-        const fresh = { ...row, ticked: !row.logged, note: '', price: row.price ?? '' };
+        const origin = Object.fromEntries(TAGS.map((tag) => [tag, row[tag] ?? null]));
+        const fresh = { ...row, origin, ticked: !row.logged, note: '', price: row.price ?? '' };
         const kept = before.get(row.key);
-        if (!kept || row.logged) return fresh;
+        if (!kept || row.logged) {
+            if (fresh.ticked && ++preTicked > maxTicked) fresh.ticked = false;
 
-        return {
-            ...fresh,
-            ticked: kept.ticked,
-            note: kept.note,
-            price: kept.price,
-            branch_id: kept.branch_id,
-            category_id: kept.category_id,
-            group_id: kept.group_id,
-        };
+            return fresh;
+        }
+        if (kept.ticked) preTicked++;
+
+        const edited = Object.fromEntries(TAGS
+            .filter((tag) => (kept[tag] ?? null) !== (kept.origin?.[tag] ?? null))
+            .map((tag) => [tag, kept[tag] ?? null]));
+
+        return { ...fresh, ticked: kept.ticked, note: kept.note, price: kept.price, ...edited };
     });
 }
 

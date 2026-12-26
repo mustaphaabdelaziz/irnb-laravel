@@ -23,6 +23,9 @@ final class ServiceBulkTrips
     /** At most this many rows per save, as for serial stock receipts. */
     public const MAX_ROWS = 200;
 
+    /** A linked preview lists at most this many rows; the page then asks to narrow the scope. */
+    public const MAX_PREVIEW = 500;
+
     /** A preview period spans at most this many days, from and to included. */
     public const MAX_DAYS = 366;
 
@@ -41,7 +44,7 @@ final class ServiceBulkTrips
 
     /**
      * @param  array{mode: ?string, from: string, to: string, branch_id: ?int, category_id: ?int, group_id: ?int, weekdays: list<int>}  $query
-     * @return list<array<string, mixed>>
+     * @return array{rows: list<array<string, mixed>>, truncated: bool}
      */
     public function preview(Service $service, array $query, bool $money): array
     {
@@ -51,15 +54,18 @@ final class ServiceBulkTrips
             default => [],
         };
 
-        if (! $money) {
-            return $rows;
-        }
+        // linkedRows hands over one row more than the cap, to tell "exactly the cap" from "more".
+        $truncated = count($rows) > self::MAX_PREVIEW;
+        $rows = array_slice($rows, 0, self::MAX_PREVIEW);
 
         // The default price is money: only Finance → view gets it.
-        return array_map(fn (array $row) => $row + ['price' => $service->default_price], $rows);
+        return [
+            'rows' => $money ? array_map(fn (array $row) => $row + ['price' => $service->default_price], $rows) : $rows,
+            'truncated' => $truncated,
+        ];
     }
 
-    /** @return list<array<string, mixed>> held sessions, then away / neutral matches, by date */
+    /** @return list<array<string, mixed>> held sessions, then away / neutral matches, by date; at most MAX_PREVIEW + 1 rows */
     public function linkedRows(Service $service, string $from, string $to, ?int $branchId, ?int $categoryId, ?int $groupId): array
     {
         $sessions = $this->links->sessions(fn (Builder $q) => self::eligibleSessions($q)
@@ -95,7 +101,7 @@ final class ServiceBulkTrips
             'category_id' => $item['category_id'],
             'group_id' => $item['group_id'],
             'logged' => isset($logged[$item['type'].':'.$item['id']]),
-        ], $items);
+        ], array_slice($items, 0, self::MAX_PREVIEW + 1));
     }
 
     /** @return list<array<string, mixed>> one unlinked row per ticked weekday, with the service's default tags */

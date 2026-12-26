@@ -13,6 +13,7 @@ use App\Models\Supplier;
 use App\Models\TrainingGroup;
 use App\Models\TrainingSession;
 use App\Services\Services\ServiceBulkTrips;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\CompetitionFixtures;
@@ -166,8 +167,49 @@ class ServiceBulkPreviewTest extends TestCase
         // 2026-12-07 is a Monday.
         $query = ['mode' => 'weekdays', 'from' => '2026-12-01', 'to' => '2026-12-07', 'branch_id' => null, 'category_id' => null, 'group_id' => null, 'weekdays' => [1]];
 
-        $this->assertSame('1500.00', $this->bulk()->preview($this->service, $query, true)[0]['price']);
-        $this->assertArrayNotHasKey('price', $this->bulk()->preview($this->service, $query, false)[0]);
-        $this->assertSame([], $this->bulk()->preview($this->service, ['mode' => null] + $query, true));
+        $this->assertSame('1500.00', $this->bulk()->preview($this->service, $query, true)['rows'][0]['price']);
+        $this->assertArrayNotHasKey('price', $this->bulk()->preview($this->service, $query, false)['rows'][0]);
+        $this->assertSame(['rows' => [], 'truncated' => false], $this->bulk()->preview($this->service, ['mode' => null] + $query, true));
+    }
+
+    #[Test]
+    public function a_game_this_service_logged_is_flagged_and_a_neutral_match_is_listed(): void
+    {
+        $team = $this->team($this->u12, ['branch_id' => $this->swim->id]);
+        $away = $this->game($team, ['date' => '2026-12-10', 'side' => GameSide::Away]);
+        $neutral = $this->game($team, ['date' => '2026-12-11', 'side' => GameSide::Neutral]);
+        $this->service->trips()->create(['date' => '2026-12-10', 'price' => 1500, 'linked_type' => 'game', 'linked_id' => $away->id]);
+
+        $rows = collect($this->bulk()->linkedRows($this->service, '2026-12-01', '2026-12-24', null, null, null))->keyBy('key');
+
+        $this->assertTrue($rows['game:'.$away->id]['logged']);
+        $this->assertFalse($rows['game:'.$neutral->id]['logged']);
+    }
+
+    #[Test]
+    public function a_linked_preview_stops_at_the_cap_and_says_so(): void
+    {
+        // Three sessions a day (one slot per category, day and time) → MAX_PREVIEW + 1 sessions.
+        $rows = [];
+        for ($i = 0; $i < ServiceBulkTrips::MAX_PREVIEW + 1; $i++) {
+            $rows[] = [
+                'branch_id' => $this->swim->id, 'category_id' => $this->u12->id,
+                'date' => CarbonImmutable::parse('2026-01-01')->addDays(intdiv($i, 3))->toDateString(),
+                'start_time' => ['08:00', '12:00', '18:00'][$i % 3], 'end_time' => ['09:00', '13:00', '19:00'][$i % 3],
+                'kind' => SessionKind::Regular->value, 'state' => SessionState::Held->value,
+                'created_at' => now(), 'updated_at' => now(),
+            ];
+        }
+        TrainingSession::query()->insert($rows);
+        $query = ['mode' => 'linked', 'from' => '2026-01-01', 'to' => '2026-12-31', 'branch_id' => null, 'category_id' => null, 'group_id' => null, 'weekdays' => []];
+
+        $full = $this->bulk()->preview($this->service, $query, false);
+        $this->assertCount(ServiceBulkTrips::MAX_PREVIEW, $full['rows']);
+        $this->assertTrue($full['truncated']);
+
+        TrainingSession::query()->orderByDesc('id')->first()->delete();
+        $exact = $this->bulk()->preview($this->service, $query, false);
+        $this->assertCount(ServiceBulkTrips::MAX_PREVIEW, $exact['rows']);
+        $this->assertFalse($exact['truncated']);
     }
 }

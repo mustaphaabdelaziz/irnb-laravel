@@ -132,6 +132,15 @@ final class ValidationAttributes
         'body_part' => 'att.injury.col.body_part',
         'returned_on' => 'att.injury.col.returned_on',
         'remark' => 'remark',
+        'supplier_id' => 'svc.supplier',
+        'default_price' => 'svc.default_price',
+        'finance_category_id' => 'svc.finance_category',
+        'group_id' => 'svc.group',
+        'is_active' => 'svc.active',
+        'linked_type' => 'svc.link_kind',
+        'linked_id' => 'svc.linked_to',
+        'price' => 'svc.price',
+        'note' => 'note',
     ];
 
     /** @return array<string, string> */

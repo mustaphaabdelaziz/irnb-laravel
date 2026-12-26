@@ -186,4 +186,17 @@ class ServiceCrudTest extends TestCase
                 ->where('suppliers', fn ($list) => collect($list)->pluck('value')->contains($used->id)
                     && ! collect($list)->pluck('value')->contains($unused->id)));
     }
+
+    #[Test]
+    public function validation_names_the_field_in_arabic_not_by_its_raw_key(): void
+    {
+        \Illuminate\Support\Facades\App::setLocale('ar');
+        $user = $this->userWith(['services' => ['view', 'add'], 'finance' => ['view']]);
+
+        $response = $this->actingAs($user)->postJson(route("services.store"), ["supplier_id" => $this->supplier()->id, "name" => "Bus", "default_price" => ""])->assertStatus(422);
+        $message = (string) $response->json("errors.default_price.0");
+        $this->assertNotEmpty($message);
+        $this->assertStringNotContainsString('default price', $message);
+        $this->assertStringContainsString('السعر الافتراضي للرحلة', $message);
+    }
 }

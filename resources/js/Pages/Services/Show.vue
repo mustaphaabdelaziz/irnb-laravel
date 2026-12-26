@@ -101,7 +101,7 @@ const linkText = (trip) => (trip.linked_type ? (trip.link_label ?? t(`svc.link_t
                 <div v-if="!service.is_active" class="font-medium text-slate-500">{{ t('svc.inactive') }}</div>
             </section>
 
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 <label class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                     <span>{{ t('svc.from') }}</span>
                     <input v-model="filters.from" type="date" :max="filters.to || undefined" :class="field" />
@@ -110,9 +110,9 @@ const linkText = (trip) => (trip.linked_type ? (trip.link_label ?? t(`svc.link_t
                     <span>{{ t('svc.to') }}</span>
                     <input v-model="filters.to" type="date" :min="filters.from || undefined" :class="field" />
                 </label>
-                <MultiSelectFilter v-model="filters.link_type" :options="linkTypeOptions" :label="t('svc.link_kind')" :placeholder="t('svc.all_link_types')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
-                <MultiSelectFilter v-if="branches.length > 1" v-model="filters.branch_id" :options="branchOptions" :label="t('svc.branch')" :placeholder="t('svc.all_branches')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
-                <MultiSelectFilter v-model="filters.category_id" :options="categoryOptions" :label="t('svc.category')" :placeholder="t('svc.all_categories')" class="min-w-0 flex-1 sm:w-52 sm:flex-none" />
+                <MultiSelectFilter v-model="filters.link_type" :options="linkTypeOptions" :label="t('svc.link_kind')" :placeholder="t('svc.all_link_types')" class="w-full min-w-0 sm:w-52 sm:flex-none" />
+                <MultiSelectFilter v-if="branches.length > 1" v-model="filters.branch_id" :options="branchOptions" :label="t('svc.branch')" :placeholder="t('svc.all_branches')" class="w-full min-w-0 sm:w-48 sm:flex-none" />
+                <MultiSelectFilter v-model="filters.category_id" :options="categoryOptions" :label="t('svc.category')" :placeholder="t('svc.all_categories')" class="w-full min-w-0 sm:w-52 sm:flex-none" />
             </div>
 
             <div class="flex flex-wrap gap-3 text-sm">

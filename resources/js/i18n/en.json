@@ -347,6 +347,7 @@
     "coach.unsaved": "Not saved",
     "coach.volunteer": "Volunteer",
     "coaches": "Coaches",
+    "services": "Services",
     "comp.coach_add_hint": "Coach not in the list? Add them on the page",
     "comp.team_categories_hint": "Tick every category that plays in this team, e.g. Minimes with Cadets.",
     "dup.count.player_change_owed": "Change owed",

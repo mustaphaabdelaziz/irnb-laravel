@@ -50,6 +50,7 @@ return [
         'venues' => 'venues',
         'activity-types' => 'activity_types',
         'suppliers' => 'suppliers',
+        'services' => 'services',
         'institutions' => 'institutions',
         'coaches' => 'coaches',
         'settings' => 'settings',
@@ -242,6 +243,8 @@ return [
         // Printing coach money is reading finance.
         'coaches.statement' => ['finance', 'view'],
         'coaches.payments.slip' => ['finance', 'view'],
+        // The trip form's link picker only reads (spec 2026-12-25).
+        'services.link-options' => ['services', 'view'],
     ],
 
     // Route names that need no permission once authenticated.

@@ -42,9 +42,15 @@ class Supplier extends Model
         return $this->hasMany(PurchaseOrder::class);
     }
 
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class);
+    }
+
     /** A supplier something points at stays (deactivate it instead). */
     public function isInUse(): bool
     {
-        return $this->transactions()->exists() || $this->paymentOrders()->exists() || $this->purchaseOrders()->exists();
+        return $this->transactions()->exists() || $this->paymentOrders()->exists() || $this->purchaseOrders()->exists()
+            || $this->services()->exists();
     }
 }

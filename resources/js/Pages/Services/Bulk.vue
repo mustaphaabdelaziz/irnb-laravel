@@ -93,6 +93,8 @@ const ticked = computed(() => items.value.filter((item) => item.ticked && !item.
 const tickedKeys = computed(() => ticked.value.map((item) => item.key));
 const loggedCount = computed(() => items.value.filter((item) => item.logged).length);
 const tooMany = computed(() => ticked.value.length > props.maxRows);
+// More free rows than one save takes: only the first ones start ticked, and the page says so.
+const capped = computed(() => !tooMany.value && items.value.filter((item) => !item.logged).length > props.maxRows);
 
 function tickAll(on) {
     for (const item of items.value) {
@@ -285,6 +287,7 @@ const tagError = (item) => rowError(item, 'branch_id') || rowError(item, 'catego
 
                 <div v-if="items.length" class="flex flex-wrap items-center justify-end gap-3">
                     <p v-if="tooMany" class="text-sm font-medium text-rose-600 dark:text-rose-400">{{ t('svc.bulk_too_many', { max: maxRows }) }}</p>
+                    <p v-else-if="capped" class="text-sm text-amber-700 dark:text-amber-300">{{ t('svc.bulk_first_ticked', { max: maxRows }) }}</p>
                     <InputError :message="saving.errors.rows || saving.errors.from || saving.errors.to" />
                     <PrimaryButton type="button" data-help="svc-bulk-save" :disabled="!ticked.length || tooMany || saving.processing" @click="save">
                         {{ t('svc.bulk_save', { count: ticked.length }) }}

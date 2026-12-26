@@ -356,6 +356,7 @@
     "svc.bulk_counts": "Ticked: {ticked} · Already logged: {logged}",
     "svc.bulk_done": "Done",
     "svc.bulk_edit_tags": "Edit tags",
+    "svc.bulk_first_ticked": "Only the first {max} rows are ticked (at most {max} trips per save): save them, then show the list again for the rest.",
     "svc.bulk_hint_linked": "Held training sessions and away or neutral-ground matches of this scope. Home matches are left out.",
     "svc.bulk_hint_weekdays": "One unlinked trip per matching day, with the service's default tags.",
     "svc.bulk_item": "Session or match",

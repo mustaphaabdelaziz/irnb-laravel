@@ -356,6 +356,7 @@
     "svc.bulk_counts": "Cochés : {ticked} · Déjà enregistrés : {logged}",
     "svc.bulk_done": "Terminé",
     "svc.bulk_edit_tags": "Modifier les étiquettes",
+    "svc.bulk_first_ticked": "Seules les {max} premières lignes sont cochées ({max} trajets au plus par enregistrement) : enregistrez-les, puis affichez de nouveau la liste pour le reste.",
     "svc.bulk_hint_linked": "Les séances tenues et les matchs à l'extérieur ou sur terrain neutre de ce périmètre. Les matchs à domicile sont exclus.",
     "svc.bulk_hint_weekdays": "Un trajet sans lien par jour correspondant, avec les étiquettes par défaut du service.",
     "svc.bulk_item": "Séance ou match",

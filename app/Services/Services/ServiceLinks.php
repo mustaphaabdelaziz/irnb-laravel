@@ -70,13 +70,15 @@ final class ServiceLinks
         return $described;
     }
 
-    private function sessions(callable $scope): Collection
+    /** Sessions the scope selects, as link items. Public for bulk entry (P2), which applies its own filters. */
+    public function sessions(callable $scope): Collection
     {
         return TrainingSession::query()->tap($scope)->with(['branch', 'category', 'group'])
             ->orderBy('date')->orderBy('start_time')->orderBy('id')->get()
             ->toBase()->map(fn (TrainingSession $s) => [
                 'type' => 'training_session',
                 'id' => $s->id,
+                'date' => $s->date,
                 'label' => implode(' · ', array_filter([
                     $s->branch?->localized_name, $s->category?->localized_name, $s->group?->name,
                     $s->start_time ? substr((string) $s->start_time, 0, 5) : null,
@@ -88,7 +90,8 @@ final class ServiceLinks
             ]);
     }
 
-    private function games(callable $scope): Collection
+    /** Matches the scope selects, as link items. Public for bulk entry (P2), which applies its own filters. */
+    public function games(callable $scope): Collection
     {
         return Game::query()->tap($scope)->with(['team.categories', 'opponent'])
             ->orderBy('date')->orderBy('kickoff_time')->orderBy('id')->get()
@@ -99,6 +102,7 @@ final class ServiceLinks
                 return [
                     'type' => 'game',
                     'id' => $g->id,
+                    'date' => $g->date,
                     'label' => $g->kickoff_time ? $label.' · '.substr((string) $g->kickoff_time, 0, 5) : $label,
                     'cancelled' => in_array($g->status, [GameStatus::Cancelled, GameStatus::Postponed], true),
                     'branch_id' => $g->team?->branch_id,

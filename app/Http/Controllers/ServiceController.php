@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\FinanceAccount;
 use App\Models\PaymentOrder;
 use App\Models\Service;
+use App\Models\ServicePayment;
 use App\Models\ServiceTrip;
 use App\Services\Services\ServiceLedger;
 use App\Services\Services\ServiceLinks;
 use App\Services\Services\ServicePayments;
+use App\Services\Services\ServiceSeasonCost;
 use App\Support\FinanceAccountLabel;
 use App\Support\FiscalPeriod;
 use App\Support\ListFilter;
@@ -29,7 +31,7 @@ use Inertia\Response;
  */
 class ServiceController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ServiceLedger $ledgers): Response
     {
         $money = Money::canSee($request->user());
         $season = FiscalPeriod::currentKey();
@@ -38,19 +40,30 @@ class ServiceController extends Controller
             ->groupBy('service_id')
             ->selectRaw('service_id, count(*) as trips, sum(price) as total')
             ->get()->keyBy('service_id');
-        $inUse = ServiceTrip::query()->distinct()->pluck('service_id')->map(fn ($id) => (int) $id)->flip();
+        // Trips or payments point at it: no delete button (Service::isInUse).
+        $inUse = ServiceTrip::query()->distinct()->pluck('service_id')
+            ->merge(ServicePayment::query()->distinct()->pluck('service_id'))
+            ->map(fn ($id) => (int) $id)->flip();
+        $services = Service::query()->with('supplier:id,name')->orderBy('name')->get();
+        // Owed = all trips − counted payments, whatever the season (Finance → view only).
+        $owed = $money ? $ledgers->balances($services->pluck('id')) : [];
 
         return Inertia::render('Services/Index', [
-            'services' => Service::query()->with('supplier:id,name')->orderBy('name')->get()
+            'services' => $services
                 ->map(fn (Service $service) => [
                     ...self::serviceProps($service, $money),
                     'in_use' => isset($inUse[$service->id]),
                     'season_trips' => (int) ($stats[$service->id]->trips ?? 0),
-                    ...($money ? ['season_total' => self::amount($stats[$service->id]->total ?? 0)] : []),
+                    ...($money ? [
+                        'season_total' => self::amount($stats[$service->id]->total ?? 0),
+                        'owed' => $owed[$service->id] ?? '0.00',
+                    ] : []),
                 ])->values(),
             'suppliers' => ServiceLookups::suppliers(Service::query()->distinct()->pluck('supplier_id')->all()),
             'expenseCategories' => $money ? ServiceLookups::expenseCategories(Service::query()->whereNotNull('finance_category_id')->distinct()->pluck('finance_category_id')->all()) : [],
             ...ServiceLookups::tags(),
+            // The season's cost by branch and by category (D12): Finance → view only.
+            'season' => $money ? ServiceSeasonCost::build($season) : null,
             'canSeeMoney' => $money,
         ]);
     }

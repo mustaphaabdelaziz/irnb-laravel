@@ -9,6 +9,7 @@ import IconButton from '@/Components/IconButton.vue';
 import Modal from '@/Components/Modal.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
 import PhoneCardList from '@/Components/PhoneCardList.vue';
+import SeasonCost from './Partials/SeasonCost.vue';
 import TagFields from './Partials/TagFields.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -26,6 +27,7 @@ const props = defineProps({
     branches: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
     groups: { type: Array, default: () => [] },
+    season: { type: Object, default: null },
     canSeeMoney: Boolean,
 });
 
@@ -120,6 +122,8 @@ function destroy() {
                 </label>
             </div>
 
+            <SeasonCost v-if="canSeeMoney && season" :season="season" />
+
             <p v-if="!shown.length" class="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800">{{ t('svc.empty') }}</p>
 
             <PhoneCardList v-else-if="isPhone" :items="shown" :href="(s) => route('services.show', s.id)">
@@ -128,6 +132,7 @@ function destroy() {
                     <span>{{ item.supplier_name }}</span>
                     <span v-if="tagText(item, lookups)">{{ tagText(item, lookups) }}</span>
                     <span v-if="!item.is_active">{{ t('svc.inactive') }}</span>
+                    <span v-if="canSeeMoney">{{ t('svc.owed') }}: <bdi dir="ltr" class="tabular-nums">{{ formatMoney(item.owed) }}</bdi></span>
                 </template>
                 <template #aside="{ item }">{{ canSeeMoney ? formatMoney(item.season_total) : item.season_trips }}</template>
                 <template #actions="{ item }">
@@ -146,6 +151,7 @@ function destroy() {
                             <th v-if="canSeeMoney" class="px-4 py-3 text-end">{{ t('svc.default_price') }}</th>
                             <th class="px-4 py-3 text-end">{{ t('svc.season_trips') }}</th>
                             <th v-if="canSeeMoney" class="px-4 py-3 text-end">{{ t('svc.season_total') }}</th>
+                            <th v-if="canSeeMoney" class="px-4 py-3 text-end">{{ t('svc.owed') }}</th>
                             <th class="px-4 py-3"><span class="sr-only">{{ t('actions') }}</span></th>
                         </tr>
                     </thead>
@@ -160,6 +166,7 @@ function destroy() {
                             <td v-if="canSeeMoney" class="px-4 py-3 text-end tabular-nums">{{ formatMoney(s.default_price) }}</td>
                             <td class="px-4 py-3 text-end tabular-nums">{{ s.season_trips }}</td>
                             <td v-if="canSeeMoney" class="px-4 py-3 text-end tabular-nums">{{ formatMoney(s.season_total) }}</td>
+                            <td v-if="canSeeMoney" class="px-4 py-3 text-end font-semibold tabular-nums" :class="Number(s.owed) < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'" :title="Number(s.owed) < 0 ? t('svc.money.advance') : null"><bdi dir="ltr">{{ formatMoney(s.owed) }}</bdi></td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-1">
                                     <IconButton v-if="can('services', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" @click="open(s)" />

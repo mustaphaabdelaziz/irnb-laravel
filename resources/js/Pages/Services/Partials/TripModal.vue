@@ -100,7 +100,7 @@ function save() {
 
 <template>
     <Modal :show="show" max-width="2xl" @close="emit('close')">
-        <form class="space-y-4 p-6" @submit.prevent="save">
+        <form class="space-y-4 p-6" data-help="svc-trip-form" @submit.prevent="save">
             <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ trip ? t('svc.edit_trip') : t('svc.add_trip') }}</h2>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

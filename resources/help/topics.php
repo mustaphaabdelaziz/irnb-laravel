@@ -12,6 +12,7 @@ return [
         'attendance' => ['icon' => 'calendar', 'module' => 'attendance', 'articles' => ['take-attendance', 'add-session', 'month-grid', 'cancel-delete-session', 'timetable', 'training-groups', 'codes-rules', 'stats-ranking', 'alerts-injuries']],
         'coaches' => ['icon' => 'members', 'module' => 'coaches', 'articles' => ['add-coach', 'coach-presence', 'coach-page', 'pay-coach', 'presence-sheet', 'link-old-names']],
         'finance' => ['icon' => 'money', 'module' => 'transactions', 'articles' => ['record-transaction', 'find-export-import', 'cancel-transaction', 'transaction-history', 'move-money', 'caisses', 'season', 'dashboard-report']],
+        'services' => ['icon' => 'bus', 'module' => 'services', 'articles' => ['add-service', 'record-trips', 'pay-service']],
         'settings' => ['icon' => 'settings', 'module' => null, 'articles' => ['club-identity', 'add-branch', 'add-category', 'branch-documents', 'create-user', 'roles-rights', 'manage-users', 'log-in-as-activity']],
         'equipment' => ['icon' => 'equipment', 'module' => 'equipment', 'articles' => ['equipment-lists', 'add-catalog', 'receive-stock', 'lend-assign', 'return-equipment', 'damage-repair-lost', 'import-export', 'stock-take', 'inventory-report']],
         'board' => ['icon' => 'board', 'module' => 'board', 'articles' => ['roles-committees', 'terms', 'add-member', 'committee-seats', 'former-remove-member', 'schedule-meeting', 'meeting-minutes', 'cancel-delete-meeting']],

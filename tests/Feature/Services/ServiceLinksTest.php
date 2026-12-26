@@ -93,6 +93,30 @@ class ServiceLinksTest extends TestCase
     }
 
     #[Test]
+    public function a_game_label_keeps_a_trailing_multibyte_character_and_flags_postponed_and_multi_category_games(): void
+    {
+        $u12 = \App\Models\Category::firstOrCreate(['name' => 'U12']);
+        $u15 = \App\Models\Category::firstOrCreate(['name' => 'U15']);
+        $arabic = $this->team($u12, ['name' => 'فريقـ']);
+        $french = $this->team([$u12, $u15], ['name' => 'Équipe À']);
+        $none = $this->game($arabic, ['date' => '2026-12-22', 'opponent_id' => $this->opponent('')->id]);
+        $multi = $this->game($french, ['date' => '2026-12-22', 'opponent_id' => $this->opponent('')->id, 'status' => GameStatus::Postponed]);
+
+        $options = collect(app(ServiceLinks::class)->options('2026-12-22'))->keyBy(fn ($o) => $o['type'].':'.$o['id']);
+
+        $this->assertSame('فريقـ', $options['game:'.$none->id]['label']);
+        $this->assertSame('Équipe À', $options['game:'.$multi->id]['label']);
+        $this->assertNull($options['game:'.$multi->id]['category_id']);
+        $this->assertTrue($options['game:'.$multi->id]['cancelled']);
+
+        $supplier = Supplier::create(['name' => 'Transport Amine', 'is_active' => true]);
+        $service = Service::create(['supplier_id' => $supplier->id, 'name' => 'Bus']);
+        $trip = $service->trips()->create(['date' => '2026-12-22', 'price' => 0, 'linked_type' => 'game', 'linked_id' => $multi->id]);
+        $described = app(ServiceLinks::class)->describe(ServiceTrip::all());
+        $this->assertSame(['label' => 'Équipe À', 'state' => 'cancelled'], $described[$trip->id]);
+    }
+
+    #[Test]
     public function the_endpoint_needs_services_view_and_a_valid_date(): void
     {
         $supplier = Supplier::create(['name' => 'Transport Amine', 'is_active' => true]);

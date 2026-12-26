@@ -94,7 +94,7 @@ final class ServiceLinks
             ->orderBy('date')->orderBy('kickoff_time')->orderBy('id')->get()
             ->toBase()->map(function (Game $g) {
                 $categories = $g->team?->categories ?? collect();
-                $label = trim(($g->team?->name ?? '').' – '.($g->opponent?->name ?? ''), ' –');
+                $label = implode(' – ', array_filter([$g->team?->name, $g->opponent?->name]));
 
                 return [
                     'type' => 'game',

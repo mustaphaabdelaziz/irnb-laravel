@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Service;
+use App\Models\ServiceTrip;
+use App\Support\FiscalPeriod;
+use App\Support\Money;
+use App\Support\ServiceLookups;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Recurring services (spec 2026-12-25, P1). default_price, the expense
+ * category and every total are money: sent and saved only with Finance → view.
+ */
+class ServiceController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $money = Money::canSee($request->user());
+        $season = FiscalPeriod::currentKey();
+        $stats = ServiceTrip::query()
+            ->whereBetween('date', [FiscalPeriod::start($season)->toDateString(), FiscalPeriod::end($season)->toDateString()])
+            ->groupBy('service_id')
+            ->selectRaw('service_id, count(*) as trips, sum(price) as total')
+            ->get()->keyBy('service_id');
+        $inUse = ServiceTrip::query()->distinct()->pluck('service_id')->map(fn ($id) => (int) $id)->flip();
+
+        return Inertia::render('Services/Index', [
+            'services' => Service::query()->with('supplier:id,name')->orderBy('name')->get()
+                ->map(fn (Service $service) => [
+                    ...self::serviceProps($service, $money),
+                    'in_use' => isset($inUse[$service->id]),
+                    'season_trips' => (int) ($stats[$service->id]->trips ?? 0),
+                    ...($money ? ['season_total' => self::amount($stats[$service->id]->total ?? 0)] : []),
+                ])->values(),
+            'suppliers' => ServiceLookups::suppliers(),
+            'expenseCategories' => $money ? ServiceLookups::expenseCategories() : [],
+            ...ServiceLookups::tags(),
+            'canSeeMoney' => $money,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Service::create($this->validated($request, null));
+
+        return back()->with('success', 'flash.service_created');
+    }
+
+    public function update(Request $request, Service $service): RedirectResponse
+    {
+        $service->update($this->validated($request, $service));
+
+        return back()->with('success', 'flash.service_updated');
+    }
+
+    public function destroy(Service $service): RedirectResponse
+    {
+        if ($service->isInUse()) {
+            return back()->with('error', 'flash.service_in_use');
+        }
+
+        $service->delete();
+
+        return to_route('services.index')->with('success', 'flash.service_deleted');
+    }
+
+    public function show(Service $service): RedirectResponse
+    {
+        return to_route('services.index');
+    }
+
+    /** What every screen shows of a service; money only when allowed. */
+    public static function serviceProps(Service $service, bool $money): array
+    {
+        return [
+            'id' => $service->id,
+            'name' => $service->name,
+            'supplier_id' => $service->supplier_id,
+            'supplier_name' => $service->supplier?->name,
+            'branch_id' => $service->branch_id,
+            'category_id' => $service->category_id,
+            'group_id' => $service->group_id,
+            'is_active' => $service->is_active,
+            'notes' => $service->notes,
+            ...($money ? [
+                'default_price' => $service->default_price,
+                'finance_category_id' => $service->finance_category_id,
+            ] : []),
+        ];
+    }
+
+    /** Amounts leave the server as 2-decimal strings. */
+    public static function amount(mixed $value): string
+    {
+        return number_format((float) $value, 2, '.', '');
+    }
+
+    private function validated(Request $request, ?Service $service): array
+    {
+        $rules = [
+            'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')],
+            'name' => ['required', 'string', 'max:150'],
+            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
+            'group_id' => ['nullable', 'integer', Rule::exists('training_groups', 'id')],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+
+        if (Money::canSee($request->user())) {
+            $rules['default_price'] = ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'];
+            $rules['finance_category_id'] = ['nullable', 'integer', Rule::exists('finance_categories', 'id')->where('type', 'expense')];
+        }
+
+        $data = $request->validate($rules);
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : ($service?->is_active ?? true);
+
+        return $data;
+    }
+}

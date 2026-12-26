@@ -104,6 +104,7 @@ use App\Http\Controllers\RegistrationStatusChangeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsCenterController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SessionCoachController;
 use App\Http\Controllers\SportingStatusController;
 use App\Http\Controllers\StorageLocationController;
@@ -511,6 +512,8 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::get('/coaches/{coach}/payments/{payment}/slip', [CoachPrintController::class, 'slip'])->name('coaches.payments.slip');
         Route::delete('/coaches/{coach}/adjustments/{adjustment}', [CoachAdjustmentController::class, 'destroy'])->name('coaches.adjustments.destroy');
         Route::resource('coaches', CoachController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+        // Recurring services (spec 2026-12-25): supplier per-trip services and their trips.
+        Route::resource('services', ServiceController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::resource('activity-types', ActivityTypeController::class)->except(['show', 'create', 'edit']);
         Route::resource('game-formats', GameFormatController::class)->except(['show', 'create', 'edit']);
 

@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FinanceAccount;
+use App\Models\PaymentOrder;
 use App\Models\Service;
 use App\Models\ServiceTrip;
+use App\Services\Services\ServiceLedger;
 use App\Services\Services\ServiceLinks;
+use App\Services\Services\ServicePayments;
+use App\Support\FinanceAccountLabel;
 use App\Support\FiscalPeriod;
 use App\Support\ListFilter;
 use App\Support\Money;
@@ -81,7 +86,7 @@ class ServiceController extends Controller
     /** Link-type filter values: the three types, plus "none" for unlinked trips. */
     private const LINK_FILTER = [...ServiceTrip::LINK_TYPES, 'none'];
 
-    public function show(Request $request, Service $service, ServiceLinks $links): Response
+    public function show(Request $request, Service $service, ServiceLinks $links, ServiceLedger $ledgers): Response
     {
         $money = Money::canSee($request->user());
         $season = FiscalPeriod::currentKey();
@@ -109,6 +114,8 @@ class ServiceController extends Controller
             })
             ->orderByDesc('date')->orderByDesc('id')->get();
         $described = $links->describe($trips);
+        // Statuses come from the whole ledger, whatever the filters show (Finance → view only).
+        $ledger = $money ? $ledgers->build($service) : null;
 
         $service->load('supplier:id,name');
 
@@ -125,14 +132,36 @@ class ServiceController extends Controller
                 'category_id' => $trip->category_id,
                 'group_id' => $trip->group_id,
                 'note' => $trip->note,
-                ...($money ? ['price' => $trip->price] : []),
+                ...($money ? ['price' => $trip->price, 'paid_status' => $ledger['statuses'][$trip->id] ?? null] : []),
             ])->values(),
             'totals' => ['count' => $trips->count(), ...($money ? ['sum' => self::amount($trips->sum('price'))] : [])],
             'range' => ['from' => $from, 'to' => $to],
             'filters' => ListFilter::echo($request, $specs),
             ...ServiceLookups::tags(),
+            ...($money ? $this->moneyProps($request, $service, $ledger, $from, $to) : []),
             'canSeeMoney' => $money,
         ]);
+    }
+
+    /** The money card, the payments of the period and the Pay dialog's lists (Finance → view; paying → add). */
+    private function moneyProps(Request $request, Service $service, array $ledger, string $from, string $to): array
+    {
+        $statement = ServiceLedger::statement($ledger, $from, $to);
+        unset($statement['trips']);
+        $canPay = ServicePayments::canPay($request->user());
+
+        return [
+            'money' => ['totals' => $ledger['totals'], 'range' => $statement],
+            'canPay' => $canPay,
+            'payOptions' => $canPay ? [
+                'accounts' => FinanceAccount::selectable()
+                    ->with(['branch:id,name,name_ar,name_fr,name_en', 'category:id,name,name_ar,name_fr,name_en'])->get()
+                    ->map(fn (FinanceAccount $a) => ['id' => $a->id, 'label' => FinanceAccountLabel::for($a)])->values(),
+                'methods' => PaymentOrder::METHODS,
+                'categories' => ServiceLookups::expenseCategories($service->finance_category_id),
+                'canPaymentOrder' => $request->user()->hasPermission('payment_orders', 'add'),
+            ] : null,
+        ];
     }
 
     /** What every screen shows of a service; money only when allowed. */

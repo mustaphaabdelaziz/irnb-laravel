@@ -25,11 +25,13 @@ final class ServiceLookups
         ];
     }
 
-    /** Active suppliers, plus the one a service already names. */
-    public static function suppliers(?int $keepId = null): array
+    /** Active suppliers, plus the ones a service already names ($keep: one id or a list). */
+    public static function suppliers(int|array|null $keep = null): array
     {
+        $keepIds = array_values(array_filter(array_map('intval', (array) $keep)));
+
         return Supplier::query()
-            ->where(fn (Builder $q) => $q->where('is_active', true)->when($keepId, fn (Builder $q, int $id) => $q->orWhere('id', $id)))
+            ->where(fn (Builder $q) => $q->where('is_active', true)->when($keepIds, fn (Builder $q, array $ids) => $q->orWhereIn('id', $ids)))
             ->orderBy('name')->get(['id', 'name', 'activity'])
             ->map(fn (Supplier $s) => ['value' => $s->id, 'label' => $s->name, 'description' => (string) $s->activity])
             ->values()->all();

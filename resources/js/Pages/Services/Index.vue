@@ -57,7 +57,13 @@ const form = useForm(blank());
 function open(service = null) {
     form.clearErrors();
     if (service) {
-        form.defaults({ ...blank(), ...service, default_price: service.default_price ?? '', notes: service.notes ?? '' });
+        form.defaults({
+            ...blank(),
+            supplier_id: service.supplier_id, name: service.name, default_price: service.default_price ?? '',
+            finance_category_id: service.finance_category_id ?? null,
+            branch_id: service.branch_id, category_id: service.category_id, group_id: service.group_id,
+            notes: service.notes ?? '', is_active: service.is_active,
+        });
         form.reset();
         editing.value = service.id;
     } else {

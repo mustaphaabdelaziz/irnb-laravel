@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Services;
 
+use App\Models\Branch;
+use App\Models\Category;
 use App\Models\FinanceCategory;
 use App\Models\Role;
 use App\Models\Service;
 use App\Models\Supplier;
+use App\Models\TrainingGroup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -135,5 +138,44 @@ class ServiceCrudTest extends TestCase
         $this->actingAs($admin)->delete(route('services.destroy', $unused))
             ->assertRedirect(route('services.index'))->assertSessionHas('success', 'flash.service_deleted');
         $this->assertModelMissing($unused);
+    }
+
+    #[Test]
+    public function tags_persist_and_can_be_cleared(): void
+    {
+        $branch = Branch::create(['name' => 'Natation', 'code' => 'NA']);
+        $category = Category::create(['name' => 'U12']);
+        $group = TrainingGroup::create(['branch_id' => $branch->id, 'category_id' => $category->id, 'name' => 'G1']);
+        $admin = User::factory()->admin()->create();
+        $supplier = $this->supplier();
+
+        $this->actingAs($admin)->post(route('services.store'), [
+            'supplier_id' => $supplier->id, 'name' => 'Bus', 'default_price' => 10,
+            'branch_id' => $branch->id, 'category_id' => $category->id, 'group_id' => $group->id,
+        ]);
+        $service = Service::firstWhere('name', 'Bus');
+        $this->assertSame([$branch->id, $category->id, $group->id], [$service->branch_id, $service->category_id, $service->group_id]);
+
+        $this->actingAs($admin)->put(route('services.update', $service), [
+            'supplier_id' => $supplier->id, 'name' => 'Bus', 'default_price' => 10,
+            'branch_id' => null, 'category_id' => null, 'group_id' => null,
+        ]);
+        $service->refresh();
+        $this->assertNull($service->branch_id);
+        $this->assertNull($service->category_id);
+        $this->assertNull($service->group_id);
+    }
+
+    #[Test]
+    public function the_index_keeps_inactive_suppliers_only_when_a_service_uses_them(): void
+    {
+        $used = Supplier::create(['name' => 'Ancien transport', 'is_active' => false]);
+        $unused = Supplier::create(['name' => 'Autre ancien', 'is_active' => false]);
+        Service::create(['supplier_id' => $used->id, 'name' => 'Bus']);
+
+        $this->actingAs($this->userWith(['services' => ['view']]))->get(route('services.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('suppliers', fn ($list) => collect($list)->pluck('value')->contains($used->id)
+                    && ! collect($list)->pluck('value')->contains($unused->id)));
     }
 }

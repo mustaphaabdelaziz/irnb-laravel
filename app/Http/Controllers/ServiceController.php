@@ -38,7 +38,7 @@ class ServiceController extends Controller
                     'season_trips' => (int) ($stats[$service->id]->trips ?? 0),
                     ...($money ? ['season_total' => self::amount($stats[$service->id]->total ?? 0)] : []),
                 ])->values(),
-            'suppliers' => ServiceLookups::suppliers(),
+            'suppliers' => ServiceLookups::suppliers(Service::query()->distinct()->pluck('supplier_id')->all()),
             'expenseCategories' => $money ? ServiceLookups::expenseCategories() : [],
             ...ServiceLookups::tags(),
             'canSeeMoney' => $money,

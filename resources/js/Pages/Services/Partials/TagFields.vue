@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { groupsFor } from '@/lib/groupPicker';
+import { categoryFits, tagBranch } from '@/lib/serviceTags';
 
 // Branch → category → group, all optional (spec 2026-12-25, D8).
 const branchId = defineModel('branchId', { default: null });
@@ -19,11 +20,13 @@ const { t } = useI18n();
 const input = 'mt-1 block w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900';
 
 const categoryOptions = computed(() => categoriesForBranch(props.categories, branchId.value, [categoryId.value]));
-const groupOptions = computed(() => groupsFor(props.groups, branchId.value, categoryId.value));
+// A single-branch club hides the branch select; its groups still belong to that branch.
+const effectiveBranch = computed(() => tagBranch(props.branches, branchId.value));
+const groupOptions = computed(() => groupsFor(props.groups, effectiveBranch.value, categoryId.value));
 
 // A narrower tag that no longer fits the wider one is cleared, never guessed.
 watch(branchId, () => {
-    if (categoryId.value != null && !categoryOptions.value.some((c) => Number(c.id) === Number(categoryId.value))) categoryId.value = null;
+    if (!categoryFits(props.categories, branchId.value, categoryId.value)) categoryId.value = null;
 });
 watch([branchId, categoryId], () => {
     if (groupId.value != null && !groupOptions.value.some((g) => Number(g.id) === Number(groupId.value))) groupId.value = null;

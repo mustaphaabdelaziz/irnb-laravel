@@ -82,6 +82,12 @@ class ServiceBulkEntryTest extends TestCase
         ];
     }
 
+    /** The period every saved list was shown for. */
+    private function period(): array
+    {
+        return ['from' => '2026-01-01', 'to' => '2026-12-31'];
+    }
+
     private function bulkUrl(array $query = []): string
     {
         return route('services.bulk.create', ['service' => $this->service->id] + $query);
@@ -95,7 +101,7 @@ class ServiceBulkEntryTest extends TestCase
 
         $viewer = $this->userWith(['services' => ['view', 'edit']]);
         $this->actingAs($viewer)->get($this->bulkUrl())->assertForbidden();
-        $this->actingAs($viewer)->post(route('services.bulk.store', $this->service), ['rows' => [$this->dayRow('2026-12-01')]])->assertForbidden();
+        $this->actingAs($viewer)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [$this->dayRow('2026-12-01')]])->assertForbidden();
         $this->assertSame(0, ServiceTrip::count());
     }
 
@@ -194,7 +200,7 @@ class ServiceBulkEntryTest extends TestCase
         $away = $this->game($this->team($this->u12, ['branch_id' => $this->swim->id]), ['date' => '2026-12-19', 'side' => GameSide::Away]);
         $this->service->trips()->create(['date' => '2026-12-15', 'price' => 1500, 'linked_type' => 'training_session', 'linked_id' => $logged->id]);
 
-        $this->actingAs($user)->post(route('services.bulk.store', $this->service), ['rows' => [
+        $this->actingAs($user)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
             $this->linkedRow('training_session', $logged->id),
             $this->linkedRow('training_session', $fresh->id, ['group_id' => $this->groupA->id, 'note' => 'Aller-retour']),
             $this->linkedRow('training_session', $fresh->id), // the same row twice
@@ -223,7 +229,7 @@ class ServiceBulkEntryTest extends TestCase
     {
         $this->service->trips()->create(['date' => '2026-12-08', 'price' => 1500]);
 
-        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), ['rows' => [
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
             $this->dayRow('2026-12-01', ['note' => 'Piscine']),
             $this->dayRow('2026-12-08'),
             $this->dayRow('2026-12-03'),
@@ -243,7 +249,7 @@ class ServiceBulkEntryTest extends TestCase
         $planned = $this->trainingSession(['date' => '2026-12-15', 'state' => SessionState::Planned]);
         $home = $this->game($this->team($this->u12, ['branch_id' => $this->swim->id]), ['date' => '2026-12-19', 'side' => GameSide::Home]);
 
-        $this->actingAs(User::factory()->admin()->create())->post(route('services.bulk.store', $this->service), ['rows' => [
+        $this->actingAs(User::factory()->admin()->create())->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
             $this->linkedRow('training_session', $planned->id),
             $this->linkedRow('game', $home->id),
             $this->linkedRow('training_session', 999_999),
@@ -260,11 +266,11 @@ class ServiceBulkEntryTest extends TestCase
         $start = CarbonImmutable::parse('2026-01-01');
         $rows = fn (int $n) => array_map(fn (int $i) => ['date' => $start->addDays($i)->toDateString()], range(0, $n - 1));
 
-        $this->actingAs($user)->post(route('services.bulk.store', $this->service), ['rows' => $rows(201)])
+        $this->actingAs($user)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => $rows(201)])
             ->assertSessionHasErrors('rows');
         $this->assertSame(0, ServiceTrip::count());
 
-        $this->actingAs($user)->post(route('services.bulk.store', $this->service), ['rows' => $rows(200)])
+        $this->actingAs($user)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => $rows(200)])
             ->assertSessionHas('success', ['key' => 'flash.service_trips_added', 'params' => ['count' => 200]]);
         $this->assertSame(200, ServiceTrip::count());
     }
@@ -274,11 +280,11 @@ class ServiceBulkEntryTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->post(route('services.bulk.store', $this->service), ['rows' => [['date' => '2026-12-01']]])
+        $this->actingAs($admin)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [['date' => '2026-12-01']]])
             ->assertSessionHasErrors('rows.0.price');
-        $this->actingAs($admin)->post(route('services.bulk.store', $this->service), ['rows' => [['date' => '2026-12-01', 'price' => 1, 'linked_type' => 'game']]])
+        $this->actingAs($admin)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [['date' => '2026-12-01', 'price' => 1, 'linked_type' => 'game']]])
             ->assertSessionHasErrors('rows.0.linked_id');
-        $this->actingAs($admin)->post(route('services.bulk.store', $this->service), ['rows' => [['date' => '2026-12-01', 'price' => 1, 'linked_type' => 'activity', 'linked_id' => 1]]])
+        $this->actingAs($admin)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [['date' => '2026-12-01', 'price' => 1, 'linked_type' => 'activity', 'linked_id' => 1]]])
             ->assertSessionHasErrors('rows.0.linked_type');
         $this->assertSame(0, ServiceTrip::count());
     }
@@ -300,12 +306,80 @@ class ServiceBulkEntryTest extends TestCase
             }
         });
 
-        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), ['rows' => [
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
             $this->linkedRow('training_session', $first->id),
             $this->linkedRow('training_session', $second->id),
         ]])->assertSessionHas('error', 'flash.service_trips_conflict');
 
         // The first trip and the clashing row are both rolled back.
+        $this->assertSame(0, ServiceTrip::count());
+    }
+
+    #[Test]
+    public function an_inactive_service_refuses_the_page_and_the_save(): void
+    {
+        $this->service->update(['is_active' => false]);
+        $user = $this->userWith(['services' => ['view', 'add']]);
+
+        $this->actingAs($user)->get($this->bulkUrl())
+            ->assertRedirect(route('services.show', $this->service))
+            ->assertSessionHas('error', 'flash.service_inactive');
+        $this->actingAs($user)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [$this->dayRow('2026-12-01')]])
+            ->assertSessionHas('error', 'flash.service_inactive');
+        $this->assertSame(0, ServiceTrip::count());
+    }
+
+    #[Test]
+    public function weekday_rows_outside_the_listed_period_are_skipped(): void
+    {
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), [
+            'from' => '2026-12-01', 'to' => '2026-12-10',
+            'rows' => [$this->dayRow('2026-12-01'), $this->dayRow('2026-12-10'), $this->dayRow('2026-11-30'), $this->dayRow('2026-12-11')],
+        ])->assertSessionHas('success', ['key' => 'flash.service_trips_added_skipped', 'params' => ['count' => 2, 'skipped' => 2]]);
+
+        $this->assertSame(['2026-12-01', '2026-12-10'], ServiceTrip::orderBy('date')->pluck('date')->all());
+    }
+
+    #[Test]
+    public function the_same_date_twice_makes_one_trip_and_the_period_is_required(): void
+    {
+        $user = $this->userWith(['services' => ['view', 'add']]);
+
+        $this->actingAs($user)->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [$this->dayRow('2026-12-01'), $this->dayRow('2026-12-01')]])
+            ->assertSessionHas('success', ['key' => 'flash.service_trips_added_skipped', 'params' => ['count' => 1, 'skipped' => 1]]);
+        $this->assertSame(1, ServiceTrip::count());
+
+        $this->actingAs($user)->post(route('services.bulk.store', $this->service), ['rows' => [$this->dayRow('2026-12-02')]])
+            ->assertSessionHasErrors(['from', 'to']);
+    }
+
+    #[Test]
+    public function a_link_logged_on_another_service_is_still_allowed(): void
+    {
+        $other = Service::create(['supplier_id' => $this->service->supplier_id, 'name' => 'Autre bus', 'default_price' => 10]);
+        $item = $this->trainingSession(['date' => '2026-12-15']);
+        $other->trips()->create(['date' => '2026-12-15', 'price' => 10, 'linked_type' => 'training_session', 'linked_id' => $item->id]);
+
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
+            $this->linkedRow('training_session', $item->id),
+        ]])->assertSessionHas('success', ['key' => 'flash.service_trips_added', 'params' => ['count' => 1]]);
+        $this->assertSame(1, $this->service->trips()->count());
+    }
+
+    #[Test]
+    public function an_array_where_a_date_is_expected_is_a_validation_error(): void
+    {
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))
+            ->get($this->bulkUrl(['mode' => 'linked', 'from' => ['x'], 'to' => '2026-12-10']))
+            ->assertSessionHasErrors('from');
+    }
+
+    #[Test]
+    public function a_negative_price_is_refused(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->post(route('services.bulk.store', $this->service), $this->period() + ['rows' => [
+            $this->dayRow('2026-12-01', ['price' => -1]),
+        ]])->assertSessionHasErrors('rows.0.price');
         $this->assertSame(0, ServiceTrip::count());
     }
 }

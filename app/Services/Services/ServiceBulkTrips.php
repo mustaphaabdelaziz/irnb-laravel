@@ -119,6 +119,7 @@ final class ServiceBulkTrips
     /**
      * Saves the ticked rows in one transaction. Every row is re-checked:
      * - a linked row needs a still-eligible session or match, and takes its date;
+     * - an unlinked row must fall inside [$from, $to];
      * - a row already logged, or repeated in the request, is skipped.
      * The unique index service_trips_link_unique is the last guard: a clash throws
      * UniqueConstraintViolationException and nothing is saved.
@@ -126,9 +127,9 @@ final class ServiceBulkTrips
      * @param  list<array<string, mixed>>  $rows  validated rows (linked_type, linked_id, date, tags, note, price)
      * @return array{created: int, skipped: int}
      */
-    public function save(Service $service, array $rows, User $by, bool $money): array
+    public function save(Service $service, array $rows, User $by, bool $money, ?string $from = null, ?string $to = null): array
     {
-        return DB::transaction(function () use ($service, $rows, $by, $money) {
+        return DB::transaction(function () use ($service, $rows, $by, $money, $from, $to) {
             // Two bulk saves on one service queue up (MySQL); SQLite ignores the lock.
             Service::query()->whereKey($service->id)->lockForUpdate()->first();
 
@@ -155,7 +156,8 @@ final class ServiceBulkTrips
                 } else {
                     $id = null;
                     $date = (string) $row['date'];
-                    if (isset($takenDates[$date])) {
+                    // An unlinked row outside the listed period is not one the user was shown.
+                    if (($from !== null && $date < $from) || ($to !== null && $date > $to) || isset($takenDates[$date])) {
                         continue;
                     }
                     $takenDates[$date] = true;

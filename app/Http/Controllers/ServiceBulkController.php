@@ -24,8 +24,12 @@ use Inertia\Response;
  */
 class ServiceBulkController extends Controller
 {
-    public function create(Request $request, Service $service, ServiceBulkTrips $bulk): Response
+    public function create(Request $request, Service $service, ServiceBulkTrips $bulk): Response|RedirectResponse
     {
+        if (! $service->is_active) {
+            return to_route('services.show', $service)->with('error', 'flash.service_inactive');
+        }
+
         $money = Money::canSee($request->user());
         $query = $this->query($request, $service);
         $service->load('supplier:id,name');
@@ -42,12 +46,19 @@ class ServiceBulkController extends Controller
 
     public function store(Request $request, Service $service, ServiceBulkTrips $bulk): RedirectResponse
     {
+        if (! $service->is_active) {
+            return back()->with('error', 'flash.service_inactive');
+        }
+
         $money = Money::canSee($request->user());
         $rules = [
+            // The period the rows were listed for: an unlinked row outside it is skipped.
+            'from' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
+            'to' => ['bail', 'required', 'string', 'date_format:Y-m-d', Rule::when(is_string($request->input('from')), 'after_or_equal:from'), $this->periodRule($request)],
             'rows' => ['required', 'array', 'min:1', 'max:'.ServiceBulkTrips::MAX_ROWS],
             'rows.*.linked_type' => ['nullable', Rule::in(ServiceBulkTrips::LINK_TYPES)],
             'rows.*.linked_id' => ['nullable', 'required_with:rows.*.linked_type', 'integer'],
-            'rows.*.date' => ['required', 'date_format:Y-m-d'],
+            'rows.*.date' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
             'rows.*.branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
             'rows.*.category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'rows.*.group_id' => ['nullable', 'integer', Rule::exists('training_groups', 'id')],
@@ -62,7 +73,7 @@ class ServiceBulkController extends Controller
         ]);
 
         try {
-            ['created' => $created, 'skipped' => $skipped] = $bulk->save($service, $data['rows'], $request->user(), $money);
+            ['created' => $created, 'skipped' => $skipped] = $bulk->save($service, $data['rows'], $request->user(), $money, $data['from'], $data['to']);
         } catch (UniqueConstraintViolationException) {
             return back()->with('error', 'flash.service_trips_conflict');
         }
@@ -76,6 +87,19 @@ class ServiceBulkController extends Controller
             : ['key' => 'flash.service_trips_added_skipped', 'params' => ['count' => $created, 'skipped' => $skipped]]);
     }
 
+    /** At most MAX_DAYS days, from and to included. */
+    private function periodRule(Request $request): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($request) {
+            $utc = new DateTimeZone('UTC');
+            $start = DateTimeImmutable::createFromFormat('!Y-m-d', is_string($request->input('from')) ? $request->input('from') : '', $utc);
+            $end = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $value, $utc);
+            if ($start && $end && $start->diff($end)->days >= ServiceBulkTrips::MAX_DAYS) {
+                $fail(UiLang::get('svc.bulk_period_too_long'));
+            }
+        };
+    }
+
     /**
      * The page's query. With no mode yet, the scope starts from the service's
      * default tags; once the user asks for a list, an empty scope field means "all".
@@ -86,17 +110,10 @@ class ServiceBulkController extends Controller
     {
         $data = $request->validate([
             'mode' => ['nullable', Rule::in(ServiceBulkTrips::MODES)],
-            'from' => ['required_with:mode', 'nullable', 'date_format:Y-m-d'],
+            'from' => ['bail', 'required_with:mode', 'nullable', 'string', 'date_format:Y-m-d'],
             'to' => [
-                'bail', 'required_with:mode', 'nullable', 'date_format:Y-m-d', 'after_or_equal:from',
-                function (string $attribute, mixed $value, Closure $fail) use ($request) {
-                    $utc = new DateTimeZone('UTC');
-                    $start = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $request->input('from'), $utc);
-                    $end = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $value, $utc);
-                    if ($start && $end && $start->diff($end)->days >= ServiceBulkTrips::MAX_DAYS) {
-                        $fail(UiLang::get('svc.bulk_period_too_long'));
-                    }
-                },
+                'bail', 'required_with:mode', 'nullable', 'string', 'date_format:Y-m-d', Rule::when(is_string($request->input('from')), 'after_or_equal:from'),
+                $this->periodRule($request),
             ],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],

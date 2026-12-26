@@ -14,6 +14,8 @@ const props = defineProps({
     branches: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
     groups: { type: Array, default: () => [] },
+    // The empty choice's text: "— None —" on a trip, "— All —" in a list scope.
+    emptyLabel: { type: String, default: '' },
 });
 
 const { t } = useI18n();
@@ -39,21 +41,21 @@ watch([branchId, categoryId], () => {
         <label v-if="branches.length > 1" class="block text-sm">
             <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('svc.branch') }}</span>
             <select v-model="branchId" :class="input">
-                <option :value="null">{{ t('svc.no_tag') }}</option>
+                <option :value="null">{{ emptyLabel || t('svc.no_tag') }}</option>
                 <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
             </select>
         </label>
         <label class="block text-sm">
             <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('svc.category') }}</span>
             <select v-model="categoryId" :class="input">
-                <option :value="null">{{ t('svc.no_tag') }}</option>
+                <option :value="null">{{ emptyLabel || t('svc.no_tag') }}</option>
                 <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
         </label>
         <label v-if="groupOptions.length" class="block text-sm">
             <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('svc.group') }}</span>
             <select v-model="groupId" :class="input">
-                <option :value="null">{{ t('svc.no_tag') }}</option>
+                <option :value="null">{{ emptyLabel || t('svc.no_tag') }}</option>
                 <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.name }}</option>
             </select>
         </label>

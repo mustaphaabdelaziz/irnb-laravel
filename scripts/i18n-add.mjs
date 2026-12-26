@@ -38,7 +38,13 @@ for (const locale of locales) {
     const before = entries.findIndex(([k]) => k > key);
     entries.splice(before === -1 ? entries.length : before, 0, [key, values[locale]]);
   }
-  writeFileSync(path, JSON.stringify(Object.fromEntries(entries), null, 4) + '\n');
+  // Bidi controls (isolates, marks, embeddings) stay as \uXXXX escapes, as the
+  // catalogs already hold them: raw, they are invisible and easy to lose in review.
+  const json = JSON.stringify(Object.fromEntries(entries), null, 4).replace(
+    /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,
+    (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'),
+  );
+  writeFileSync(path, json + '\n');
 }
 
 console.log(`✓ ${Object.keys(additions).length} key(s) written to ar/en/fr`);

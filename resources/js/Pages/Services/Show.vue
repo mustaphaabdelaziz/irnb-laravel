@@ -89,7 +89,10 @@ const linkText = (trip) => (trip.linked_type ? (trip.link_label ?? t(`svc.link_t
                     <Link :href="route('services.index')" class="text-sm text-primary-700 hover:underline dark:text-primary-300">{{ t('svc.back') }}</Link>
                     <h1 class="truncate text-xl font-bold text-slate-900 dark:text-slate-100">{{ service.name }}</h1>
                 </div>
-                <PrimaryButton v-if="can('services', 'add') && service.is_active" data-help="svc-add-trip" @click="openTrip()">{{ t('svc.add_trip') }}</PrimaryButton>
+                <div v-if="can('services', 'add') && service.is_active" class="flex flex-wrap items-center gap-2">
+                    <IconButton :href="route('services.bulk.create', service.id)" icon="calendar" :label="t('svc.bulk_add')" data-help="svc-bulk-add" />
+                    <PrimaryButton data-help="svc-add-trip" @click="openTrip()">{{ t('svc.add_trip') }}</PrimaryButton>
+                </div>
             </div>
         </template>
 

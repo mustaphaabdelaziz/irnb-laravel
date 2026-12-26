@@ -31,8 +31,8 @@ Le fournisseur doit déjà figurer dans la liste des fournisseurs.
 Tapez le « Prix par défaut du trajet » et choisissez la « Catégorie de dépense ». Ces deux champs ne s'affichent qu'avec le droit de voir « Finances ».
 :::
 
-:::step Choisissez les « Étiquettes par défaut »
-Branche, catégorie et groupe sont facultatifs. Chaque nouveau trajet les reprend.
+:::step Cochez les « Étiquettes »
+Branches, catégories et groupes sont facultatifs, et vous pouvez en cocher plusieurs. Exemple : le même bus transporte le groupe 1 puis le groupe 2 des juniors, puis les seniors, et aussi les catégories du football. Un nouveau trajet ne reprend une branche, une catégorie ou un groupe que s'il est le seul coché.
 :::
 
 :::step Cliquez « Enregistrer »
@@ -40,7 +40,7 @@ Le service apparaît dans la liste.
 :::
 
 :::tip
-Un même fournisseur peut avoir plusieurs services : créez-en un par bus ou par branche.
+Un même fournisseur peut avoir plusieurs services : créez-en un par bus. Un même bus peut servir plusieurs branches.
 :::
 
 Un service qui a des trajets ou des paiements ne se supprime pas. Désactivez-le en décochant « Actif ».

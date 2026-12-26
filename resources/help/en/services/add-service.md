@@ -31,8 +31,8 @@ The supplier must already be in the suppliers list.
 Type the “Default price per trip” and choose the “Expense category”. Both fields show only with the right to view “Finance”.
 :::
 
-:::step Choose the “Default tags”
-Branch, category and group are optional. Each new trip takes them.
+:::step Tick the “Tags”
+Branches, categories and groups are optional, and you can tick several. Example: the same bus carries group 1 then group 2 of the juniors, then the seniors, and also the football categories. A new trip takes a branch, category or group only when it is the only one ticked.
 :::
 
 :::step Click “Save”
@@ -40,7 +40,7 @@ The service appears in the list.
 :::
 
 :::tip
-One supplier can have several services: create one per bus or per branch.
+One supplier can have several services: create one per bus. One bus can serve several branches.
 :::
 
 A service with trips or payments is not deleted. Untick “Active” to deactivate it.

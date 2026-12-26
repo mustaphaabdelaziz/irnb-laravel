@@ -438,7 +438,7 @@
     "svc.finance_category": "Catégorie de dépense",
     "svc.no_category": "Sans catégorie",
     "svc.default_tags": "Étiquettes",
-    "svc.tags_hint": "Vous pouvez en cocher plusieurs. Un nouveau trajet ne reprend une branche, une catégorie ou un groupe que s’il est le seul coché ; modifiable.",
+    "svc.tags_hint": "Vous pouvez en cocher plusieurs. Un nouveau trajet reprend ce qui est seul coché ; un groupe seul apporte sa catégorie et sa branche. Modifiable.",
     "svc.branch": "Branche",
     "svc.category": "Catégorie",
     "svc.group": "Groupe",

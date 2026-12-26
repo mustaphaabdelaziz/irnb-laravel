@@ -32,7 +32,7 @@ Type the “Default price per trip” and choose the “Expense category”. Bot
 :::
 
 :::step Tick the “Tags”
-Branches, categories and groups are optional, and you can tick several. Example: the same bus carries group 1 then group 2 of the juniors, then the seniors, and also the football categories. A new trip takes a branch, category or group only when it is the only one ticked.
+Branches, categories and groups are optional, and you can tick several. Example: the same bus carries group 1 then group 2 of the juniors, then the seniors, and also the football categories. A new trip takes the branch, category or group when it is the only one ticked. A single group brings its category and branch.
 :::
 
 :::step Click “Save”

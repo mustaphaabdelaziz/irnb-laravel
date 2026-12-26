@@ -438,7 +438,7 @@
     "svc.finance_category": "Expense category",
     "svc.no_category": "No category",
     "svc.default_tags": "Tags",
-    "svc.tags_hint": "You can tick several. A new trip takes a branch, category or group only when it is the only one ticked; you can change it.",
+    "svc.tags_hint": "You can tick several. A new trip takes what is the only one ticked; a single group brings its category and branch. You can change them.",
     "svc.branch": "Branch",
     "svc.category": "Category",
     "svc.group": "Group",

@@ -32,7 +32,7 @@ Tapez le « Prix par défaut du trajet » et choisissez la « Catégorie de dép
 :::
 
 :::step Cochez les « Étiquettes »
-Branches, catégories et groupes sont facultatifs, et vous pouvez en cocher plusieurs. Exemple : le même bus transporte le groupe 1 puis le groupe 2 des juniors, puis les seniors, et aussi les catégories du football. Un nouveau trajet ne reprend une branche, une catégorie ou un groupe que s'il est le seul coché.
+Branches, catégories et groupes sont facultatifs, et vous pouvez en cocher plusieurs. Exemple : le même bus transporte le groupe 1 puis le groupe 2 des juniors, puis les seniors, et aussi les catégories du football. Un nouveau trajet reprend la branche, la catégorie ou le groupe s'il est le seul coché. Un groupe seul apporte sa catégorie et sa branche.
 :::
 
 :::step Cliquez « Enregistrer »

@@ -42,7 +42,7 @@ const amountLocked = computed(() => props.coachLocked || !!props.moneyLock);
 // A change line (spec 2026-12-18, P5) also keeps its caisse, method, player and date:
 // the change ledger pairs it, and the server ignores those fields.
 const changeLocked = computed(() => props.moneyLock === 'change');
-const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment', change: 'tx.locked_by_change' })[props.moneyLock] || null);
+const lockHint = computed(() => ({ payment_order: 'tx.locked_by_payment_order', equipment: 'tx.locked_by_equipment', service: 'tx.locked_by_service', change: 'tx.locked_by_change' })[props.moneyLock] || null);
 
 // Today on the user's clock: toISOString() is UTC, a day behind before 1 AM in Algeria.
 const today = localToday;

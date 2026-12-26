@@ -11,6 +11,7 @@ use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
 use App\Models\FiscalYear;
 use App\Models\PaymentOrder;
+use App\Models\ServicePayment;
 use App\Models\Player;
 use App\Models\Supplier;
 use App\Models\Transaction;
@@ -587,18 +588,20 @@ class TransactionController extends Controller
                 'params' => ['reference' => PaymentOrder::where('transaction_id', $transaction->id)->first()?->reference ?? ''],
             ],
             'equipment' => 'flash.transaction_locked_equipment',
+            'service' => 'flash.transaction_locked_service',
             'change' => 'flash.transaction_locked_change',
             default => null,
         };
     }
 
-    /** Which module holds this expense by its id, besides a coach payment: 'payment_order', 'equipment' or null. */
+    /** Which module holds this expense by its id, besides a coach payment: 'payment_order', 'equipment', 'service', 'change' or null. */
     private function moneyLock(Transaction $transaction): ?string
     {
         return match (true) {
             $transaction->isChangeLocked() => 'change',
             PaymentOrder::where('transaction_id', $transaction->id)->exists() => 'payment_order',
             EquipmentItem::where('purchase_transaction_id', $transaction->id)->exists() => 'equipment',
+            ServicePayment::where('transaction_id', $transaction->id)->exists() => 'service',
             default => null,
         };
     }

@@ -9,10 +9,12 @@ use App\Support\FiscalPeriod;
 use App\Support\ListFilter;
 use App\Support\Money;
 use App\Support\ServiceLookups;
+use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -177,6 +179,10 @@ class ServiceController extends Controller
         }
 
         $data = $request->validate($rules);
+        // Its payments went to this supplier: the service keeps it (spec 2026-12-25, P3).
+        if ($service !== null && (int) $data['supplier_id'] !== (int) $service->supplier_id && $service->payments()->exists()) {
+            throw ValidationException::withMessages(['supplier_id' => UiLang::get('svc.supplier_locked')]);
+        }
         $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : ($service?->is_active ?? true);
 
         return $data;

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Service;
 use App\Models\ServiceTrip;
+use App\Services\Services\ServiceLedger;
 use App\Services\Services\ServiceLinks;
+use App\Support\LedgerCover;
 use App\Support\Money;
 use App\Support\UiLang;
 use Closure;
@@ -12,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A service's trips, recorded by hand (spec 2026-12-25, P1). The price is
@@ -33,15 +36,25 @@ class ServiceTripController extends Controller
         return back()->with('success', 'flash.service_trip_created');
     }
 
-    public function update(Request $request, Service $service, ServiceTrip $trip): RedirectResponse
+    public function update(Request $request, Service $service, ServiceTrip $trip, ServiceLedger $ledgers): RedirectResponse
     {
-        $trip->update($this->validated($request, $service, $trip));
+        $data = $this->validated($request, $service, $trip);
+        // A payment covers it: that payment paid this price (spec 2026-12-25, P3). Date, link, tags and note still change.
+        if (array_key_exists('price', $data) && LedgerCover::cents($data['price']) !== LedgerCover::cents($trip->price) && $ledgers->isCovered($service, $trip)) {
+            throw ValidationException::withMessages(['price' => UiLang::get('svc.price_locked_paid')]);
+        }
+        $trip->update($data);
 
         return back()->with('success', 'flash.service_trip_updated');
     }
 
-    public function destroy(Service $service, ServiceTrip $trip): RedirectResponse
+    public function destroy(Service $service, ServiceTrip $trip, ServiceLedger $ledgers): RedirectResponse
     {
+        // A counted payment covers it, even partly: it stays (cancel the payment first). P1 left this guard for P3.
+        if ($ledgers->isCovered($service, $trip)) {
+            return back()->with('error', 'flash.service_trip_paid');
+        }
+
         $trip->delete();
 
         return back()->with('success', 'flash.service_trip_deleted');

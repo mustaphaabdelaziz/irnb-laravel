@@ -4,6 +4,7 @@ namespace App\Http\Requests\PaymentOrder;
 
 use App\Models\PaymentOrder;
 use App\Models\PurchaseOrder;
+use App\Models\ServicePayment;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -36,6 +37,9 @@ class SavePaymentOrderRequest extends FormRequest
         // Coach orders are made only by Pay on the coach page, which records the coach
         // payment with them: here a coach is kept on an order that already pays him, never chosen.
         $coachOrder = $order instanceof PaymentOrder && $order->beneficiary_type === 'coach' ? $order : null;
+        // A service's order is made by Pay on the service page, which records the service
+        // payment with it: its supplier is kept, never changed here (spec 2026-12-25, P3).
+        $serviceOrder = $order instanceof PaymentOrder && ServicePayment::locksOrder($order) ? $order : null;
 
         return [
             'order_date' => ['required', 'date'],
@@ -51,7 +55,7 @@ class SavePaymentOrderRequest extends FormRequest
                         ->when($current, fn ($query, $id) => $query->orWhere('id', $id)))),
             ],
             'payment_method' => ['nullable', Rule::in(PaymentOrder::METHODS)],
-            'beneficiary_type' => ['nullable', Rule::in(PaymentOrder::BENEFICIARY_TYPES), function (string $attribute, mixed $value, Closure $fail) use ($coachOrder) {
+            'beneficiary_type' => ['nullable', Rule::in(PaymentOrder::BENEFICIARY_TYPES), function (string $attribute, mixed $value, Closure $fail) use ($coachOrder, $serviceOrder) {
                 if ($value === 'coach' && $coachOrder === null) {
                     $fail(__('validation.coach_order_from_coach_page'));
                 }
@@ -59,15 +63,22 @@ class SavePaymentOrderRequest extends FormRequest
                 if ($coachOrder !== null && $value !== 'coach') {
                     $fail(__('validation.coach_payment_payee_locked'));
                 }
+                // A service's order stays a supplier order.
+                if ($serviceOrder !== null && $value !== 'supplier') {
+                    $fail(__('validation.service_payment_payee_locked'));
+                }
             }],
             'beneficiary_id' => [
                 // On a coach order a missing coach is the lock's business (PaymentOrderService),
                 // so it never reads as a bare "required" error.
-                'nullable', ...($coachOrder === null ? ['required_with:beneficiary_type'] : []), 'integer',
+                'nullable', ...($coachOrder === null && $serviceOrder === null ? ['required_with:beneficiary_type'] : []), 'integer',
                 ...($table === 'coaches' ? [Rule::exists('coaches', 'id')->where('is_paid', true)] : ($table ? [Rule::exists($table, 'id')] : [])),
-                function (string $attribute, mixed $value, Closure $fail) use ($coachOrder) {
+                function (string $attribute, mixed $value, Closure $fail) use ($coachOrder, $serviceOrder) {
                     if ($this->input('beneficiary_type') === 'coach' && $coachOrder !== null && (int) $value !== (int) $coachOrder->beneficiary_id) {
                         $fail(__('validation.coach_payment_payee_locked'));
+                    }
+                    if ($this->input('beneficiary_type') === 'supplier' && $serviceOrder !== null && (int) $value !== (int) $serviceOrder->beneficiary_id) {
+                        $fail(__('validation.service_payment_payee_locked'));
                     }
                 },
             ],

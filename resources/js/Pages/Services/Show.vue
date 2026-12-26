@@ -152,11 +152,11 @@ const referenceHref = (p) => {
                     </div>
                 </div>
                 <div class="mt-3 flex flex-wrap gap-2 text-sm">
-                    <span v-for="[key, value] in totalChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(label) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
+                    <span v-for="[key, value] in totalChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(`svc.money.${key}`) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
                 </div>
                 <p class="mt-3 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('svc.money.period') }}</p>
                 <div class="mt-1 flex flex-wrap gap-2 text-sm">
-                    <span v-for="[key, label, value] in periodChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(`svc.money.${key}`) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
+                    <span v-for="[key, label, value] in periodChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(label) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
                 </div>
             </section>
 

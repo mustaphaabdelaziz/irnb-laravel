@@ -363,7 +363,7 @@
     "svc.bulk_edit_tags": "Modifier les étiquettes",
     "svc.bulk_first_ticked": "Seules les {max} premières lignes sont cochées ({max} trajets au plus par enregistrement) : enregistrez-les, puis affichez de nouveau la liste pour le reste.",
     "svc.bulk_hint_linked": "Les séances tenues et les matchs à l'extérieur ou sur terrain neutre de ce périmètre. Les matchs à domicile sont exclus.",
-    "svc.bulk_hint_weekdays": "Un trajet sans lien par jour correspondant. Il ne reprend la branche, la catégorie ou le groupe du service que si le service n’en liste qu’un seul.",
+    "svc.bulk_hint_weekdays": "Un trajet sans lien par jour correspondant. Il reprend ce qui est seul dans le service ; un groupe seul apporte sa catégorie et sa branche.",
     "svc.bulk_item": "Séance ou match",
     "svc.bulk_logged": "Déjà enregistré",
     "svc.bulk_mode_linked": "Depuis les séances et les matchs",

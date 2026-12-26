@@ -363,7 +363,7 @@
     "svc.bulk_edit_tags": "Edit tags",
     "svc.bulk_first_ticked": "Only the first {max} rows are ticked (at most {max} trips per save): save them, then show the list again for the rest.",
     "svc.bulk_hint_linked": "Held training sessions and away or neutral-ground matches of this scope. Home matches are left out.",
-    "svc.bulk_hint_weekdays": "One unlinked trip per matching day. It takes the service's branch, category or group only where the service lists a single one.",
+    "svc.bulk_hint_weekdays": "One unlinked trip per matching day. It takes what the service lists only one of; a single group brings its category and branch.",
     "svc.bulk_item": "Session or match",
     "svc.bulk_logged": "Already logged",
     "svc.bulk_mode_linked": "From sessions and matches",

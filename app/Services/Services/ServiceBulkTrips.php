@@ -104,7 +104,7 @@ final class ServiceBulkTrips
         ], array_slice($items, 0, self::MAX_PREVIEW + 1));
     }
 
-    /** @return list<array<string, mixed>> one unlinked row per ticked weekday; a tag only where the service lists exactly one */
+    /** @return list<array<string, mixed>> one unlinked row per ticked weekday, tagged as a new trip is (Service::prefillTags) */
     public function weekdayRows(Service $service, string $from, string $to, array $weekdays): array
     {
         $logged = $this->loggedDates($service);

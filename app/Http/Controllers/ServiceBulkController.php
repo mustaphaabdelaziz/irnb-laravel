@@ -108,7 +108,7 @@ class ServiceBulkController extends Controller
 
     /**
      * The page's query. With no mode yet, the scope starts from the service's
-     * lists — a tag only where its list holds exactly one; once the user asks
+     * lists, as a new trip is (Service::prefillTags); once the user asks
      * for a list, an empty scope field means "all".
      *
      * @return array{mode: ?string, from: string, to: string, branch_id: ?int, category_id: ?int, group_id: ?int, weekdays: list<int>}

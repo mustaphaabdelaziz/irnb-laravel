@@ -129,7 +129,7 @@ class ServiceBulkEntryTest extends TestCase
     }
 
     #[Test]
-    public function the_default_scope_takes_a_tag_only_when_the_service_lists_exactly_one(): void
+    public function the_default_scope_prefills_coherent_tags_from_single_lists(): void
     {
         $foot = Branch::create(['name' => 'Football']);
         $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
@@ -138,9 +138,10 @@ class ServiceBulkEntryTest extends TestCase
         $this->service->groups()->sync([$this->groupA->id]);
         $user = $this->userWith(['services' => ['view', 'add']]);
 
+        // Two branches listed, one category and one group: the branch comes from the category.
         $this->actingAs($user)->get($this->bulkUrl())
             ->assertInertia(fn (Assert $page) => $page
-                ->where('query.branch_id', null)
+                ->where('query.branch_id', $this->swim->id)
                 ->where('query.category_id', $this->u12->id)
                 ->where('query.group_id', $this->groupA->id)
                 ->where('service.branch_ids', [$this->swim->id, $foot->id]));
@@ -150,6 +151,16 @@ class ServiceBulkEntryTest extends TestCase
         $this->actingAs($user)->get($this->bulkUrl())
             ->assertInertia(fn (Assert $page) => $page
                 ->where('query.branch_id', null)
+                ->where('query.category_id', null)
+                ->where('query.group_id', null));
+
+        // A single category of another branch than the single branch: dropped, with the group.
+        $this->service->branches()->sync([$foot->id]);
+        $this->service->categories()->sync([$this->u12->id]);
+        $this->service->groups()->sync([$this->groupA->id]);
+        $this->actingAs($user)->get($this->bulkUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('query.branch_id', $foot->id)
                 ->where('query.category_id', null)
                 ->where('query.group_id', null));
     }

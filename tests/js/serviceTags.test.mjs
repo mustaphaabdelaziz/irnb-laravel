@@ -121,3 +121,31 @@ test('unticking drops only the ticks that fitted before and no longer fit', asyn
     // 4 never fitted (a stored inactive category): it stays.
     assert.deepEqual(keptTicks([1, 2, 4], (id) => before.has(id), (id) => now.has(id)), [1, 4]);
 });
+
+// The same rules as Service::prefillTags() (PHP): every prefilled tag is one the pickers show.
+const tagLookups = {
+    categories: [{ id: 5, branch_id: 1 }, { id: 6, branch_id: 1 }, { id: 7, branch_id: null }],
+    groups: [{ id: 9, branch_id: 1, category_id: 5 }, { id: 10, branch_id: 1, category_id: 6 }],
+};
+
+test('a single group brings its category and branch', async () => {
+    const { prefillTags } = await import('../../resources/js/lib/serviceTags.js');
+    assert.deepEqual(prefillTags({ branch_ids: [], category_ids: [], group_ids: [9] }, tagLookups), { branch_id: 1, category_id: 5, group_id: 9 });
+    assert.deepEqual(prefillTags({ branch_ids: [1, 2], category_ids: [5, 6], group_ids: [9] }, tagLookups), { branch_id: 1, category_id: 5, group_id: 9 });
+});
+
+test('a single category brings its branch; several of each prefill nothing', async () => {
+    const { prefillTags } = await import('../../resources/js/lib/serviceTags.js');
+    assert.deepEqual(prefillTags({ branch_ids: [1, 2], category_ids: [6], group_ids: [9, 10] }, tagLookups), { branch_id: 1, category_id: 6, group_id: null });
+    assert.deepEqual(prefillTags({ branch_ids: [1, 2], category_ids: [5, 6], group_ids: [9, 10] }, tagLookups), { branch_id: null, category_id: null, group_id: null });
+    assert.deepEqual(prefillTags({}, tagLookups), { branch_id: null, category_id: null, group_id: null });
+});
+
+test('mismatching single tags are dropped, an owner-less category fits any branch', async () => {
+    const { prefillTags } = await import('../../resources/js/lib/serviceTags.js');
+    // The category belongs to branch 1, the only branch listed is 2: category and group go.
+    assert.deepEqual(prefillTags({ branch_ids: [2], category_ids: [5], group_ids: [9] }, tagLookups), { branch_id: 2, category_id: null, group_id: null });
+    // The group belongs to another category: only the group goes.
+    assert.deepEqual(prefillTags({ branch_ids: [], category_ids: [6], group_ids: [9] }, tagLookups), { branch_id: 1, category_id: 6, group_id: null });
+    assert.deepEqual(prefillTags({ branch_ids: [2], category_ids: [7], group_ids: [] }, tagLookups), { branch_id: 2, category_id: 7, group_id: null });
+});

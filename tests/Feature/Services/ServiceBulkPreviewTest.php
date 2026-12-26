@@ -163,7 +163,7 @@ class ServiceBulkPreviewTest extends TestCase
     }
 
     #[Test]
-    public function weekday_rows_leave_a_tag_empty_when_the_service_lists_several(): void
+    public function weekday_rows_take_a_single_group_with_its_category_and_branch(): void
     {
         $foot = Branch::create(['name' => 'Football']);
         $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
@@ -174,7 +174,43 @@ class ServiceBulkPreviewTest extends TestCase
         // 2026-12-01 is a Tuesday.
         $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
 
-        $this->assertSame([[null, null, $this->groupA->id]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
+        // Several branches and categories, one group: the group brings its category and branch.
+        $this->assertSame([[$this->swim->id, $this->u12->id, $this->groupA->id]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
+
+        // Only the group listed: the same.
+        $this->service->branches()->sync([]);
+        $this->service->categories()->sync([]);
+        $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
+        $this->assertSame([[$this->swim->id, $this->u12->id, $this->groupA->id]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
+    }
+
+    #[Test]
+    public function weekday_rows_drop_a_single_group_of_another_category(): void
+    {
+        $foot = Branch::create(['name' => 'Football']);
+        $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
+        $this->service->branches()->sync([$this->swim->id, $foot->id]);
+        $this->service->categories()->sync([$u14->id]);
+        $this->service->groups()->sync([$this->groupA->id]);
+
+        $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
+
+        $this->assertSame([[$this->swim->id, $u14->id, null]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
+    }
+
+    #[Test]
+    public function weekday_rows_leave_every_tag_empty_when_every_list_holds_several(): void
+    {
+        $foot = Branch::create(['name' => 'Football']);
+        $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
+        $groupB = TrainingGroup::create(['branch_id' => $this->swim->id, 'category_id' => $this->u12->id, 'name' => 'Groupe B']);
+        $this->service->branches()->sync([$this->swim->id, $foot->id]);
+        $this->service->categories()->sync([$this->u12->id, $u14->id]);
+        $this->service->groups()->sync([$this->groupA->id, $groupB->id]);
+
+        $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
+
+        $this->assertSame([[null, null, null]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
     }
 
     #[Test]

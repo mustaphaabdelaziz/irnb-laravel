@@ -63,9 +63,36 @@ export function serviceTagText(service, lookups, separator = ' · ', listSeparat
     ].filter(Boolean).join(separator);
 }
 
-/** What a new trip takes from a service list: its id when it holds exactly one, else null. */
+/** A service list's id when it holds exactly one, else null. */
 export function prefill(list) {
     return Array.isArray(list) && list.length === 1 ? list[0] : null;
+}
+
+/**
+ * What a new trip takes from a service, coherent so the pickers show every tag
+ * (mirrors Service::prefillTags() in PHP):
+ * - group: the only listed group;
+ * - category: the only listed category, else the group's;
+ * - branch: the only listed branch, else the category's, else the group's;
+ * - a category of another branch is dropped (with the group), and so is a
+ *   group of another category or branch. An owner-less category fits any branch.
+ * lookups: { categories: [{ id, branch_id }], groups: [{ id, branch_id, category_id }] }.
+ */
+export function prefillTags(service, lookups) {
+    const find = (list, id) => (id == null ? null : (list ?? []).find((entry) => Number(entry.id) === Number(id)) ?? null);
+    let group = find(lookups.groups, prefill(service?.group_ids));
+    let category = find(lookups.categories, prefill(service?.category_ids) ?? group?.category_id);
+    const branchId = prefill(service?.branch_ids) ?? category?.branch_id ?? group?.branch_id ?? null;
+
+    if (category && branchId != null && category.branch_id != null && Number(category.branch_id) !== Number(branchId)) {
+        category = null;
+    }
+    if (group && (Number(group.category_id) !== Number(category?.id)
+        || (branchId != null && Number(group.branch_id) !== Number(branchId)))) {
+        group = null;
+    }
+
+    return { branch_id: branchId, category_id: category?.id ?? null, group_id: group?.id ?? null };
 }
 
 /**

@@ -72,13 +72,38 @@ class Service extends Model
         return ['branch_ids' => $ids('branches'), 'category_ids' => $ids('categories'), 'group_ids' => $ids('groups')];
     }
 
-    /** What a new trip takes from the service: the id of a list holding exactly one, else null. */
+    /**
+     * What a new trip takes from the service, coherent so the trip pickers show
+     * every tag (mirrors prefillTags() in resources/js/lib/serviceTags.js):
+     * - group: the only listed group;
+     * - category: the only listed category, else the group's;
+     * - branch: the only listed branch, else the category's, else the group's;
+     * - a category of another branch is dropped (with the group), and so is a
+     *   group of another category or branch. An owner-less category fits any branch.
+     *
+     * @return array{branch_id: ?int, category_id: ?int, group_id: ?int}
+     */
     public function prefillTags(): array
     {
-        $one = fn (array $ids) => count($ids) === 1 ? $ids[0] : null;
-        $lists = $this->tagIds();
+        $one = fn (string $relation) => $this->{$relation}->count() === 1 ? $this->{$relation}->first() : null;
+        $group = $one('groups');
+        $category = $one('categories')
+            ?? ($group?->category_id ? Category::query()->find($group->category_id, ['id', 'branch_id']) : null);
+        $branchId = $one('branches')?->id ?? $category?->branch_id ?? $group?->branch_id;
 
-        return ['branch_id' => $one($lists['branch_ids']), 'category_id' => $one($lists['category_ids']), 'group_id' => $one($lists['group_ids'])];
+        if ($category && $branchId !== null && $category->branch_id !== null && (int) $category->branch_id !== (int) $branchId) {
+            $category = null;
+        }
+        if ($group && ((int) $group->category_id !== (int) $category?->id
+            || ($branchId !== null && (int) $group->branch_id !== (int) $branchId))) {
+            $group = null;
+        }
+
+        return [
+            'branch_id' => $branchId === null ? null : (int) $branchId,
+            'category_id' => $category ? (int) $category->id : null,
+            'group_id' => $group ? (int) $group->id : null,
+        ];
     }
 
     public function trips(): HasMany

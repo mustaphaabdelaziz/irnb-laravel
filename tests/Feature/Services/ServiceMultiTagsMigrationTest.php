@@ -4,6 +4,7 @@ namespace Tests\Feature\Services;
 
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Service;
 use App\Models\Supplier;
 use App\Models\TrainingGroup;
 use Illuminate\Support\Facades\Artisan;
@@ -81,7 +82,7 @@ class ServiceMultiTagsMigrationTest extends TestCase
         $swim = Branch::create(['name' => 'Natation']);
         $foot = Branch::create(['name' => 'Football']);
         $supplier = Supplier::create(['name' => 'Transport Amine', 'is_active' => true]);
-        $service = \App\Models\Service::create(['supplier_id' => $supplier->id, 'name' => 'Bus']);
+        $service = Service::create(['supplier_id' => $supplier->id, 'name' => 'Bus']);
         $service->branches()->sync([$swim->id, $foot->id]);
 
         $foot->delete();

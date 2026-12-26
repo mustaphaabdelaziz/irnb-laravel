@@ -178,8 +178,8 @@ class ServiceController extends Controller
         ];
     }
 
-    /** The links serviceProps() reads; eager-loaded wherever services are listed or shown. */
-    public const TAG_RELATIONS = ['branches:id', 'categories:id', 'groups:id'];
+    /** The links serviceProps() and Service::prefillTags() read; eager-loaded wherever services are listed or shown. */
+    public const TAG_RELATIONS = ['branches:id', 'categories:id,branch_id', 'groups:id,branch_id,category_id'];
 
     /** Saves the service and its lists in one transaction. */
     private function save(Service $service, array $data): void

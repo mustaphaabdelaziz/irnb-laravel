@@ -22,6 +22,10 @@ class ServiceTripController extends Controller
 {
     public function store(Request $request, Service $service): RedirectResponse
     {
+        if (! $service->is_active) {
+            return back()->with('error', 'flash.service_inactive');
+        }
+
         $data = $this->validated($request, $service, null);
         $data['price'] ??= $service->default_price;
         $service->trips()->create($data + ['created_by' => $request->user()->id]);
@@ -45,13 +49,18 @@ class ServiceTripController extends Controller
 
     private function validated(Request $request, Service $service, ?ServiceTrip $trip): array
     {
-        $type = $request->input('linked_type');
+        // An array or other junk must reach the rules as null, not blow up the lookups below.
+        $type = is_string($t = $request->input('linked_type')) ? $t : null;
         $rules = [
             'date' => ['required', 'date_format:Y-m-d'],
-            'linked_type' => ['nullable', 'required_with:linked_id', Rule::in(ServiceTrip::LINK_TYPES)],
+            'linked_type' => ['nullable', 'string', 'required_with:linked_id', Rule::in(ServiceTrip::LINK_TYPES)],
             'linked_id' => [
                 'nullable', 'required_with:linked_type', 'integer',
-                function (string $attribute, mixed $value, Closure $fail) use ($type) {
+                function (string $attribute, mixed $value, Closure $fail) use ($type, $trip) {
+                    // A trip whose linked item was deleted may still be edited while its link is untouched.
+                    if ($trip !== null && $trip->linked_type === $type && (int) $trip->linked_id === (int) $value) {
+                        return;
+                    }
                     $table = ServiceLinks::TABLES[$type] ?? null;
                     if ($table !== null && ! DB::table($table)->where('id', $value)->exists()) {
                         $fail(UiLang::get('svc.link_missing'));

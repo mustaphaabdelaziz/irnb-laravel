@@ -42,7 +42,7 @@ class ServiceController extends Controller
                     ...($money ? ['season_total' => self::amount($stats[$service->id]->total ?? 0)] : []),
                 ])->values(),
             'suppliers' => ServiceLookups::suppliers(Service::query()->distinct()->pluck('supplier_id')->all()),
-            'expenseCategories' => $money ? ServiceLookups::expenseCategories() : [],
+            'expenseCategories' => $money ? ServiceLookups::expenseCategories(Service::query()->whereNotNull('finance_category_id')->distinct()->pluck('finance_category_id')->all()) : [],
             ...ServiceLookups::tags(),
             'canSeeMoney' => $money,
         ]);
@@ -50,6 +50,9 @@ class ServiceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // A service is never created at price 0 by someone who cannot see prices.
+        abort_unless(Money::canSee($request->user()), 403);
+
         Service::create($this->validated($request, null));
 
         return back()->with('success', 'flash.service_created');

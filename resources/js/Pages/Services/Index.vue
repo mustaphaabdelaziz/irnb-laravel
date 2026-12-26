@@ -34,15 +34,18 @@ const { can } = useCan();
 const { formatMoney } = useFormatMoney();
 const isPhone = useIsPhone();
 const input = 'mt-1 block w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900';
+const filterInput = 'block w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-900';
 const lookups = computed(() => ({ branches: props.branches, categories: props.categories, groups: props.groups }));
 
 const query = ref('');
 const supplierFilter = ref('');
+const branchFilter = ref('');
 const showInactive = ref(false);
 const shown = computed(() => {
     const words = searchWords(query.value);
     return props.services.filter((s) => (showInactive.value || s.is_active)
         && (supplierFilter.value === '' || Number(s.supplier_id) === Number(supplierFilter.value))
+        && (branchFilter.value === '' || Number(s.branch_id) === Number(branchFilter.value))
         && matchesWords(words, s.name, s.supplier_name));
 });
 
@@ -95,16 +98,21 @@ function destroy() {
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-xl font-bold text-slate-900 dark:text-slate-100">{{ t('services') }}</h1>
-                <PrimaryButton v-if="can('services', 'add')" data-help="svc-add" @click="open()">{{ t('svc.add') }}</PrimaryButton>
+                <!-- Creating a service needs Finance → view: its price is money. -->
+                <PrimaryButton v-if="can('services', 'add') && canSeeMoney" data-help="svc-add" @click="open()">{{ t('svc.add') }}</PrimaryButton>
             </div>
         </template>
 
         <div class="mx-auto max-w-6xl space-y-4">
             <div class="flex flex-wrap items-center gap-3">
                 <TextInput v-model="query" type="search" :placeholder="t('svc.find_placeholder')" class="w-full sm:w-72" data-help="svc-find" />
-                <select v-model="supplierFilter" :class="[input, 'mt-0 w-full sm:w-56']" :aria-label="t('svc.supplier')">
+                <select v-model="supplierFilter" :class="[filterInput, 'sm:w-56']" :aria-label="t('svc.supplier')">
                     <option value="">{{ t('svc.all_suppliers') }}</option>
                     <option v-for="s in suppliers" :key="s.value" :value="s.value">{{ s.label }}</option>
+                </select>
+                <select v-if="branches.length > 1" v-model="branchFilter" :class="[filterInput, 'sm:w-48']" :aria-label="t('svc.branch')">
+                    <option value="">{{ t('svc.all_branches') }}</option>
+                    <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
                 </select>
                 <label class="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                     <input v-model="showInactive" type="checkbox" class="rounded border-slate-300 dark:border-slate-700 dark:bg-slate-900" />
@@ -122,6 +130,10 @@ function destroy() {
                     <span v-if="!item.is_active">{{ t('svc.inactive') }}</span>
                 </template>
                 <template #aside="{ item }">{{ canSeeMoney ? formatMoney(item.season_total) : item.season_trips }}</template>
+                <template #actions="{ item }">
+                    <IconButton v-if="can('services', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" @click="open(item)" />
+                    <IconButton v-if="can('services', 'delete') && !item.in_use" icon="trash" :label="t('delete')" plain size="sm" variant="danger" @click="deleteId = item.id" />
+                </template>
             </PhoneCardList>
 
             <div v-else class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">

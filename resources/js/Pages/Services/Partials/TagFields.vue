@@ -3,7 +3,7 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { categoriesForBranch } from '@/lib/categoryPicker';
 import { groupsFor } from '@/lib/groupPicker';
-import { categoryFits, tagBranch } from '@/lib/serviceTags';
+import { categoryOrphaned, tagBranch } from '@/lib/serviceTags';
 
 // Branch → category → group, all optional (spec 2026-12-25, D8).
 const branchId = defineModel('branchId', { default: null });
@@ -24,9 +24,10 @@ const categoryOptions = computed(() => categoriesForBranch(props.categories, bra
 const effectiveBranch = computed(() => tagBranch(props.branches, branchId.value));
 const groupOptions = computed(() => groupsFor(props.groups, effectiveBranch.value, categoryId.value));
 
-// A narrower tag that no longer fits the wider one is cleared, never guessed.
-watch(branchId, () => {
-    if (!categoryFits(props.categories, branchId.value, categoryId.value)) categoryId.value = null;
+// A narrower tag the new branch orphans is cleared, never guessed. A stored value
+// that arrives with a load (e.g. an inactive category) never fitted, so it stays.
+watch(branchId, (now, before) => {
+    if (categoryOrphaned(props.categories, before, now, categoryId.value)) categoryId.value = null;
 });
 watch([branchId, categoryId], () => {
     if (groupId.value != null && !groupOptions.value.some((g) => Number(g.id) === Number(groupId.value))) groupId.value = null;

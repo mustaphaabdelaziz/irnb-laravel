@@ -427,6 +427,7 @@
     "flash.service_updated": "Service enregistré.",
     "flash.service_deleted": "Service supprimé.",
     "flash.service_in_use": "Ce service a des trajets : désactivez-le plutôt.",
+    "flash.service_inactive": "Ce service est inactif : réactivez-le pour enregistrer un trajet.",
     "flash.service_trip_created": "Trajet ajouté.",
     "flash.service_trip_updated": "Trajet enregistré.",
     "flash.service_trip_deleted": "Trajet supprimé.",

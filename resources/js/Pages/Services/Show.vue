@@ -45,6 +45,11 @@ const filters = reactive({
     category_id: asList(props.filters?.category_id),
     branch_id: asList(props.filters?.branch_id),
 });
+// A cleared date input sends '' and the server falls back to the season: show what it used.
+watch(() => props.range, (range) => {
+    if (filters.from !== range.from) filters.from = range.from;
+    if (filters.to !== range.to) filters.to = range.to;
+});
 watch(filters, () => {
     router.get(route('services.show', props.service.id), { ...filters }, {
         preserveState: true, preserveScroll: true, replace: true, only: ['trips', 'totals', 'range', 'filters'],
@@ -84,7 +89,7 @@ const linkText = (trip) => (trip.linked_type ? (trip.link_label ?? t(`svc.link_t
                     <Link :href="route('services.index')" class="text-sm text-primary-700 hover:underline dark:text-primary-300">{{ t('svc.back') }}</Link>
                     <h1 class="truncate text-xl font-bold text-slate-900 dark:text-slate-100">{{ service.name }}</h1>
                 </div>
-                <PrimaryButton v-if="can('services', 'add')" data-help="svc-add-trip" @click="openTrip()">{{ t('svc.add_trip') }}</PrimaryButton>
+                <PrimaryButton v-if="can('services', 'add') && service.is_active" data-help="svc-add-trip" @click="openTrip()">{{ t('svc.add_trip') }}</PrimaryButton>
             </div>
         </template>
 

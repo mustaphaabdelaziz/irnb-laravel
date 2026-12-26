@@ -427,6 +427,7 @@
     "flash.service_updated": "تم حفظ الخدمة.",
     "flash.service_deleted": "تم حذف الخدمة.",
     "flash.service_in_use": "لهذه الخدمة رحلات مسجّلة: أوقف نشاطها بدل حذفها.",
+    "flash.service_inactive": "هذه الخدمة غير نشطة: فعّلها لتسجيل رحلة.",
     "flash.service_trip_created": "تمت إضافة الرحلة.",
     "flash.service_trip_updated": "تم حفظ الرحلة.",
     "flash.service_trip_deleted": "تم حذف الرحلة.",

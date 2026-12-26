@@ -132,6 +132,64 @@ class ServiceTripTest extends TestCase
     }
 
     #[Test]
+    public function a_trip_whose_linked_item_was_deleted_can_still_be_edited(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $session = $this->trainingSession('2026-12-22');
+        $trip = $this->service->trips()->create(['date' => '2026-12-22', 'price' => 1, 'linked_type' => 'training_session', 'linked_id' => $session->id]);
+        $session->delete();
+
+        $this->actingAs($admin)->put(route('services.trips.update', [$this->service, $trip]), [
+            'date' => '2026-12-22', 'price' => 1, 'note' => 'Corrigé', 'linked_type' => 'training_session', 'linked_id' => $session->id,
+        ])->assertSessionHasNoErrors()->assertSessionHas('success', 'flash.service_trip_updated');
+
+        $trip->refresh();
+        $this->assertSame('Corrigé', $trip->note);
+        $this->assertSame($session->id, $trip->linked_id);
+
+        // Pointing at another missing item is still refused.
+        $this->actingAs($admin)->put(route('services.trips.update', [$this->service, $trip]), [
+            'date' => '2026-12-22', 'price' => 1, 'linked_type' => 'training_session', 'linked_id' => 999_999,
+        ])->assertSessionHasErrors('linked_id');
+    }
+
+    #[Test]
+    public function a_linked_type_sent_as_an_array_is_a_validation_error_not_a_crash(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('services.trips.store', $this->service), ['date' => '2026-12-22', 'price' => 1, 'linked_type' => ['game'], 'linked_id' => 1])
+            ->assertStatus(302)->assertSessionHasErrors('linked_type');
+        $this->assertSame(0, ServiceTrip::count());
+    }
+
+    #[Test]
+    public function only_finance_changes_a_trips_price(): void
+    {
+        $trip = $this->service->trips()->create(['date' => '2026-12-22', 'price' => 100]);
+
+        $this->actingAs($this->userWith(['services' => ['view', 'edit'], 'finance' => ['view']]))
+            ->put(route('services.trips.update', [$this->service, $trip]), ['date' => '2026-12-22', 'price' => 250.5])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('250.50', $trip->fresh()->price);
+
+        $this->actingAs($this->userWith(['services' => ['view', 'edit']]))
+            ->put(route('services.trips.update', [$this->service, $trip]), ['date' => '2026-12-22', 'price' => 1])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('250.50', $trip->fresh()->price);
+    }
+
+    #[Test]
+    public function an_inactive_service_takes_no_new_trip(): void
+    {
+        $this->service->update(['is_active' => false]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('services.trips.store', $this->service), ['date' => '2026-12-22', 'price' => 1])
+            ->assertSessionHas('error', 'flash.service_inactive');
+        $this->assertSame(0, ServiceTrip::count());
+    }
+
+    #[Test]
     public function trip_rights_follow_the_services_module_and_trips_stay_inside_their_service(): void
     {
         $other = Service::create(['supplier_id' => $this->service->supplier_id, 'name' => 'Bus foot']);

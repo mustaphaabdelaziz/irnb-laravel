@@ -427,6 +427,7 @@
     "flash.service_updated": "Service saved.",
     "flash.service_deleted": "Service deleted.",
     "flash.service_in_use": "This service has trips: deactivate it instead.",
+    "flash.service_inactive": "This service is inactive: reactivate it to log a trip.",
     "flash.service_trip_created": "Trip added.",
     "flash.service_trip_updated": "Trip saved.",
     "flash.service_trip_deleted": "Trip deleted.",

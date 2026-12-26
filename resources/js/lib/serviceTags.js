@@ -33,3 +33,13 @@ export function categoryFits(categories, branchId, categoryId) {
 
     return categoriesForBranch(categories, branchId).some((c) => Number(c.id) === Number(categoryId));
 }
+
+/**
+ * Should changing the branch clear the category? Only when the category fitted
+ * the old branch and no longer fits the new one. A category that never fitted
+ * (an inactive one stored on the record, arriving together with its branch)
+ * is the record's own value, not something the user's pick orphaned.
+ */
+export function categoryOrphaned(categories, oldBranchId, newBranchId, categoryId) {
+    return categoryFits(categories, oldBranchId, categoryId) && !categoryFits(categories, newBranchId, categoryId);
+}

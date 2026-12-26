@@ -50,3 +50,14 @@ test('only the visible list keeps a stored inactive category', () => {
     assert.equal(categoryFits(cats, 1, 4), false);
     assert.ok(categoriesForBranch(cats, 1, [4]).some((c) => c.id === 4));
 });
+
+test('a branch change orphans only a category that fitted before', async () => {
+    const { categoryOrphaned } = await import('../../resources/js/lib/serviceTags.js');
+    // 1 → 2: the branch-1 category no longer fits.
+    assert.equal(categoryOrphaned(cats, 1, 2, 1), true);
+    // Owner-less categories fit everywhere.
+    assert.equal(categoryOrphaned(cats, 1, 2, 3), false);
+    // A stored inactive category never fitted: loading its record keeps it.
+    assert.equal(categoryOrphaned(cats, null, 1, 4), false);
+    assert.equal(categoryOrphaned(cats, 1, 2, null), false);
+});

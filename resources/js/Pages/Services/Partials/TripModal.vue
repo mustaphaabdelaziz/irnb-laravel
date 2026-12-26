@@ -68,6 +68,13 @@ watch(() => [form.date, form.linked_type], (now, before) => {
 });
 
 const typed = computed(() => options.value.filter((o) => o.type === form.linked_type));
+// An edited trip whose linked item is gone (or off the loaded day) keeps its link: shown, not dropped.
+const orphan = computed(() => {
+    const trip = props.trip;
+    if (!trip || !trip.linked_id || trip.linked_type !== form.linked_type || Number(form.linked_id) !== Number(trip.linked_id)) return null;
+    if (typed.value.some((o) => Number(o.id) === Number(trip.linked_id))) return null;
+    return trip.link_label || t('svc.link_removed');
+});
 
 // Picking an item fills the tags from it (spec D8); the user can still change them.
 watch(() => form.linked_id, (id) => {
@@ -121,9 +128,10 @@ function save() {
                 <label v-if="form.linked_type" class="block text-sm">
                     <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('svc.link_pick') }}</span>
                     <p v-if="loading" class="mt-2 text-sm text-slate-500">{{ t('svc.link_loading') }}</p>
-                    <p v-else-if="!typed.length" class="mt-2 text-sm text-slate-500">{{ t('svc.link_none_found') }}</p>
+                    <p v-else-if="!typed.length && !orphan" class="mt-2 text-sm text-slate-500">{{ t('svc.link_none_found') }}</p>
                     <select v-else v-model="form.linked_id" :class="input">
                         <option :value="null">—</option>
+                        <option v-if="orphan" :value="trip.linked_id" disabled>{{ orphan }}</option>
                         <option v-for="o in typed" :key="o.id" :value="o.id">{{ o.label }}{{ o.cancelled ? ` (${t('svc.link_cancelled')})` : '' }}</option>
                     </select>
                     <InputError :message="form.errors.linked_id" class="mt-1" />

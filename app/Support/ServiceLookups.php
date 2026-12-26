@@ -37,11 +37,13 @@ final class ServiceLookups
             ->values()->all();
     }
 
-    /** Active expense categories, plus the one a service already names. Money: callers check Finance → view. */
-    public static function expenseCategories(?int $keepId = null): array
+    /** Active expense categories, plus the ones services already name ($keep: one id or a list). Money: callers check Finance → view. */
+    public static function expenseCategories(int|array|null $keep = null): array
     {
+        $keepIds = array_values(array_filter(array_map('intval', (array) $keep)));
+
         return FinanceCategory::query()->where('type', 'expense')
-            ->where(fn (Builder $q) => $q->where('is_active', true)->when($keepId, fn (Builder $q, int $id) => $q->orWhere('id', $id)))
+            ->where(fn (Builder $q) => $q->where('is_active', true)->when($keepIds, fn (Builder $q, array $ids) => $q->orWhereIn('id', $ids)))
             ->orderBy('sort_order')->orderBy('name')->get()
             ->map(fn (FinanceCategory $c) => ['id' => $c->id, 'name' => $c->localized_name ?? $c->name])
             ->values()->all();

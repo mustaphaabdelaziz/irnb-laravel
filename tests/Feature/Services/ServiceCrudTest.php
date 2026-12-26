@@ -79,23 +79,31 @@ class ServiceCrudTest extends TestCase
     }
 
     #[Test]
-    public function a_service_is_created_with_money_only_when_allowed(): void
+    public function a_service_is_created_only_by_someone_who_sees_money(): void
     {
         $supplier = $this->supplier();
         $category = $this->transport();
         $payload = ['supplier_id' => $supplier->id, 'name' => 'Bus natation', 'default_price' => 1500, 'finance_category_id' => $category->id];
 
-        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.store'), $payload)
-            ->assertSessionHas('success', 'flash.service_created');
-        $plain = Service::firstWhere('name', 'Bus natation');
-        $this->assertSame('0.00', $plain->default_price);
-        $this->assertNull($plain->finance_category_id);
+        // Without Finance → view no service is ever born at price 0.
+        $this->actingAs($this->userWith(['services' => ['view', 'add']]))->post(route('services.store'), $payload)->assertForbidden();
+        $this->assertSame(0, Service::count());
 
         $this->actingAs($this->userWith(['services' => ['view', 'add'], 'finance' => ['view']]))
             ->post(route('services.store'), ['name' => 'Bus foot'] + $payload);
         $priced = Service::firstWhere('name', 'Bus foot');
         $this->assertSame('1500.00', $priced->default_price);
         $this->assertSame($category->id, $priced->finance_category_id);
+    }
+
+    #[Test]
+    public function the_index_keeps_an_inactive_expense_category_a_service_uses(): void
+    {
+        $category = FinanceCategory::create(['type' => 'expense', 'name' => 'Ancien', 'is_active' => false]);
+        Service::create(['supplier_id' => $this->supplier()->id, 'name' => 'Bus', 'default_price' => 1, 'finance_category_id' => $category->id]);
+
+        $this->actingAs($this->userWith(['services' => ['view'], 'finance' => ['view']]))->get(route('services.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('expenseCategories', fn ($list) => collect($list)->contains('id', $category->id)));
     }
 
     #[Test]

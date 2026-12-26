@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Service;
 use App\Models\ServiceTrip;
+use App\Services\Services\ServiceLinks;
 use App\Support\FiscalPeriod;
+use App\Support\ListFilter;
 use App\Support\Money;
 use App\Support\ServiceLookups;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -70,9 +73,61 @@ class ServiceController extends Controller
         return to_route('services.index')->with('success', 'flash.service_deleted');
     }
 
-    public function show(Service $service): RedirectResponse
+    /** Link-type filter values: the three types, plus "none" for unlinked trips. */
+    private const LINK_FILTER = [...ServiceTrip::LINK_TYPES, 'none'];
+
+    public function show(Request $request, Service $service, ServiceLinks $links): Response
     {
-        return to_route('services.index');
+        $money = Money::canSee($request->user());
+        $season = FiscalPeriod::currentKey();
+        $range = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $from = $range['from'] ?? FiscalPeriod::start($season)->toDateString();
+        $to = $range['to'] ?? FiscalPeriod::end($season)->toDateString();
+        $specs = ['link_type' => self::LINK_FILTER, 'branch_id' => ListFilter::IDS, 'category_id' => ListFilter::IDS, 'group_id' => ListFilter::IDS];
+        $types = ListFilter::get($request, 'link_type', $specs['link_type']);
+
+        $trips = $service->trips()
+            ->whereBetween('date', [$from, $to])
+            ->when($types !== [], fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                ->whereIn('linked_type', array_values(array_diff($types, ['none'])))
+                ->when(in_array('none', $types, true), fn (Builder $n) => $n->orWhereNull('linked_type'))))
+            ->tap(function (Builder $q) use ($request, $specs) {
+                foreach (['branch_id', 'category_id', 'group_id'] as $tag) {
+                    $ids = ListFilter::get($request, $tag, $specs[$tag]);
+                    if ($ids !== []) {
+                        $q->whereIn($tag, $ids);
+                    }
+                }
+            })
+            ->orderByDesc('date')->orderByDesc('id')->get();
+        $described = $links->describe($trips);
+
+        $service->load('supplier:id,name');
+
+        return Inertia::render('Services/Show', [
+            'service' => self::serviceProps($service, $money),
+            'trips' => $trips->map(fn (ServiceTrip $trip) => [
+                'id' => $trip->id,
+                'date' => $trip->date,
+                'linked_type' => $trip->linked_type,
+                'linked_id' => $trip->linked_id,
+                'link_label' => $described[$trip->id]['label'],
+                'link_state' => $described[$trip->id]['state'],
+                'branch_id' => $trip->branch_id,
+                'category_id' => $trip->category_id,
+                'group_id' => $trip->group_id,
+                'note' => $trip->note,
+                ...($money ? ['price' => $trip->price] : []),
+            ])->values(),
+            'totals' => ['count' => $trips->count(), ...($money ? ['sum' => self::amount($trips->sum('price'))] : [])],
+            'range' => ['from' => $from, 'to' => $to],
+            'filters' => ListFilter::echo($request, $specs),
+            ...ServiceLookups::tags(),
+            'canSeeMoney' => $money,
+        ]);
     }
 
     /** What every screen shows of a service; money only when allowed. */

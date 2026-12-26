@@ -106,6 +106,7 @@ use App\Http\Controllers\ReportsCenterController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceLinkOptionsController;
+use App\Http\Controllers\ServiceTripController;
 use App\Http\Controllers\SessionCoachController;
 use App\Http\Controllers\SportingStatusController;
 use App\Http\Controllers\StorageLocationController;
@@ -515,6 +516,11 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
         Route::resource('coaches', CoachController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         // Recurring services (spec 2026-12-25): supplier per-trip services and their trips.
         Route::get('/services/{service}/link-options', ServiceLinkOptionsController::class)->name('services.link-options');
+        Route::scopeBindings()->group(function () {
+            Route::post('/services/{service}/trips', [ServiceTripController::class, 'store'])->name('services.trips.store');
+            Route::put('/services/{service}/trips/{trip}', [ServiceTripController::class, 'update'])->name('services.trips.update');
+            Route::delete('/services/{service}/trips/{trip}', [ServiceTripController::class, 'destroy'])->name('services.trips.destroy');
+        });
         Route::resource('services', ServiceController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::resource('activity-types', ActivityTypeController::class)->except(['show', 'create', 'edit']);
         Route::resource('game-formats', GameFormatController::class)->except(['show', 'create', 'edit']);

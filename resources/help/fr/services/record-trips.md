@@ -23,7 +23,7 @@ La « Date » est celle du jour. Changez-la si besoin.
 :::
 
 :::step Liez le trajet si vous voulez
-Choisissez le « Type de lien » : séance, match ou activité. Puis choisissez dans « Choisir ce jour-là ». Les étiquettes se remplissent, et restent modifiables.
+Choisissez le « Type de lien » : séance, match ou activité. Puis choisissez dans « Choisir ce jour-là ». Les étiquettes se remplissent, et restent modifiables. Sans lien, le trajet reprend la branche, la catégorie ou le groupe du service s'il n'en liste qu'un (un groupe seul apporte sa catégorie et sa branche) ; sinon choisissez celui de ce trajet dans les listes du service. Si une liste du service est vide, toutes les branches, catégories ou groupes sont proposés.
 :::
 
 :::step Vérifiez le « Prix » puis cliquez « Enregistrer »

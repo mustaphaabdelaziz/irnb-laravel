@@ -12,6 +12,7 @@ use App\Models\TrainingGroup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -148,30 +149,132 @@ class ServiceCrudTest extends TestCase
         $this->assertModelMissing($unused);
     }
 
-    #[Test]
-    public function tags_persist_and_can_be_cleared(): void
+    /** @return array{0: Branch, 1: Branch, 2: Category, 3: Category, 4: TrainingGroup, 5: TrainingGroup} */
+    private function tagSet(): array
     {
-        $branch = Branch::create(['name' => 'Natation', 'code' => 'NA']);
-        $category = Category::create(['name' => 'U12']);
-        $group = TrainingGroup::create(['branch_id' => $branch->id, 'category_id' => $category->id, 'name' => 'G1']);
+        $swim = Branch::create(['name' => 'Natation', 'code' => 'NA']);
+        $foot = Branch::create(['name' => 'Football', 'code' => 'FO']);
+        $juniors = Category::create(['name' => 'Juniors', 'branch_id' => $swim->id]);
+        $seniors = Category::create(['name' => 'Seniors', 'branch_id' => $swim->id]);
+        $g1 = TrainingGroup::create(['branch_id' => $swim->id, 'category_id' => $juniors->id, 'name' => 'Groupe 1']);
+        $g2 = TrainingGroup::create(['branch_id' => $swim->id, 'category_id' => $juniors->id, 'name' => 'Groupe 2']);
+
+        return [$swim, $foot, $juniors, $seniors, $g1, $g2];
+    }
+
+    private function tagIds(Service $service): array
+    {
+        $ids = fn ($relation, string $column) => $relation->pluck($column)->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+        return [
+            $ids($service->branches(), 'branches.id'),
+            $ids($service->categories(), 'categories.id'),
+            $ids($service->groups(), 'training_groups.id'),
+        ];
+    }
+
+    #[Test]
+    public function a_service_lists_several_branches_categories_and_groups(): void
+    {
+        [$swim, $foot, $juniors, $seniors, $g1, $g2] = $this->tagSet();
         $admin = User::factory()->admin()->create();
         $supplier = $this->supplier();
 
         $this->actingAs($admin)->post(route('services.store'), [
             'supplier_id' => $supplier->id, 'name' => 'Bus', 'default_price' => 10,
-            'branch_id' => $branch->id, 'category_id' => $category->id, 'group_id' => $group->id,
-        ]);
+            'branch_ids' => [$foot->id, $swim->id], 'category_ids' => [$juniors->id, $seniors->id], 'group_ids' => [$g1->id, $g2->id],
+        ])->assertSessionHasNoErrors();
         $service = Service::firstWhere('name', 'Bus');
-        $this->assertSame([$branch->id, $category->id, $group->id], [$service->branch_id, $service->category_id, $service->group_id]);
+        $this->assertSame([[$swim->id, $foot->id], [$juniors->id, $seniors->id], [$g1->id, $g2->id]], $this->tagIds($service));
 
+        // Re-synced: one removed; a list left out of the request stays as it was.
         $this->actingAs($admin)->put(route('services.update', $service), [
             'supplier_id' => $supplier->id, 'name' => 'Bus', 'default_price' => 10,
-            'branch_id' => null, 'category_id' => null, 'group_id' => null,
-        ]);
-        $service->refresh();
-        $this->assertNull($service->branch_id);
-        $this->assertNull($service->category_id);
-        $this->assertNull($service->group_id);
+            'branch_ids' => [$swim->id], 'category_ids' => [$seniors->id],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame([[$swim->id], [$seniors->id], [$g1->id, $g2->id]], $this->tagIds($service));
+
+        // One added back.
+        $this->actingAs($admin)->put(route('services.update', $service), [
+            'supplier_id' => $supplier->id, 'name' => 'Bus', 'default_price' => 10,
+            'branch_ids' => [$swim->id, $foot->id], 'category_ids' => [$seniors->id], 'group_ids' => [$g2->id],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame([[$swim->id, $foot->id], [$seniors->id], [$g2->id]], $this->tagIds($service));
+
+        // Empty lists (or null) clear them.
+        $this->actingAs($admin)->put(route('services.update', $service), [
+            'supplier_id' => $supplier->id, 'name' => 'Bus', 'default_price' => 10,
+            'branch_ids' => [], 'category_ids' => null, 'group_ids' => [],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame([[], [], []], $this->tagIds($service));
+    }
+
+    #[Test]
+    public function the_tag_lists_are_validated_without_a_server_error(): void
+    {
+        [$swim] = $this->tagSet();
+        $admin = User::factory()->admin()->create();
+        $payload = ['supplier_id' => $this->supplier()->id, 'name' => 'Bus', 'default_price' => 10];
+
+        $this->actingAs($admin)->post(route('services.store'), $payload + [
+            'branch_ids' => [$swim->id, 999_999], 'category_ids' => 'abc', 'group_ids' => [999_999],
+        ])->assertRedirect()->assertSessionHasErrors(['branch_ids.1', 'category_ids', 'group_ids.0']);
+        $this->actingAs($admin)->post(route('services.store'), $payload + ['branch_ids' => [$swim->id, $swim->id]])
+            ->assertRedirect()->assertSessionHasErrors(['branch_ids.0']);
+        $this->assertSame(0, Service::count());
+    }
+
+    #[Test]
+    public function the_list_and_the_page_carry_the_tag_lists(): void
+    {
+        [$swim, $foot, $juniors, , $g1] = $this->tagSet();
+        $service = Service::create(['supplier_id' => $this->supplier()->id, 'name' => 'Bus', 'default_price' => 10]);
+        $service->branches()->sync([$foot->id, $swim->id]);
+        $service->categories()->sync([$juniors->id]);
+        $service->groups()->sync([$g1->id]);
+        $user = $this->userWith(['services' => ['view']]);
+
+        $this->actingAs($user)->get(route('services.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('services.0.branch_ids', [$swim->id, $foot->id])
+                ->where('services.0.category_ids', [$juniors->id])
+                ->where('services.0.group_ids', [$g1->id])
+                ->missing('services.0.branch_id'));
+        $this->actingAs($user)->get(route('services.show', $service))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('service.branch_ids', [$swim->id, $foot->id])
+                ->where('service.category_ids', [$juniors->id])
+                ->where('service.group_ids', [$g1->id]));
+    }
+
+    #[Test]
+    public function the_list_query_count_does_not_grow_with_the_services(): void
+    {
+        [$swim, $foot, $juniors, $seniors, $g1, $g2] = $this->tagSet();
+        $user = $this->userWith(['services' => ['view'], 'finance' => ['view']]);
+        $add = function (string $name) use ($swim, $foot, $juniors, $seniors, $g1, $g2) {
+            $supplier = Supplier::create(['name' => "Transport {$name}", 'is_active' => true]);
+            $service = Service::create(['supplier_id' => $supplier->id, 'name' => $name, 'default_price' => 10]);
+            $service->branches()->sync([$swim->id, $foot->id]);
+            $service->categories()->sync([$juniors->id, $seniors->id]);
+            $service->groups()->sync([$g1->id, $g2->id]);
+            $service->trips()->create(['date' => '2026-12-22', 'price' => 10]);
+        };
+        $count = function () use ($user): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($user)->get(route('services.index'))->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $add('Bus 1');
+        $count(); // The first request also loads the role and the club settings.
+        $one = $count();
+        $add('Bus 2');
+        $add('Bus 3');
+        $this->assertSame($one, $count());
     }
 
     #[Test]

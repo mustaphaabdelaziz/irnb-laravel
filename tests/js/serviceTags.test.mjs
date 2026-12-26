@@ -61,3 +61,91 @@ test('a branch change orphans only a category that fitted before', async () => {
     assert.equal(categoryOrphaned(cats, null, 1, 4), false);
     assert.equal(categoryOrphaned(cats, 1, 2, null), false);
 });
+
+// A service lists several branches, categories and groups (2026-12-26).
+const many = {
+    branches: [{ id: 1, name: 'Natation' }, { id: 2, name: 'Football' }],
+    categories: [{ id: 5, name: 'Juniors' }, { id: 6, name: 'Seniors' }],
+    groups: [{ id: 9, name: 'Groupe 1' }, { id: 10, name: 'Groupe 2' }],
+};
+
+test('names a service lists in branch, category, group order', async () => {
+    const { serviceTagText } = await import('../../resources/js/lib/serviceTags.js');
+    assert.equal(
+        serviceTagText({ branch_ids: [1, 2], category_ids: [5, 6], group_ids: [9, 10] }, many),
+        'Natation, Football · Juniors, Seniors · Groupe 1, Groupe 2',
+    );
+});
+
+test('a service text skips unknown ids and empty lists', async () => {
+    const { serviceTagText } = await import('../../resources/js/lib/serviceTags.js');
+    assert.equal(serviceTagText({ branch_ids: [404], category_ids: [6, 404], group_ids: [] }, many), 'Seniors');
+    assert.equal(serviceTagText({}, many), '');
+    assert.equal(serviceTagText({ branch_ids: [2, 1] }, many, ' / '), 'Football, Natation');
+});
+
+test('a new trip takes a tag only when the list has exactly one', async () => {
+    const { prefill } = await import('../../resources/js/lib/serviceTags.js');
+    assert.equal(prefill([7]), 7);
+    assert.equal(prefill([7, 8]), null);
+    assert.equal(prefill([]), null);
+    assert.equal(prefill(undefined), null);
+});
+
+test('a limit list narrows the options but keeps the current value', async () => {
+    const { limitOptions } = await import('../../resources/js/lib/serviceTags.js');
+    const options = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    assert.deepEqual(limitOptions(options, [], null).map((o) => o.id), [1, 2, 3]);
+    assert.deepEqual(limitOptions(options, undefined, null).map((o) => o.id), [1, 2, 3]);
+    assert.deepEqual(limitOptions(options, [2, 3], null).map((o) => o.id), [2, 3]);
+    assert.deepEqual(limitOptions(options, ['2'], 1).map((o) => o.id), [1, 2]);
+});
+
+test('the service form offers the groups of the ticked categories and branches', async () => {
+    const { groupsForLists } = await import('../../resources/js/lib/serviceTags.js');
+    const groups = [
+        { id: 7, branch_id: 1, category_id: 1 },
+        { id: 8, branch_id: null, category_id: 1 },
+        { id: 9, branch_id: 2, category_id: 2 },
+        { id: 10, branch_id: 1, category_id: 3 },
+    ];
+    assert.deepEqual(groupsForLists(groups, [], []).map((g) => g.id), []);
+    assert.deepEqual(groupsForLists(groups, [], [1, 2]).map((g) => g.id), [7, 8, 9]);
+    assert.deepEqual(groupsForLists(groups, [1], [1, 2]).map((g) => g.id), [7, 8]);
+});
+
+test('unticking drops only the ticks that fitted before and no longer fit', async () => {
+    const { keptTicks } = await import('../../resources/js/lib/serviceTags.js');
+    const before = new Set([1, 2, 3]);
+    const now = new Set([1]);
+    // 4 never fitted (a stored inactive category): it stays.
+    assert.deepEqual(keptTicks([1, 2, 4], (id) => before.has(id), (id) => now.has(id)), [1, 4]);
+});
+
+// The same rules as Service::prefillTags() (PHP): every prefilled tag is one the pickers show.
+const tagLookups = {
+    categories: [{ id: 5, branch_id: 1 }, { id: 6, branch_id: 1 }, { id: 7, branch_id: null }],
+    groups: [{ id: 9, branch_id: 1, category_id: 5 }, { id: 10, branch_id: 1, category_id: 6 }],
+};
+
+test('a single group brings its category and branch', async () => {
+    const { prefillTags } = await import('../../resources/js/lib/serviceTags.js');
+    assert.deepEqual(prefillTags({ branch_ids: [], category_ids: [], group_ids: [9] }, tagLookups), { branch_id: 1, category_id: 5, group_id: 9 });
+    assert.deepEqual(prefillTags({ branch_ids: [1, 2], category_ids: [5, 6], group_ids: [9] }, tagLookups), { branch_id: 1, category_id: 5, group_id: 9 });
+});
+
+test('a single category brings its branch; several of each prefill nothing', async () => {
+    const { prefillTags } = await import('../../resources/js/lib/serviceTags.js');
+    assert.deepEqual(prefillTags({ branch_ids: [1, 2], category_ids: [6], group_ids: [9, 10] }, tagLookups), { branch_id: 1, category_id: 6, group_id: null });
+    assert.deepEqual(prefillTags({ branch_ids: [1, 2], category_ids: [5, 6], group_ids: [9, 10] }, tagLookups), { branch_id: null, category_id: null, group_id: null });
+    assert.deepEqual(prefillTags({}, tagLookups), { branch_id: null, category_id: null, group_id: null });
+});
+
+test('mismatching single tags are dropped, an owner-less category fits any branch', async () => {
+    const { prefillTags } = await import('../../resources/js/lib/serviceTags.js');
+    // The category belongs to branch 1, the only branch listed is 2: category and group go.
+    assert.deepEqual(prefillTags({ branch_ids: [2], category_ids: [5], group_ids: [9] }, tagLookups), { branch_id: 2, category_id: null, group_id: null });
+    // The group belongs to another category: only the group goes.
+    assert.deepEqual(prefillTags({ branch_ids: [], category_ids: [6], group_ids: [9] }, tagLookups), { branch_id: 1, category_id: 6, group_id: null });
+    assert.deepEqual(prefillTags({ branch_ids: [2], category_ids: [7], group_ids: [] }, tagLookups), { branch_id: 2, category_id: 7, group_id: null });
+});

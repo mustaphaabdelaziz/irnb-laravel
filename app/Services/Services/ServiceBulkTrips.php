@@ -104,10 +104,11 @@ final class ServiceBulkTrips
         ], array_slice($items, 0, self::MAX_PREVIEW + 1));
     }
 
-    /** @return list<array<string, mixed>> one unlinked row per ticked weekday, with the service's default tags */
+    /** @return list<array<string, mixed>> one unlinked row per ticked weekday, tagged as a new trip is (Service::prefillTags) */
     public function weekdayRows(Service $service, string $from, string $to, array $weekdays): array
     {
         $logged = $this->loggedDates($service);
+        $tags = $service->prefillTags();
 
         return array_map(fn (string $date) => [
             'key' => 'date:'.$date,
@@ -115,9 +116,9 @@ final class ServiceBulkTrips
             'linked_type' => null,
             'linked_id' => null,
             'label' => '',
-            'branch_id' => $service->branch_id,
-            'category_id' => $service->category_id,
-            'group_id' => $service->group_id,
+            'branch_id' => $tags['branch_id'],
+            'category_id' => $tags['category_id'],
+            'group_id' => $tags['group_id'],
             'logged' => isset($logged[$date]),
         ], self::dates($from, $to, $weekdays));
     }

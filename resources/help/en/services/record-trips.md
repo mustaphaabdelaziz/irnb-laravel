@@ -23,7 +23,7 @@ The “Date” is today. Change it if needed.
 :::
 
 :::step Link the trip if you want
-Choose the “Link type”: training session, match or activity. Then choose in “Pick from that day”. The tags fill in from it, and you can change them.
+Choose the “Link type”: training session, match or activity. Then choose in “Pick from that day”. The tags fill in from it, and you can change them. Without a link, the trip takes the service's branch, category or group when the service lists only one (a single group brings its category and branch); otherwise choose this trip's one from the service's lists. When one of the service's lists is empty, every branch, category or group is offered.
 :::
 
 :::step Check the “Price”, then click “Save”

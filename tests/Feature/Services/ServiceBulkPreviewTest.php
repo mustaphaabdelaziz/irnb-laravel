@@ -40,8 +40,9 @@ class ServiceBulkPreviewTest extends TestCase
         $supplier = Supplier::create(['name' => 'Transport Amine', 'is_active' => true]);
         $this->service = Service::create([
             'supplier_id' => $supplier->id, 'name' => 'Bus natation', 'default_price' => 1500,
-            'branch_id' => $this->swim->id, 'category_id' => $this->u12->id,
         ]);
+        $this->service->branches()->sync([$this->swim->id]);
+        $this->service->categories()->sync([$this->u12->id]);
     }
 
     /** A held U12 swimming session; each test gives every session its own date (one slot per category, day and time). */
@@ -146,7 +147,7 @@ class ServiceBulkPreviewTest extends TestCase
     #[Test]
     public function weekday_rows_carry_the_default_tags_and_flag_dates_with_an_unlinked_trip(): void
     {
-        $this->service->update(['group_id' => $this->groupA->id]);
+        $this->service->groups()->sync([$this->groupA->id]);
         $this->service->trips()->create(['date' => '2026-12-08', 'price' => 1500]);
         // A linked trip on a day does not make that day logged: weekday rows are unlinked.
         $this->service->trips()->create(['date' => '2026-12-03', 'price' => 1500, 'linked_type' => 'training_session', 'linked_id' => 99]);
@@ -159,6 +160,57 @@ class ServiceBulkPreviewTest extends TestCase
             ['date:2026-12-01', null, null, '', $this->swim->id, $this->u12->id, $this->groupA->id],
             [$rows[0]['key'], $rows[0]['linked_type'], $rows[0]['linked_id'], $rows[0]['label'], $rows[0]['branch_id'], $rows[0]['category_id'], $rows[0]['group_id']],
         );
+    }
+
+    #[Test]
+    public function weekday_rows_take_a_single_group_with_its_category_and_branch(): void
+    {
+        $foot = Branch::create(['name' => 'Football']);
+        $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
+        $this->service->branches()->sync([$this->swim->id, $foot->id]);
+        $this->service->categories()->sync([$this->u12->id, $u14->id]);
+        $this->service->groups()->sync([$this->groupA->id]);
+
+        // 2026-12-01 is a Tuesday.
+        $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
+
+        // Several branches and categories, one group: the group brings its category and branch.
+        $this->assertSame([[$this->swim->id, $this->u12->id, $this->groupA->id]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
+
+        // Only the group listed: the same.
+        $this->service->branches()->sync([]);
+        $this->service->categories()->sync([]);
+        $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
+        $this->assertSame([[$this->swim->id, $this->u12->id, $this->groupA->id]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
+    }
+
+    #[Test]
+    public function weekday_rows_drop_a_single_group_of_another_category(): void
+    {
+        $foot = Branch::create(['name' => 'Football']);
+        $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
+        $this->service->branches()->sync([$this->swim->id, $foot->id]);
+        $this->service->categories()->sync([$u14->id]);
+        $this->service->groups()->sync([$this->groupA->id]);
+
+        $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
+
+        $this->assertSame([[$this->swim->id, $u14->id, null]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
+    }
+
+    #[Test]
+    public function weekday_rows_leave_every_tag_empty_when_every_list_holds_several(): void
+    {
+        $foot = Branch::create(['name' => 'Football']);
+        $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
+        $groupB = TrainingGroup::create(['branch_id' => $this->swim->id, 'category_id' => $this->u12->id, 'name' => 'Groupe B']);
+        $this->service->branches()->sync([$this->swim->id, $foot->id]);
+        $this->service->categories()->sync([$this->u12->id, $u14->id]);
+        $this->service->groups()->sync([$this->groupA->id, $groupB->id]);
+
+        $rows = $this->bulk()->weekdayRows($this->service->fresh(), '2026-12-01', '2026-12-01', [2]);
+
+        $this->assertSame([[null, null, null]], array_map(fn (array $row) => [$row['branch_id'], $row['category_id'], $row['group_id']], $rows));
     }
 
     #[Test]

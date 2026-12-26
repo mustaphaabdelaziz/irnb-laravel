@@ -20,6 +20,7 @@ use App\Support\UiLang;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -44,7 +45,7 @@ class ServiceController extends Controller
         $inUse = ServiceTrip::query()->distinct()->pluck('service_id')
             ->merge(ServicePayment::query()->distinct()->pluck('service_id'))
             ->map(fn ($id) => (int) $id)->flip();
-        $services = Service::query()->with('supplier:id,name')->orderBy('name')->get();
+        $services = Service::query()->with(['supplier:id,name', ...self::TAG_RELATIONS])->orderBy('name')->get();
         // Owed = all trips − counted payments, whatever the season (Finance → view only).
         $owed = $money ? $ledgers->balances($services->pluck('id')) : [];
 
@@ -73,14 +74,14 @@ class ServiceController extends Controller
         // A service is never created at price 0 by someone who cannot see prices.
         abort_unless(Money::canSee($request->user()), 403);
 
-        Service::create($this->validated($request, null));
+        $this->save(new Service, $this->validated($request, null));
 
         return back()->with('success', 'flash.service_created');
     }
 
     public function update(Request $request, Service $service): RedirectResponse
     {
-        $service->update($this->validated($request, $service));
+        $this->save($service, $this->validated($request, $service));
 
         return back()->with('success', 'flash.service_updated');
     }
@@ -130,7 +131,7 @@ class ServiceController extends Controller
         // Statuses come from the whole ledger, whatever the filters show (Finance → view only).
         $ledger = $money ? $ledgers->build($service) : null;
 
-        $service->load('supplier:id,name');
+        $service->load(['supplier:id,name', ...self::TAG_RELATIONS]);
 
         return Inertia::render('Services/Show', [
             'service' => self::serviceProps($service, $money),
@@ -177,6 +178,24 @@ class ServiceController extends Controller
         ];
     }
 
+    /** The links serviceProps() and Service::prefillTags() read; eager-loaded wherever services are listed or shown. */
+    public const TAG_RELATIONS = ['branches:id', 'categories:id,branch_id', 'groups:id,branch_id,category_id'];
+
+    /** Saves the service and its lists in one transaction. */
+    private function save(Service $service, array $data): void
+    {
+        $lists = ['branch_ids' => 'branches', 'category_ids' => 'categories', 'group_ids' => 'groups'];
+
+        DB::transaction(function () use ($service, $data, $lists) {
+            $service->fill(array_diff_key($data, $lists))->save();
+            foreach ($lists as $key => $relation) {
+                if (array_key_exists($key, $data)) {
+                    $service->{$relation}()->sync($data[$key] ?? []);
+                }
+            }
+        });
+    }
+
     /** What every screen shows of a service; money only when allowed. */
     public static function serviceProps(Service $service, bool $money): array
     {
@@ -185,9 +204,7 @@ class ServiceController extends Controller
             'name' => $service->name,
             'supplier_id' => $service->supplier_id,
             'supplier_name' => $service->supplier?->name,
-            'branch_id' => $service->branch_id,
-            'category_id' => $service->category_id,
-            'group_id' => $service->group_id,
+            ...$service->tagIds(),
             'is_active' => $service->is_active,
             'notes' => $service->notes,
             ...($money ? [
@@ -208,9 +225,13 @@ class ServiceController extends Controller
         $rules = [
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')],
             'name' => ['required', 'string', 'max:150'],
-            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
-            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
-            'group_id' => ['nullable', 'integer', Rule::exists('training_groups', 'id')],
+            // Lists (2026-12-26); a list left out of the request is kept as it is.
+            'branch_ids' => ['sometimes', 'nullable', 'array'],
+            'branch_ids.*' => ['integer', 'distinct', Rule::exists('branches', 'id')],
+            'category_ids' => ['sometimes', 'nullable', 'array'],
+            'category_ids.*' => ['integer', 'distinct', Rule::exists('categories', 'id')],
+            'group_ids' => ['sometimes', 'nullable', 'array'],
+            'group_ids.*' => ['integer', 'distinct', Rule::exists('training_groups', 'id')],
             'notes' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['sometimes', 'boolean'],
         ];

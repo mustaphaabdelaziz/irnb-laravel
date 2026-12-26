@@ -306,6 +306,9 @@ const tagError = (item) => rowError(item, 'branch_id') || rowError(item, 'catego
                     :branches="branches"
                     :categories="categories"
                     :groups="groups"
+                    :only-branch-ids="service.branch_ids"
+                    :only-category-ids="service.category_ids"
+                    :only-group-ids="service.group_ids"
                 />
                 <div class="flex justify-end">
                     <PrimaryButton type="button" @click="editingRow = null">{{ t('svc.bulk_done') }}</PrimaryButton>

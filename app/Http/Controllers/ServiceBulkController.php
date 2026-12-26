@@ -34,8 +34,8 @@ class ServiceBulkController extends Controller
         }
 
         $money = Money::canSee($request->user());
+        $service->load(['supplier:id,name', ...ServiceController::TAG_RELATIONS]);
         $query = $this->query($request, $service);
-        $service->load('supplier:id,name');
         ['rows' => $rows, 'truncated' => $truncated] = $bulk->preview($service, $query, $money);
 
         return Inertia::render('Services/Bulk', [
@@ -108,7 +108,8 @@ class ServiceBulkController extends Controller
 
     /**
      * The page's query. With no mode yet, the scope starts from the service's
-     * default tags; once the user asks for a list, an empty scope field means "all".
+     * lists, as a new trip is (Service::prefillTags); once the user asks
+     * for a list, an empty scope field means "all".
      *
      * @return array{mode: ?string, from: string, to: string, branch_id: ?int, category_id: ?int, group_id: ?int, weekdays: list<int>}
      */
@@ -137,8 +138,9 @@ class ServiceBulkController extends Controller
             'category_id' => Category::query()->whereKey($data['category_id'] ?? 0)->exists(),
             'group_id' => TrainingGroup::query()->whereKey($data['group_id'] ?? 0)->exists(),
         ];
+        $prefill = $service->prefillTags();
         $tag = fn (string $key) => $mode === null
-            ? $service->{$key}
+            ? $prefill[$key]
             : (isset($data[$key]) && $known[$key] ? (int) $data[$key] : null);
         $weekdays = array_values(array_unique(array_map('intval', $data['weekdays'] ?? [])));
         sort($weekdays);

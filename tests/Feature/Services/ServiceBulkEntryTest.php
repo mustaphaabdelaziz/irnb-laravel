@@ -50,8 +50,9 @@ class ServiceBulkEntryTest extends TestCase
         $supplier = Supplier::create(['name' => 'Transport Amine', 'is_active' => true]);
         $this->service = Service::create([
             'supplier_id' => $supplier->id, 'name' => 'Bus natation', 'default_price' => 1500,
-            'branch_id' => $this->swim->id, 'category_id' => $this->u12->id,
         ]);
+        $this->service->branches()->sync([$this->swim->id]);
+        $this->service->categories()->sync([$this->u12->id]);
     }
 
     private function userWith(array $permissions): User
@@ -125,6 +126,43 @@ class ServiceBulkEntryTest extends TestCase
                 ->where('maxRows', 200)
                 ->has('categories')
                 ->where('canSeeMoney', false));
+    }
+
+    #[Test]
+    public function the_default_scope_prefills_coherent_tags_from_single_lists(): void
+    {
+        $foot = Branch::create(['name' => 'Football']);
+        $u14 = Category::create(['name' => 'U14', 'branch_id' => $this->swim->id]);
+        $groupB = TrainingGroup::create(['branch_id' => $this->swim->id, 'category_id' => $this->u12->id, 'name' => 'Groupe B']);
+        $this->service->branches()->sync([$this->swim->id, $foot->id]);
+        $this->service->groups()->sync([$this->groupA->id]);
+        $user = $this->userWith(['services' => ['view', 'add']]);
+
+        // Two branches listed, one category and one group: the branch comes from the category.
+        $this->actingAs($user)->get($this->bulkUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('query.branch_id', $this->swim->id)
+                ->where('query.category_id', $this->u12->id)
+                ->where('query.group_id', $this->groupA->id)
+                ->where('service.branch_ids', [$this->swim->id, $foot->id]));
+
+        $this->service->categories()->sync([$this->u12->id, $u14->id]);
+        $this->service->groups()->sync([$this->groupA->id, $groupB->id]);
+        $this->actingAs($user)->get($this->bulkUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('query.branch_id', null)
+                ->where('query.category_id', null)
+                ->where('query.group_id', null));
+
+        // A single category of another branch than the single branch: dropped, with the group.
+        $this->service->branches()->sync([$foot->id]);
+        $this->service->categories()->sync([$this->u12->id]);
+        $this->service->groups()->sync([$this->groupA->id]);
+        $this->actingAs($user)->get($this->bulkUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('query.branch_id', $foot->id)
+                ->where('query.category_id', null)
+                ->where('query.group_id', null));
     }
 
     #[Test]

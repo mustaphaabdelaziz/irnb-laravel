@@ -2867,7 +2867,7 @@ export default [
     // --- Services (spec 2026-12-25): «حافلة السباحة» of «نقل أمين» (HelpDemoServicesSeeder) is service 1 ---
     { name: 'svc-index', url: '/services', targets: ['svc-add', 'svc-season'] },
     {
-        // The trip form as «إضافة رحلة» opens it: today, no link, the service's default tags. Never saved.
+        // The trip form as «إضافة رحلة» opens it: today, no link, the tags prefilled from the service's lists (one branch here). Never saved.
         name: 'svc-trip-modal',
         url: '/services/1',
         targets: ['svc-trip-form'],

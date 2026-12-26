@@ -104,6 +104,7 @@ use App\Http\Controllers\RegistrationStatusChangeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsCenterController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ServiceBulkController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceLinkOptionsController;
 use App\Http\Controllers\ServiceTripController;
@@ -521,6 +522,9 @@ Route::middleware(['auth', 'approved', 'permission'])->group(function () {
             Route::put('/services/{service}/trips/{trip}', [ServiceTripController::class, 'update'])->name('services.trips.update');
             Route::delete('/services/{service}/trips/{trip}', [ServiceTripController::class, 'destroy'])->name('services.trips.destroy');
         });
+        // Bulk trip entry (services P2): the page with its preview, and the save.
+        Route::get('/services/{service}/bulk', [ServiceBulkController::class, 'create'])->name('services.bulk.create');
+        Route::post('/services/{service}/bulk', [ServiceBulkController::class, 'store'])->name('services.bulk.store');
         Route::resource('services', ServiceController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::resource('activity-types', ActivityTypeController::class)->except(['show', 'create', 'edit']);
         Route::resource('game-formats', GameFormatController::class)->except(['show', 'create', 'edit']);

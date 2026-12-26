@@ -3,10 +3,14 @@
 namespace App\Services\Services;
 
 use App\Enums\SessionState;
+use App\Models\Game;
 use App\Models\Service;
 use App\Models\ServiceTrip;
+use App\Models\TrainingSession;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Bulk trip entry (spec 2026-12-25, P2, D9). Two helpers build preview rows:
@@ -71,8 +75,9 @@ final class ServiceBulkTrips
             ->when($categoryId, fn (Builder $q, int $id) => $q->whereHas('team.categories', fn (Builder $c) => $c->where('categories.id', $id))));
 
         $items = [
-            ...$sessions->all(),
-            // A team of several categories gets the scope's category when there is one.
+            // A session of several categories (pivot) and a team of several categories
+            // both get the scope's category when there is one.
+            ...$sessions->map(fn (array $session) => $categoryId ? array_replace($session, ['category_id' => $categoryId]) : $session)->all(),
             ...$games->map(fn (array $game) => $categoryId ? array_replace($game, ['category_id' => $categoryId]) : $game)->all(),
         ];
         // Stable sort: on a shared day, sessions stay before matches.
@@ -109,6 +114,70 @@ final class ServiceBulkTrips
             'group_id' => $service->group_id,
             'logged' => isset($logged[$date]),
         ], self::dates($from, $to, $weekdays));
+    }
+
+    /**
+     * Saves the ticked rows in one transaction. Every row is re-checked:
+     * - a linked row needs a still-eligible session or match, and takes its date;
+     * - a row already logged, or repeated in the request, is skipped.
+     * The unique index service_trips_link_unique is the last guard: a clash throws
+     * UniqueConstraintViolationException and nothing is saved.
+     *
+     * @param  list<array<string, mixed>>  $rows  validated rows (linked_type, linked_id, date, tags, note, price)
+     * @return array{created: int, skipped: int}
+     */
+    public function save(Service $service, array $rows, User $by, bool $money): array
+    {
+        return DB::transaction(function () use ($service, $rows, $by, $money) {
+            // Two bulk saves on one service queue up (MySQL); SQLite ignores the lock.
+            Service::query()->whereKey($service->id)->lockForUpdate()->first();
+
+            $ids = fn (string $type) => collect($rows)->where('linked_type', $type)->pluck('linked_id')
+                ->map(fn ($id) => (int) $id)->unique()->values()->all();
+            // The real dates of the items still eligible; the row's own date is not trusted.
+            $itemDates = [
+                'training_session' => self::eligibleSessions(TrainingSession::query())->whereIn('id', $ids('training_session'))->pluck('date', 'id')->all(),
+                'game' => self::eligibleGames(Game::query())->whereIn('id', $ids('game'))->pluck('date', 'id')->all(),
+            ];
+            $takenLinks = $this->loggedLinks($service);
+            $takenDates = $this->loggedDates($service);
+            $created = 0;
+
+            foreach ($rows as $row) {
+                $type = $row['linked_type'] ?? null;
+                if ($type !== null) {
+                    $id = (int) $row['linked_id'];
+                    $date = $itemDates[$type][$id] ?? null;
+                    if ($date === null || isset($takenLinks["{$type}:{$id}"])) {
+                        continue;
+                    }
+                    $takenLinks["{$type}:{$id}"] = true;
+                } else {
+                    $id = null;
+                    $date = (string) $row['date'];
+                    if (isset($takenDates[$date])) {
+                        continue;
+                    }
+                    $takenDates[$date] = true;
+                }
+
+                $service->trips()->create([
+                    'date' => $date,
+                    // Money gate: without Finance → view the sent price is ignored.
+                    'price' => $money ? $row['price'] : $service->default_price,
+                    'linked_type' => $type,
+                    'linked_id' => $id,
+                    'branch_id' => $row['branch_id'] ?? null,
+                    'category_id' => $row['category_id'] ?? null,
+                    'group_id' => $row['group_id'] ?? null,
+                    'note' => $row['note'] ?? null,
+                    'created_by' => $by->id,
+                ]);
+                $created++;
+            }
+
+            return ['created' => $created, 'skipped' => count($rows) - $created];
+        });
     }
 
     /**

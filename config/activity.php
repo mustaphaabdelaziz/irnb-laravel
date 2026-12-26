@@ -196,5 +196,7 @@ foreach ($settingLists as $prefix => $kind) {
 
 // The academic form's quick add creates an item of the institutions list too.
 $routes['institutions.quick.store'] = [ActivityAction::SETTING_ITEM_CREATED, 'kind' => 'institutions'];
+// Bulk trip entry (services P2): one event per save, counting the rows sent.
+$routes['services.bulk.store'] = [ActivityAction::SETTING_ITEM_CREATED, 'kind' => 'service_trips', 'count' => 'rows'];
 
 return ['routes' => $routes];

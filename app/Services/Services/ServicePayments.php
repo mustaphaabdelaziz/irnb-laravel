@@ -59,6 +59,8 @@ final class ServicePayments
         $subject = self::subject($service, $data['period_from'] ?? null, $data['period_to'] ?? null);
 
         return DB::transaction(function () use ($service, $data, $receiptPath, $by, $supplier, $category, $amount, $subject) {
+            // Serialises with trip edits/deletes so a covered-trip check can't go stale.
+            Service::query()->whereKey($service->id)->lockForUpdate()->first();
             $payment = new ServicePayment([
                 'service_id' => $service->id,
                 'payment_date' => $data['payment_date'],

@@ -140,6 +140,54 @@ class ServicePaymentTest extends TestCase
     }
 
     #[Test]
+    public function a_failed_payment_leaves_no_scan_behind(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->admin()->create();
+        $service = $this->service();
+        // A transaction creates the season row; closing it makes the expense fail.
+        $this->serviceExpense('2026-12-01', '10');
+        \App\Models\FiscalYear::query()->update(['status' => 'closed']);
+
+        try {
+            $this->actingAs($admin)->withoutExceptionHandling()->post(route('services.payments.store', $service), $this->payload([
+                'receipt' => UploadedFile::fake()->create('facture.pdf', 100, 'application/pdf'),
+            ]));
+            $this->fail('The closed season should refuse the expense.');
+        } catch (\App\Exceptions\ClosedFiscalYearException) {
+        }
+
+        $this->assertSame(0, ServicePayment::count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function a_payment_order_ignores_an_uploaded_scan(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->admin()->create();
+        $service = $this->service();
+
+        $this->actingAs($admin)->post(route('services.payments.store', $service), $this->payload([
+            'method' => 'payment_order', 'receipt' => UploadedFile::fake()->create('facture.pdf', 100, 'application/pdf'),
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame(1, ServicePayment::count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function the_method_error_names_the_payment_type_and_no_global_label_exists(): void
+    {
+        $admin = User::factory()->admin()->create(['preferred_lng' => 'en']);
+        $service = $this->service();
+
+        $this->actingAs($admin)->post(route('services.payments.store', $service), $this->payload(['method' => 'cheque_book']))
+            ->assertSessionHasErrors(['method' => trans('validation.in', ['attribute' => 'Payment type'], 'en')]);
+        $this->assertArrayNotHasKey('method', \App\Support\ValidationAttributes::for('en'));
+    }
+
+    #[Test]
     public function the_pay_form_is_validated(): void
     {
         $admin = User::factory()->admin()->create();

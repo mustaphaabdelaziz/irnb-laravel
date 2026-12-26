@@ -307,6 +307,10 @@ class TransactionController extends Controller
         if ($transaction->isChangeLocked()) {
             unset($validated['related_entity_type'], $validated['related_entity_id'], $validated['finance_account_id'], $validated['payment_method'], $validated['transaction_date']);
         }
+        // A service payment's expense keeps its supplier, like the service itself.
+        if ($this->moneyLock($transaction) === 'service') {
+            unset($validated['supplier_id']);
+        }
         $this->assertCoachPaymentKept($transaction, $validated);
 
         if ($transaction->archived) {

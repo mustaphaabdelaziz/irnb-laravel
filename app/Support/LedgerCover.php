@@ -26,7 +26,8 @@ final class LedgerCover
         foreach ($items as $item) {
             $cover = max(0, min($pool, $item['cents']));
             $pool -= $cover;
-            $rows[] = $item + [
+            $rows[] = [
+                ...$item,
                 'covered' => $cover,
                 'status' => match (true) {
                     $item['cents'] <= 0 => null,

@@ -106,6 +106,19 @@ class ServiceStatementTest extends TestCase
     }
 
     #[Test]
+    public function a_bad_period_is_a_validation_error_not_a_crash(): void
+    {
+        $service = $this->seedMoney();
+        $admin = User::factory()->admin()->create();
+        $url = route('services.statement', $service);
+
+        foreach ([[], ['from' => '2026-12-01'], ['from' => '01/12/2026', 'to' => '2026-12-31'], ['from' => ['x'], 'to' => '2026-12-31'], ['from' => '2026-02-31', 'to' => '2026-12-31']] as $query) {
+            $status = $this->actingAs($admin)->get($url.'?'.http_build_query($query))->getStatusCode();
+            $this->assertContains($status, [302, 422], json_encode($query));
+        }
+    }
+
+    #[Test]
     public function the_statement_needs_finance_view_and_services_view(): void
     {
         $service = $this->seedMoney();

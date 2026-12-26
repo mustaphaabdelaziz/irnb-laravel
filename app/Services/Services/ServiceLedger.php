@@ -21,11 +21,19 @@ final class ServiceLedger
 {
     private const PAYMENT_RELATIONS = ['transaction:id,archived,invoice_number', 'paymentOrder.transaction:id,archived'];
 
-    /** @return array{trips: list<array<string, mixed>>, statuses: array<int, ?string>, payments: list<array<string, mixed>>, totals: array{owed: string, paid: string, balance: string}} */
-    public function build(Service $service): array
+    /**
+     * @param  array<int, string>  $dateOverrides  trip id => date, to see the ledger as if those trips were moved (nothing is saved)
+     * @return array{trips: list<array<string, mixed>>, statuses: array<int, ?string>, payments: list<array<string, mixed>>, totals: array{owed: string, paid: string, balance: string}} */
+    public function build(Service $service, array $dateOverrides = []): array
     {
         $trips = ServiceTrip::query()->where('service_id', $service->id)
             ->orderBy('date')->orderBy('id')->get(['id', 'date', 'price']);
+        if ($dateOverrides !== []) {
+            foreach ($trips as $t) {
+                $t->date = $dateOverrides[$t->id] ?? $t->date;
+            }
+            $trips = $trips->sortBy(fn (ServiceTrip $t) => [$t->date, $t->id])->values();
+        }
         $payments = ServicePayment::query()->where('service_id', $service->id)->with(self::PAYMENT_RELATIONS)->get();
 
         $paymentRows = $payments->map(fn (ServicePayment $p) => self::paymentRow($p))->values()->all();
@@ -123,9 +131,9 @@ final class ServiceLedger
     }
 
     /** Does a counted payment cover this trip, even partly? Then it is what that payment paid for. */
-    public function isCovered(Service $service, ServiceTrip $trip): bool
+    public function isCovered(Service $service, ServiceTrip $trip, ?string $movedTo = null): bool
     {
-        foreach ($this->build($service)['trips'] as $row) {
+        foreach ($this->build($service, $movedTo === null ? [] : [$trip->id => $movedTo])['trips'] as $row) {
             if ($row['id'] === $trip->id) {
                 return LedgerCover::cents($row['covered']) > 0;
             }

@@ -7,6 +7,7 @@ use App\Models\Service;
 use App\Models\ServicePayment;
 use App\Services\Services\ServicePayments;
 use App\Services\Storage\PrivateFileStorage;
+use App\Support\UiLang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -40,7 +41,7 @@ class ServicePaymentController extends Controller
             'invoice_number' => ['nullable', 'string', 'max:100'],
             'invoice_date' => ['nullable', 'date_format:Y-m-d'],
             'receipt' => ['nullable', 'file', 'max:10240'],
-        ]);
+        ], [], ['method' => UiLang::get('svc.pay_method')]);
         unset($data['receipt']);
         if ($data['method'] === ServicePayment::PAYMENT_ORDER) {
             abort_unless($user->hasPermission('payment_orders', 'add'), 403);

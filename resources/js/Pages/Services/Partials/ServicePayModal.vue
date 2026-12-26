@@ -45,6 +45,11 @@ watch(() => props.show, (open) => {
 });
 
 const expense = computed(() => form.method === 'expense');
+// A scan goes with a direct expense only: switching method drops it and empties the file input.
+watch(() => form.method, () => {
+    form.receipt = null;
+    opened.value += 1;
+});
 // More than is owed is allowed: the rest stays as an advance (D6).
 const overpays = computed(() => Number(form.amount || 0) > Math.max(0, Number(props.balance)));
 

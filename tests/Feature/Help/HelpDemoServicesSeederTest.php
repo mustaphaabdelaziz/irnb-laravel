@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Help;
 
+use App\Models\ActivityLog;
 use App\Models\Service;
 use App\Models\ServicePayment;
 use App\Models\Transaction;
+use App\Services\Activity\ActivityAction;
 use App\Services\Services\ServiceLedger;
 use Database\Seeders\HelpDemoSeeder;
 use Database\Seeders\HelpDemoServicesSeeder as Demo;
@@ -32,5 +34,7 @@ class HelpDemoServicesSeederTest extends TestCase
         $this->assertSame((string) Demo::ORDER_AMOUNT.'.00', $ledger['payments'][0]['amount']);
         // A draft order writes no transaction: the caisse balances and season totals the finance articles quote stay as they are.
         $this->assertSame(0, Transaction::where('supplier_id', $service->supplier_id)->count());
+        // The demo admin's activity counts stay as the users articles quote them: this seeder leaves none of its own entries.
+        $this->assertSame(0, ActivityLog::whereIn('action', [ActivityAction::SERVICE_PAID, ActivityAction::PAYMENT_ORDER_CREATED])->count());
     }
 }

@@ -14,7 +14,7 @@ A service is paid by the club to a supplier, per trip. For example, a bus that t
 :::
 
 :::step Open “Services”
-In the menu, under “Finance”, click “Services”. The list shows the services and the season cost by branch and by category.
+In the menu, under “Finance”, click “Services”. The list shows the services and the season cost by branch and by category. The “Add service” button shows only with the right to view “Finance”.
 ::figure svc-index ring=svc-season
 :::
 
@@ -24,7 +24,7 @@ The service window opens.
 :::
 
 :::step Choose the “Supplier” and type the “Service name”
-The supplier must already be in the suppliers list. The “Add service” button shows only with the right to view “Finance”.
+The supplier must already be in the suppliers list.
 :::
 
 :::step Set the price and the category

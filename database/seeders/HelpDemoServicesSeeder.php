@@ -69,6 +69,7 @@ class HelpDemoServicesSeeder extends Seeder
             ]);
         }
 
+        $lastLogId = (int) ActivityLog::max('id');
         app(ServicePayments::class)->pay($service, [
             'payment_date' => $today->toDateString(),
             'amount' => self::ORDER_AMOUNT,
@@ -84,6 +85,6 @@ class HelpDemoServicesSeeder extends Seeder
 
         // The demo admin's activity page counts are quoted by the users articles: the two entries this payment
         // writes (order created, service paid) are dropped so those counts stay as they are.
-        ActivityLog::where('user_id', $demo->id)->whereIn('action', [ActivityAction::SERVICE_PAID, ActivityAction::PAYMENT_ORDER_CREATED])->delete();
+        ActivityLog::where('id', '>', $lastLogId)->where('user_id', $demo->id)->whereIn('action', [ActivityAction::SERVICE_PAID, ActivityAction::PAYMENT_ORDER_CREATED])->delete();
     }
 }

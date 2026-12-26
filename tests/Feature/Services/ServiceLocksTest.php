@@ -185,6 +185,36 @@ class ServiceLocksTest extends TestCase
     }
 
     #[Test]
+    public function a_covered_trip_cannot_slide_out_of_its_cover_by_date(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $service = $this->paid($admin)->service;
+        [$paid, $partial] = $service->trips()->orderBy('date')->get()->all();
+        $this->trip($service, '2026-12-08');
+        $url = route('services.trips.update', [$service, $partial]);
+
+        $this->actingAs($admin)->put($url, ['date' => '2026-12-10', 'price' => '1500'])
+            ->assertSessionHasErrors('date');
+        $this->assertSame('2026-12-03', $partial->fresh()->date);
+
+        // Still before the unpaid trip: still covered, so the move is fine.
+        $this->actingAs($admin)->put($url, ['date' => '2026-12-05', 'price' => '1500'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-05', $partial->fresh()->date);
+    }
+
+    #[Test]
+    public function a_service_expense_keeps_its_supplier(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $tx = $this->paid($admin)->transaction;
+        $other = $this->supplier('Autocars Nour');
+
+        $this->actingAs($admin)->put(route('transactions.update', $tx), $this->txForm($tx, ['supplier_id' => $other->id, 'description' => 'Note']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame([$this->supplier()->id, 'Note'], [$tx->fresh()->supplier_id, $tx->fresh()->description]);
+    }
+
+    #[Test]
     public function a_service_with_payments_keeps_its_supplier(): void
     {
         $admin = User::factory()->admin()->create();

@@ -28,7 +28,7 @@ La « Date du paiement » est celle du jour. « Du » et « Au » reprennent la 
 :::
 
 :::step Choisissez la catégorie et le paiement
-La « Catégorie de dépense » est celle du service, et reste modifiable. « Dépense directe » enregistre la dépense tout de suite : choisissez la « Caisse » et le « Mode de paiement ». « Ordre de paiement » crée un brouillon, compté une fois payé dans « Ordres de paiement ».
+La « Catégorie de dépense » est celle du service, et reste modifiable. « Dépense directe » enregistre la dépense tout de suite : choisissez la « Caisse » et le « Mode de paiement ». « Ordre de paiement » crée un brouillon, compté une fois approuvé et payé dans « Ordres de paiement ». Cette option ne s'affiche qu'avec le droit « Ajouter » de « Ordres de paiement ».
 :::
 
 :::step Ajoutez la facture si vous l'avez
@@ -49,4 +49,4 @@ Le paiement apparaît sous « Paiements ». Les trajets passent à « Payé » o
 Une saison clôturée refuse le paiement, et rien n'est enregistré. Rouvrez la saison, puis payez.
 :::
 
-Annuler la dépense ou l'ordre de paiement annule le paiement : « Annulé » s'affiche et la somme revient dans le dû. Le paiement garde son montant et son fournisseur, sur la dépense comme sur l'ordre. Pour les changer, annulez puis payez à nouveau.
+Annuler la dépense, ou l'ordre de paiement avant qu'il soit payé, annule le paiement : « Annulé » s'affiche et la somme revient dans le dû. Un ordre payé ne s'annule pas : annulez sa dépense. Le paiement garde son montant et son fournisseur, sur la dépense comme sur l'ordre. Pour les changer, annulez puis payez à nouveau.

@@ -37,7 +37,7 @@
     </div>
 
     <table class="t">
-        <tr><td class="lbl">{{ $L('svc.money.opening') }}</td><td class="num"><bdo dir="ltr">{{ $money($statement['opening']) }}</bdo></td></tr>
+        <tr><td class="lbl">{{ (float) $statement['opening'] < 0 ? $L('svc.money.advance') : $L('svc.money.opening') }}</td><td class="num"><bdo dir="ltr">{{ $money(abs((float) $statement['opening'])) }}</bdo></td></tr>
     </table>
 
     <div class="h">{{ $L('svc.trips') }}</div>

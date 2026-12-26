@@ -28,7 +28,7 @@ The payment window opens. “Amount” is already filled with what is owed. Chan
 :::
 
 :::step Choose the category and the payment
-“Expense category” is the service's own, and you can change it. “Direct expense” records the expense at once: choose the “Cash register” and the “Payment method”. “Payment order” creates a draft, which counts once it is paid in “Payment orders”.
+“Expense category” is the service's own, and you can change it. “Direct expense” records the expense at once: choose the “Cash register” and the “Payment method”. “Payment order” creates a draft, which counts once it is approved and paid in “Payment orders”. This option shows only with the “Add” permission for “Payment orders”.
 :::
 
 :::step Add the invoice if you have it
@@ -49,4 +49,4 @@ The payment appears under “Payments”. The trips become “Paid” or “Part
 A closed season refuses the payment and nothing is saved. Reopen the season, then pay.
 :::
 
-Cancelling the expense or the payment order voids the payment: “Cancelled” shows and the amount goes back into what is owed. The payment keeps its amount and its supplier, on the expense and on the order. To change them, cancel and pay again.
+Cancelling the expense, or the payment order before it is paid, voids the payment: “Cancelled” shows and the amount goes back into what is owed. A paid order can't be cancelled: cancel its expense instead. The payment keeps its amount and its supplier, on the expense and on the order. To change them, cancel and pay again.

@@ -14,7 +14,7 @@ Un service est payé par le club à un fournisseur, au trajet. Par exemple, un b
 :::
 
 :::step Ouvrez « Services »
-Dans le menu, sous « Finances », cliquez « Services ». La liste montre les services et le coût de la saison par branche et par catégorie.
+Dans le menu, sous « Finances », cliquez « Services ». La liste montre les services et le coût de la saison par branche et par catégorie. Le bouton « Ajouter un service » ne s'affiche qu'avec le droit de voir « Finances ».
 ::figure svc-index ring=svc-season
 :::
 
@@ -24,7 +24,7 @@ La fenêtre du service s'ouvre.
 :::
 
 :::step Choisissez le « Fournisseur » et tapez le « Nom du service »
-Le fournisseur doit déjà figurer dans la liste des fournisseurs. Le bouton « Ajouter un service » ne s'affiche qu'avec le droit de voir « Finances ».
+Le fournisseur doit déjà figurer dans la liste des fournisseurs.
 :::
 
 :::step Indiquez le prix et la catégorie

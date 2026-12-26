@@ -132,7 +132,7 @@ function destroy() {
                     <span>{{ item.supplier_name }}</span>
                     <span v-if="tagText(item, lookups)">{{ tagText(item, lookups) }}</span>
                     <span v-if="!item.is_active">{{ t('svc.inactive') }}</span>
-                    <span v-if="canSeeMoney">{{ t('svc.owed') }}: <bdi dir="ltr" class="tabular-nums">{{ formatMoney(item.owed) }}</bdi></span>
+                    <span v-if="canSeeMoney">{{ Number(item.owed) < 0 ? t('svc.money.advance') : t('svc.owed') }}: <bdi dir="ltr" class="tabular-nums">{{ formatMoney(Math.abs(Number(item.owed))) }}</bdi></span>
                 </template>
                 <template #aside="{ item }">{{ canSeeMoney ? formatMoney(item.season_total) : item.season_trips }}</template>
                 <template #actions="{ item }">
@@ -166,7 +166,7 @@ function destroy() {
                             <td v-if="canSeeMoney" class="px-4 py-3 text-end tabular-nums">{{ formatMoney(s.default_price) }}</td>
                             <td class="px-4 py-3 text-end tabular-nums">{{ s.season_trips }}</td>
                             <td v-if="canSeeMoney" class="px-4 py-3 text-end tabular-nums">{{ formatMoney(s.season_total) }}</td>
-                            <td v-if="canSeeMoney" class="px-4 py-3 text-end font-semibold tabular-nums" :class="Number(s.owed) < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'" :title="Number(s.owed) < 0 ? t('svc.money.advance') : null"><bdi dir="ltr">{{ formatMoney(s.owed) }}</bdi></td>
+                            <td v-if="canSeeMoney" class="px-4 py-3 text-end font-semibold tabular-nums" :class="Number(s.owed) < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'" ><span v-if="Number(s.owed) < 0" class="me-1 text-xs font-normal">{{ t('svc.money.advance') }}</span><bdi dir="ltr">{{ formatMoney(Math.abs(Number(s.owed))) }}</bdi></td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-1">
                                     <IconButton v-if="can('services', 'edit')" icon="pencil" :label="t('edit')" plain size="sm" @click="open(s)" />

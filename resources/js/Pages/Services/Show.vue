@@ -146,7 +146,7 @@ const referenceHref = (p) => {
                     <!-- P3 buttons stay in this card, never in the page header (P2 owns the header buttons). -->
                     <div class="flex flex-wrap items-center gap-2">
                         <IconButton v-if="canPay && payOptions" data-help="svc-pay" icon="wallet" variant="primary" :label="t('svc.pay_form.button')" @click="paying = true" />
-                        <IconButton data-help="svc-statement" :href="route('services.statement', { service: service.id, from: filters.from, to: filters.to })" external target="_blank" icon="print" :label="t('svc.statement.print')" />
+                        <IconButton data-help="svc-statement" :href="route('services.statement', { service: service.id, from: range.from, to: range.to })" external target="_blank" icon="print" :label="t('svc.statement.print')" />
                     </div>
                 </div>
                 <div class="mt-3 flex flex-wrap gap-2 text-sm">

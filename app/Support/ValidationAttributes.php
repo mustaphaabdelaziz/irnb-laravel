@@ -155,7 +155,6 @@ final class ValidationAttributes
         'invoice_number' => 'tx.invoice_number',
         'invoice_date' => 'tx.invoice_date',
         'receipt' => 'receipt',
-        'method' => 'svc.pay_method',
         'from' => 'svc.from',
         'to' => 'svc.to',
         'weekdays' => 'svc.bulk_weekdays',

@@ -42,6 +42,7 @@ class ServiceTripController extends Controller
         // The service row is locked so a payment can't land between the checks and the write.
         DB::transaction(function () use ($service, $trip, $data, $ledgers) {
             Service::query()->whereKey($service->id)->lockForUpdate()->first();
+            $trip->refresh();
             $covered = $ledgers->isCovered($service, $trip);
             // A payment covers it: that payment paid this price (spec 2026-12-25, P3). Date, link, tags and note still change.
             if ($covered && array_key_exists('price', $data) && LedgerCover::cents($data['price']) !== LedgerCover::cents($trip->price)) {
@@ -62,6 +63,7 @@ class ServiceTripController extends Controller
         // A counted payment covers it, even partly: it stays (cancel the payment first). P1 left this guard for P3.
         $deleted = DB::transaction(function () use ($service, $trip, $ledgers) {
             Service::query()->whereKey($service->id)->lockForUpdate()->first();
+            $trip->refresh();
             if ($ledgers->isCovered($service, $trip)) {
                 return false;
             }

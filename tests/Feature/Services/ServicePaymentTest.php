@@ -188,6 +188,19 @@ class ServicePaymentTest extends TestCase
     }
 
     #[Test]
+    public function a_missing_caisse_reads_plain_required_without_the_raw_method_value(): void
+    {
+        $admin = User::factory()->admin()->create(['preferred_lng' => 'ar']);
+        $service = $this->service();
+
+        $this->actingAs($admin)->post(route('services.payments.store', $service), $this->payload(['finance_account_id' => null, 'payment_method' => null]))
+            ->assertSessionHasErrors(['finance_account_id', 'payment_method']);
+        foreach (['finance_account_id', 'payment_method'] as $field) {
+            $this->assertStringNotContainsString('expense', session('errors')->first($field));
+        }
+    }
+
+    #[Test]
     public function the_pay_form_is_validated(): void
     {
         $admin = User::factory()->admin()->create();

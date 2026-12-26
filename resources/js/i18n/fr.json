@@ -4058,6 +4058,7 @@
     "tx.locked_by_equipment": "Verrouillé : lié à un achat d'équipement. La transaction peut seulement être annulée.",
     "tx.locked_by_payment_order": "Verrouillé : lié à un ordre de paiement. La transaction peut seulement être annulée.",
     "tx.locked_by_service": "Verrouillé : lié au paiement d'un service. La transaction peut seulement être annulée.",
+    "po.locked_by_service": "Verrouillé : lié au paiement d'un service. Pour le changer, annulez et payez à nouveau depuis la page du service.",
     "tx.locked_player_payment": "Paiement de joueur : son type et sa catégorie sont fixes.",
     "tx.correct_save": "Annuler l'originale et enregistrer la corrigée",
     "tx.correct_title": "Corriger la transaction n°{id}",

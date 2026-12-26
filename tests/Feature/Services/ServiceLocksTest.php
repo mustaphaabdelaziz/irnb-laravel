@@ -215,6 +215,34 @@ class ServiceLocksTest extends TestCase
     }
 
     #[Test]
+    public function a_paid_service_orders_expense_keeps_its_supplier_and_the_form_says_so(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $order = $this->paid($admin, 'payment_order')->paymentOrder;
+        $this->actingAs($admin)->post(route('payment-orders.approve', $order))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('payment-orders.pay', $order), ['payment_date' => '2026-12-22'])->assertSessionHasNoErrors();
+        $tx = $order->fresh()->transaction;
+        $other = $this->supplier('Autocars Nour');
+
+        $this->actingAs($admin)->put(route('transactions.update', $tx), $this->txForm($tx, ['supplier_id' => $other->id, 'description' => 'Note']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame([$this->supplier()->id, 'Note'], [$tx->fresh()->supplier_id, $tx->fresh()->description]);
+
+        $this->actingAs($admin)->get(route('transactions.edit', $tx))
+            ->assertInertia(fn (Assert $page) => $page->where('supplierLocked', true));
+    }
+
+    #[Test]
+    public function the_order_edit_form_is_told_when_a_service_payment_locks_it(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $order = $this->paid($admin, 'payment_order')->paymentOrder;
+
+        $this->actingAs($admin)->get(route('payment-orders.edit', $order))
+            ->assertInertia(fn (Assert $page) => $page->where('serviceLocked', true));
+    }
+
+    #[Test]
     public function a_service_with_payments_keeps_its_supplier(): void
     {
         $admin = User::factory()->admin()->create();

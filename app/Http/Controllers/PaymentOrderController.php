@@ -11,6 +11,7 @@ use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
 use App\Models\PaymentOrder;
 use App\Models\PurchaseOrder;
+use App\Models\ServicePayment;
 use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
@@ -119,7 +120,7 @@ class PaymentOrderController extends Controller
             return redirect()->route('payment-orders.show', $paymentOrder)->with('error', 'flash.payment_order_locked');
         }
 
-        return Inertia::render('PaymentOrders/Edit', ['order' => $paymentOrder, ...$this->formOptions($paymentOrder)]);
+        return Inertia::render('PaymentOrders/Edit', ['order' => $paymentOrder, 'serviceLocked' => ServicePayment::locksOrder($paymentOrder), ...$this->formOptions($paymentOrder)]);
     }
 
     public function update(SavePaymentOrderRequest $request, PaymentOrder $paymentOrder): RedirectResponse

@@ -88,11 +88,13 @@ const linkText = (trip) => (trip.linked_type ? (trip.link_label ?? t(`svc.link_t
 const paying = ref(false);
 const balance = computed(() => Number(props.money?.totals.balance ?? 0));
 const totalChips = computed(() => (props.money ? [['owed', props.money.totals.owed], ['paid', props.money.totals.paid]] : []));
+// A negative opening or closing balance is an advance: same label + absolute value as the headline.
+const balanceChip = (key, value) => (Number(value) < 0 ? ['svc.money.advance', Math.abs(Number(value))] : [`svc.money.${key}`, value]);
 const periodChips = computed(() => (props.money ? [
-    ['opening', props.money.range.opening],
-    ['owed', props.money.range.totals.owed],
-    ['paid', props.money.range.totals.paid],
-    ['closing', props.money.range.closing],
+    ['opening', ...balanceChip('opening', props.money.range.opening)],
+    ['owed', 'svc.money.owed', props.money.range.totals.owed],
+    ['paid', 'svc.money.paid', props.money.range.totals.paid],
+    ['closing', ...balanceChip('closing', props.money.range.closing)],
 ] : []));
 // A trip a counted payment covers, even partly, keeps its row (the server refuses the delete too).
 const covered = (trip) => trip.paid_status === 'paid' || trip.paid_status === 'partial';
@@ -150,11 +152,11 @@ const referenceHref = (p) => {
                     </div>
                 </div>
                 <div class="mt-3 flex flex-wrap gap-2 text-sm">
-                    <span v-for="[key, value] in totalChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(`svc.money.${key}`) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
+                    <span v-for="[key, value] in totalChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(label) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
                 </div>
                 <p class="mt-3 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{{ t('svc.money.period') }}</p>
                 <div class="mt-1 flex flex-wrap gap-2 text-sm">
-                    <span v-for="[key, value] in periodChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(`svc.money.${key}`) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
+                    <span v-for="[key, label, value] in periodChips" :key="key" class="rounded-lg bg-slate-100 px-3 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ t(`svc.money.${key}`) }}: <b class="tabular-nums"><bdi dir="ltr">{{ formatMoney(value) }}</bdi></b></span>
                 </div>
             </section>
 

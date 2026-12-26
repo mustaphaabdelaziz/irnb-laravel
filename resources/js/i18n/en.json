@@ -4058,6 +4058,7 @@
     "tx.locked_by_equipment": "Locked: tied to an equipment purchase. The transaction can only be cancelled.",
     "tx.locked_by_payment_order": "Locked: tied to a payment order. The transaction can only be cancelled.",
     "tx.locked_by_service": "Locked: tied to a service payment. The transaction can only be cancelled.",
+    "po.locked_by_service": "Locked: linked to a service payment. To change it, cancel and pay again from the service's page.",
     "tx.locked_player_payment": "Player payment: its type and category are fixed.",
     "tx.correct_save": "Cancel the original and save the correction",
     "tx.correct_title": "Correct transaction #{id}",

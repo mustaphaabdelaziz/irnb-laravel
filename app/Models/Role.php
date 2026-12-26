@@ -23,7 +23,7 @@ class Role extends Model
     public const MODULE_GROUPS = [
         'members' => ['players', 'documents', 'attendance', 'coaches', 'subscriptions', 'handouts'],
         'competitions' => ['teams', 'competitions', 'games'],
-        'finance' => ['transactions', 'payment_orders', 'purchase_orders', 'finance', 'reports'],
+        'finance' => ['transactions', 'payment_orders', 'purchase_orders', 'services', 'finance', 'reports'],
         'equipment' => ['equipment', 'inventory'],
         'board' => ['board'],
         // The board's secretariat (الأمانة): the mail register and mission orders.
@@ -41,7 +41,7 @@ class Role extends Model
     public const MODULES = [
         'players', 'documents', 'attendance', 'coaches', 'subscriptions', 'handouts',
         'teams', 'competitions', 'games',
-        'transactions', 'payment_orders', 'purchase_orders', 'finance', 'reports',
+        'transactions', 'payment_orders', 'purchase_orders', 'services', 'finance', 'reports',
         'equipment', 'inventory',
         'board',
         'mail', 'missions',

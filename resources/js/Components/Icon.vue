@@ -69,6 +69,7 @@ const icons = {
     heart: '<path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/>',
     task: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m8.5 12 2.2 2.2 4.8-5"/>',
+    bus: '<rect x="4" y="3.5" width="16" height="14" rx="2.5"/><path d="M4 10.5h16M8.5 17.5v2.5M15.5 17.5v2.5"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>',
     clipboard: '<rect x="5" y="4.5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="3.2" rx="1"/><path d="M8.5 11h7M8.5 14.5h5"/>',
     flag: '<path d="M6 21V4"/><path d="M6 5h11l-2 3 2 3H6"/>',
     idcard: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5 16c.7-1.4 2-2.2 3.5-2.2S11.3 14.6 12 16"/><path d="M14.5 10h5M14.5 13.5h3.5"/>',

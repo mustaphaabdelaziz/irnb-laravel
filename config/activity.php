@@ -40,6 +40,8 @@ $settingLists = [
     'game-formats' => 'game_formats',
     'venues' => 'venues',
     'suppliers' => 'suppliers',
+    'services' => 'services',
+    'services.trips' => 'service_trips',
     'institutions' => 'institutions',
     'activity-types' => 'activity_types',
 ];
